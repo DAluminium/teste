@@ -2859,6 +2859,37 @@ function textoDosTotais(t){
 // revisão e busca já aplicados, e sem as finalizadas, que saem dela.
 function totaisDaCarteira(){ return totaisDeContrato(filtrados(true)); }
 
+// As obras em que o material ja comprado passou do previsto (30/11/2026).
+// Obra sem previsto preenchido NAO entra: sem o combinado nao ha estouro, e
+// listar tudo que tem compra viraria barulho.
+function obrasQuePassaramDoPrevisto(lista){
+  return (lista||[]).map(function(c){
+    const previsto=Number(((c&&c.contrato)||{}).custoMaterial||0);
+    if(!(previsto>0)) return null;
+    const comprado=compradoNaObra(c);
+    if(!(comprado>previsto)) return null;
+    return {c:c, previsto:previsto, comprado:comprado, passou:comprado-previsto,
+            parte:comprado/previsto*100};
+  }).filter(Boolean).sort(function(a,b){ return b.passou-a.passou; });
+}
+function blocoEstouroDeMaterial(lista){
+  if(!vejoValoresDeContrato()) return '';
+  const fora=obrasQuePassaramDoPrevisto(lista);
+  if(!fora.length) return '';
+  return '<div class="bloco"><div class="bloco-head">'+
+    '<span style="color:var(--red)">💸 Material acima do previsto</span>'+
+    '<span class="pill pill-cinza">'+fora.length+'</span></div><div class="bloco-body">'+
+    fora.map(function(x){
+      return '<div class="linha-alerta" onclick="abrirFicha(\''+x.c.id+'\')">'+
+        '<strong style="min-width:52px">'+esc(ctFormatado(x.c.ct)||'—')+'</strong>'+
+        '<span style="flex:1;min-width:150px">'+esc(x.c.cliente||'')+'</span>'+
+        '<span class="td-fraco">previsto '+esc(emReais(x.previsto))+'</span>'+
+        '<span class="td-fraco">comprado '+esc(emReais(x.comprado))+'</span>'+
+        pill('passou '+emReais(x.passou)+' · '+x.parte.toFixed(0)+'%','pill-vermelho')+
+        '</div>';
+    }).join('')+'</div></div>';
+}
+
 function htmlPainel(){
   const lista=filtrados(false);
   const porStatus={};
@@ -2904,6 +2935,9 @@ function htmlPainel(){
   }
 
   let blocos='';
+  // Antes da entrega atrasada: dinheiro gasto a mais nao se desfaz, e atraso
+  // de entrega todo mundo ja acompanha.
+  blocos+=blocoEstouroDeMaterial(lista);
   blocos+=blocoLista('🔴 Entrega atrasada',atrasados,'var(--red)');
   blocos+=blocoLista('🟡 Entrega nos próximos 7 dias',semana,'var(--amber)');
   blocos+=blocoLista('📐 Revisão de projeto pendente',revisao,'var(--gray-5)');
