@@ -4910,7 +4910,7 @@ const CAMPOS_FICHA_TABELA=[
     valor:function(c){ return (c.contrato||{}).valor; }},
   // Mora no mesmo lugar e tem a mesma proteção do valor: quem não vê contrato
   // recebe a coluna vazia, porque o dado nem sai do Worker.
-  {campo:'contratoCusto',  rotulo:'Custo de material',   tipo:'dinheiro',
+  {campo:'contratoCusto',  rotulo:'Custo previsto',     tipo:'dinheiro',
     valor:function(c){ return (c.contrato||{}).custoMaterial; }},
   // Estas duas não são campos da ficha: vêm do Compras, pela porta do Worker.
   {campo:'jaComprado',     rotulo:'Já comprado',         tipo:'dinheiro',
