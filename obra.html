@@ -2720,9 +2720,21 @@ function htmlCarteira(){
   if(fsAtual==='FINALIZADA') rodape+=' · mostrando só as finalizadas '+
     '<a href="#" onclick="verTodasMenosFinalizadas();return false" style="color:var(--teal-dark);font-weight:600">voltar</a>';
   rodape+='.';
+  // O dinheiro da lista que está na tela, na mesma linha de conferência. Em
+  // negrito e na cor do sistema: é a resposta que se procura ao filtrar.
+  let dinheiro='';
+  if(vejoValoresDeContrato()){
+    const t=totaisDeContrato(lista);
+    dinheiro='<div style="font-size:12.5px;color:var(--teal-dark);font-weight:700;margin-top:4px">'+
+      esc(emReais(t.valor))+' em contratos'+
+      (t.custo>0?' · '+esc(emReais(t.custo))+' de material previsto':'')+
+      '<span style="font-weight:400;color:var(--gray-4)"> · '+t.comValor+' de '+t.qtd+
+      ' obra'+(t.qtd===1?'':'s')+' com valor preenchido</span></div>';
+  }
   return '<div class="tabela-cx"><table class="carteira"><thead><tr>'+cabeca+
     '</tr></thead><tbody>'+linhas+'</tbody></table></div>'+
-    '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+rodape+'</div>';
+    '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+rodape+'</div>'+
+    dinheiro;
 }
 // ---- IMPRIMIR A CARTEIRA (pedido do Ander, 22/09/2026) ----
 // Copia a tabela que esta na tela — com a busca, os filtros e a ordem que a
