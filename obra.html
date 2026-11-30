@@ -392,6 +392,8 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg span2"><label>E-mail do cliente</label><input id="f-ctr-email" placeholder="Ex.: cliente@email.com"></div>
         <div class="fg"><label>Valor total (R$)</label><input type="number" step="0.01" min="0" id="f-ctr-valor" oninput="mostrarValorPorExtenso()" placeholder="Ex.: 59000">
           <span class="dica" id="d-ctr-valor"></span></div>
+        <div class="fg"><label>Custo de material previsto (R$)</label><input type="number" step="0.01" min="0" id="f-ctr-custo" oninput="mostrarCustoPrevisto()" placeholder="Ex.: 23000">
+          <span class="dica" id="d-ctr-custo"></span></div>
         <div class="fg"><label>Data do contrato</label><input type="date" id="f-ctr-data"></div>
         <div class="fg"><label>Prazo (dias)</label><input type="number" min="0" id="f-ctr-prazodias" placeholder="Ex.: 30"></div>
         <div class="fg"><label>Os dias são</label>
@@ -2754,15 +2756,51 @@ function imprimirCarteira(){
     'th{background:#eef2f3;font-weight:700}'+
     'tr{page-break-inside:avoid}thead{display:table-header-group}'+
     'a{color:inherit;text-decoration:none}'+
+    '.total{margin-top:8px;font-size:11px;font-weight:700;text-align:right;page-break-inside:avoid}'+
     '</style></head><body>'+
     '<h1>D\'Aluminium · Carteira de contratos</h1>'+
     '<div class="sub">'+qtd+' contrato'+(qtd===1?'':'s')+' · '+(filtros.length?'filtros: '+esc(filtros.join(' · ')):'sem filtros')+' · impresso em '+esc(agora)+'</div>'+
     copia.outerHTML+
+    (vejoValoresDeContrato()
+      ? '<div class="total">Total: '+esc(textoDosTotais(totaisDaCarteira()))+'</div>'
+      : '')+
     '</body></html>');
   w.document.close();
   w.focus();
   setTimeout(function(){ w.print(); },300);
 }
+// ---- O TOTAL DO QUE ESTÁ NA CARTEIRA (30/11/2026) ----
+// Quem vê valor de contrato é quem vê a parte "Contrato" da ficha: a mesma
+// regra, num lugar só. Para os demais o Worker nem manda esses dados — um
+// total apareceria zerado, que é pior do que não aparecer.
+function vejoValoresDeContrato(){ return podeExcluir(); }
+function emReais(n){
+  const v=Number(n);
+  return (isFinite(v)?v:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+}
+function totaisDeContrato(lista){
+  let valor=0, custo=0, comValor=0;
+  (lista||[]).forEach(function(c){
+    const ctr=(c&&c.contrato)||{};
+    const v=Number(ctr.valor||0), m=Number(ctr.custoMaterial||0);
+    if(isFinite(v)&&v>0){ valor+=v; comValor++; }
+    if(isFinite(m)&&m>0) custo+=m;
+  });
+  return {qtd:(lista||[]).length, valor:valor, custo:custo, comValor:comValor};
+}
+// O texto do total, em uma linha. Serve para a tela e para o papel.
+// Diz EM QUANTAS obras há valor preenchido: sem isso, "R$ 500 mil" numa lista
+// de 44 obras parece o total da carteira quando é o de três contratos.
+function textoDosTotais(t){
+  const partes=[emReais(t.valor)+' em contratos'];
+  if(t.custo>0) partes.push(emReais(t.custo)+' de material previsto');
+  partes.push(t.comValor+' de '+t.qtd+' obra'+(t.qtd===1?'':'s')+' com valor preenchido');
+  return partes.join(' · ');
+}
+// A mesma lista que a carteira mostra — com os filtros de status, ano,
+// revisão e busca já aplicados, e sem as finalizadas, que saem dela.
+function totaisDaCarteira(){ return totaisDeContrato(filtrados(true)); }
+
 function htmlPainel(){
   const lista=filtrados(false);
   const porStatus={};
@@ -2816,7 +2854,18 @@ function htmlPainel(){
   if(!blocos) blocos='<div class="bloco"><div class="bloco-body" style="color:var(--green);font-weight:600">'+
     'Nenhum alerta: nada atrasado, nada sem data.</div></div>';
 
-  return '<div class="cards">'+cards+'</div>'+blocos;
+  // A faixa do dinheiro, logo abaixo dos cartões.
+  let faixa='';
+  if(vejoValoresDeContrato()){
+    const t=totaisDaCarteira();
+    faixa='<div class="bloco"><div class="bloco-body" style="padding:10px 12px">'+
+      '<div style="font-size:12px;color:var(--gray-5);letter-spacing:.04em">TOTAL NA CARTEIRA</div>'+
+      '<div style="font-size:20px;font-weight:700;color:var(--teal-dark);margin:2px 0">'+
+      esc(emReais(t.valor))+'</div>'+
+      '<div style="font-size:12px;color:var(--gray-5)">'+esc(textoDosTotais(t))+
+      '</div></div></div>';
+  }
+  return '<div class="cards">'+cards+'</div>'+faixa+blocos;
 }
 
 function verSoFinalizadas(){ filtrarStatus('FINALIZADA'); }
@@ -4249,6 +4298,30 @@ function mostrarValorPorExtenso(){
   const campo=document.getElementById('f-ctr-valor');
   const v=Number(campo?campo.value:0);
   el.textContent=(isFinite(v)&&v>0)?valorPorExtenso(v)+'.':'';
+  mostrarCustoPrevisto();   // a conta abaixo depende deste valor
+}
+
+// Quanto do contrato está reservado para material (30/11/2026). É o número que
+// diz se a obra cabe no que foi vendido — por isso a dica, e não só o campo.
+function mostrarCustoPrevisto(){
+  const el=document.getElementById('d-ctr-custo');
+  if(!el) return;
+  const custo=Number((document.getElementById('f-ctr-custo')||{}).value||0);
+  const valor=Number((document.getElementById('f-ctr-valor')||{}).value||0);
+  if(!isFinite(custo)||custo<=0){
+    el.textContent='O que foi previsto gastar de material nesta obra.';
+    el.style.color='';
+    return;
+  }
+  if(!isFinite(valor)||valor<=0){
+    el.textContent='Preencha o valor total para ver quanto isso representa.';
+    el.style.color='';
+    return;
+  }
+  const parte=custo/valor*100;
+  el.textContent=emReais(custo)+' é '+parte.toFixed(0)+'% do valor do contrato.';
+  // Material passando da metade do contrato é coisa para olhar duas vezes.
+  el.style.color=(parte>=50)?'var(--amber)':'';
 }
 
 function lerFichaContrato(){
@@ -4265,6 +4338,7 @@ function lerFichaContrato(){
     contato:  v('f-ctr-contato'),
     email:    v('f-ctr-email'),
     valor:    v('f-ctr-valor'),
+    custoMaterial: v('f-ctr-custo'),
     pagamento:v('f-ctr-pagamento'),
     prazoDias:v('f-ctr-prazodias'),
     prazoTipo:v('f-ctr-prazotipo'),
@@ -4301,6 +4375,7 @@ function preencherFichaContrato(c){
   p('f-ctr-contato',  ctr.contato);
   p('f-ctr-email',    ctr.email);
   p('f-ctr-valor',    ctr.valor);
+  p('f-ctr-custo',    ctr.custoMaterial);
   p('f-ctr-pagamento',ctr.pagamento);
   p('f-ctr-prazodias',ctr.prazoDias);
   p('f-ctr-prazotipo',ctr.prazoTipo||'úteis');
@@ -4746,7 +4821,11 @@ const CAMPOS_FICHA_TABELA=[
   // contrato como os de cima — por isso precisa do acessor. E o mesmo campo
   // "Valor total (R$)" que sai escrito no contrato do cliente.
   {campo:'contratoValor',  rotulo:'Valor do contrato',   tipo:'dinheiro',
-    valor:function(c){ return (c.contrato||{}).valor; }}
+    valor:function(c){ return (c.contrato||{}).valor; }},
+  // Mora no mesmo lugar e tem a mesma proteção do valor: quem não vê contrato
+  // recebe a coluna vazia, porque o dado nem sai do Worker.
+  {campo:'contratoCusto',  rotulo:'Custo de material',   tipo:'dinheiro',
+    valor:function(c){ return (c.contrato||{}).custoMaterial; }}
 ];
 function colunasFicha(){
   return (Array.isArray(dados.colunasFicha)?dados.colunasFicha:[]).filter(function(x){
