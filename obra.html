@@ -393,7 +393,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label>Valor total (R$)</label><input type="number" step="0.01" min="0" id="f-ctr-valor" oninput="mostrarValorPorExtenso()" placeholder="Ex.: 59000">
           <span class="dica" id="d-ctr-valor"></span></div>
         <div class="fg"><label>Custo de material previsto (R$)</label><input type="number" step="0.01" min="0" id="f-ctr-custo" oninput="mostrarCustoPrevisto()" placeholder="Ex.: 23000">
-          <span class="dica" id="d-ctr-custo"></span></div>
+          <span class="dica" id="d-ctr-custo"></span><span class="dica" id="d-ctr-gasto"></span></div>
         <div class="fg"><label>Data do contrato</label><input type="date" id="f-ctr-data"></div>
         <div class="fg"><label>Prazo (dias)</label><input type="number" min="0" id="f-ctr-prazodias" placeholder="Ex.: 30"></div>
         <div class="fg"><label>Os dias são</label>
@@ -1902,6 +1902,7 @@ async function sincronizar(){
     // Depois do render: a coluna "Obra medida" é um extra, não pode atrasar a
     // carteira aparecendo. Quando chegar, ela mesma manda redesenhar.
     buscarMedicaoAcomp();
+    buscarGastoDeCompras();
   }catch(e){
     render();
     status('🔴 Sem conexão — dados locais','#ffcccc');
@@ -1927,6 +1928,43 @@ async function buscarMedicaoAcomp(){
     if(mudou && !telaAbertaParaEdicao()) render();
   }catch(e){}
 }
+// ---- QUANTO JÁ FOI COMPRADO (30/11/2026) ----
+// Mesmo desenho da leitura do Acompanhamento: só leitura, por uma porta do
+// Worker com recorte próprio. A Obra NÃO grava no Compras.
+// Só busca para quem vê valores: para os outros o Worker responde 403, e não
+// há motivo de bater na porta.
+// Falha calada de propósito: sem a porta, a ficha mostra só o previsto.
+let _gastoCompras=[];
+async function buscarGastoDeCompras(){
+  if(!vejoValoresDeContrato()) return;
+  try{
+    const r=await fetch(WORKER+'?t='+Date.now()+'-'+Math.random().toString(36).slice(2,7),
+      {cache:'no-store', headers:cabecalhos({'X-Action':'gasto-por-obra'})});
+    if(!r.ok) return;
+    const j=await r.json();
+    const novas=(j&&Array.isArray(j.obras))?j.obras:[];
+    const mudou=JSON.stringify(novas)!==JSON.stringify(_gastoCompras);
+    _gastoCompras=novas;
+    if(mudou && !telaAbertaParaEdicao()) render();
+  }catch(e){}
+}
+function gastoDaObra(c){
+  if(!c) return null;
+  return _gastoCompras.find(function(g){ return g.ctoId && c.id && g.ctoId===c.id; }) ||
+         _gastoCompras.find(function(g){ return g.ct && c.ct && ctSemZerosObra(g.ct)===ctSemZerosObra(c.ct); }) || null;
+}
+function compradoNaObra(c){
+  const g=gastoDaObra(c);
+  return g?Number(g.comprado||0):0;
+}
+// O que sobra do que foi reservado para material. Negativo = estourou.
+// Sem custo previsto não há saldo nenhum para mostrar — e não é zero.
+function saldoDeMaterial(c){
+  const previsto=Number(((c&&c.contrato)||{}).custoMaterial||0);
+  if(!(previsto>0)) return '';
+  return Math.round((previsto-compradoNaObra(c))*100)/100;
+}
+
 // Liga pelo id do contrato; sem ele, pelo número sem zeros à esquerda
 // ("0055" = "55"), como a Fábrica faz.
 function ctSemZerosObra(t){
@@ -4313,9 +4351,44 @@ function mostrarValorPorExtenso(){
   mostrarCustoPrevisto();   // a conta abaixo depende deste valor
 }
 
+// O que o Compras já comprou para ESTA obra, logo abaixo do previsto. É a
+// resposta de "ultrapassou?" no lugar onde a pergunta nasce.
+// Guardado ao abrir a ficha: a dica é recalculada a cada tecla, e varrer a
+// lista do Compras a cada tecla seria desperdício.
+let _gastoDaFicha=null;
+function mostrarGastoDaObra(){
+  const el=document.getElementById('d-ctr-gasto');
+  if(!el) return;
+  const comprado=_gastoDaFicha?Number(_gastoDaFicha.comprado||0):0;
+  if(!(comprado>0)){ el.textContent=''; el.style.color=''; return; }
+  const previsto=Number((document.getElementById('f-ctr-custo')||{}).value||0);
+  const itens=_gastoDaFicha.itens||0;
+  const quantas=itens+' compra'+(itens===1?'':'s');
+  if(!(previsto>0)){
+    el.textContent='Já comprado: '+emReais(comprado)+' ('+quantas+'). Preencha o previsto acima para comparar.';
+    el.style.color='';
+    return;
+  }
+  const parte=comprado/previsto*100;
+  const sobra=previsto-comprado;
+  if(sobra<0){
+    el.innerHTML='<b>Já comprado: '+esc(emReais(comprado))+' — passou '+esc(emReais(-sobra))+
+      ' do previsto</b> ('+parte.toFixed(0)+'%, '+quantas+').';
+    el.style.color='var(--red)';
+    return;
+  }
+  el.textContent='Já comprado: '+emReais(comprado)+' — '+parte.toFixed(0)+
+    '% do previsto. Sobram '+emReais(sobra)+' ('+quantas+').';
+  // Perto do limite já merece atenção: a obra ainda tem material para comprar.
+  el.style.color=(parte>=85)?'var(--amber)':'';
+}
+
 // Quanto do contrato está reservado para material (30/11/2026). É o número que
 // diz se a obra cabe no que foi vendido — por isso a dica, e não só o campo.
 function mostrarCustoPrevisto(){
+  // Primeiro o gasto: os retornos antecipados abaixo pulavam esta chamada, e a
+  // dica da obra ANTERIOR ficava na tela (pego no teste em 30/11/2026).
+  mostrarGastoDaObra();
   const el=document.getElementById('d-ctr-custo');
   if(!el) return;
   const custo=Number((document.getElementById('f-ctr-custo')||{}).value||0);
@@ -4388,6 +4461,7 @@ function preencherFichaContrato(c){
   p('f-ctr-email',    ctr.email);
   p('f-ctr-valor',    ctr.valor);
   p('f-ctr-custo',    ctr.custoMaterial);
+  _gastoDaFicha=gastoDaObra(c);
   p('f-ctr-pagamento',ctr.pagamento);
   p('f-ctr-prazodias',ctr.prazoDias);
   p('f-ctr-prazotipo',ctr.prazoTipo||'úteis');
@@ -4837,7 +4911,13 @@ const CAMPOS_FICHA_TABELA=[
   // Mora no mesmo lugar e tem a mesma proteção do valor: quem não vê contrato
   // recebe a coluna vazia, porque o dado nem sai do Worker.
   {campo:'contratoCusto',  rotulo:'Custo de material',   tipo:'dinheiro',
-    valor:function(c){ return (c.contrato||{}).custoMaterial; }}
+    valor:function(c){ return (c.contrato||{}).custoMaterial; }},
+  // Estas duas não são campos da ficha: vêm do Compras, pela porta do Worker.
+  {campo:'jaComprado',     rotulo:'Já comprado',         tipo:'dinheiro',
+    valor:function(c){ const v=compradoNaObra(c); return v>0?v:''; }},
+  {campo:'saldoMaterial',  rotulo:'Saldo de material',   tipo:'dinheiro',
+    valor:function(c){ return saldoDeMaterial(c); },
+    celula:function(c){ return celulaSaldoMaterial(c); }}
 ];
 function colunasFicha(){
   return (Array.isArray(dados.colunasFicha)?dados.colunasFicha:[]).filter(function(x){
@@ -5112,6 +5192,14 @@ function colunasPadrao(){
 // O conteúdo de uma célula, por coluna. As fixas estavam escritas na mão
 // dentro do htmlCarteira; ficam aqui para que a coluna extra possa entrar no
 // meio delas sem duplicar o desenho da tabela.
+// O saldo negativo precisa saltar aos olhos: é obra que estourou o material.
+function celulaSaldoMaterial(c){
+  const s=saldoDeMaterial(c);
+  if(s==='') return '<td class="td-nowrap td-fraco">—</td>';
+  if(s<0) return '<td class="td-nowrap">'+pill('-'+emReais(-s),'pill-vermelho')+'</td>';
+  return '<td class="td-nowrap">'+esc(emReais(s))+'</td>';
+}
+
 function celulaDaCarteira(col, c){
   if(col.ficha){
     // Coluna que desenha a si mesma (as da medição, com cor). O 'valor'
