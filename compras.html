@@ -472,7 +472,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="form-group span2"><label>Obra / Cliente <span style="color:var(--red)">*</span></label><input id="f-obra" type="text" placeholder="Digite o nome do cliente ou o nº do contrato" list="lista-contratos-obra" autocomplete="off" oninput="escolherContratoDaObra('obra')" onchange="escolherContratoDaObra('obra')"><span id="f-cto-dica" class="note" style="display:none;margin-top:4px;font-size:11.5px"></span></div>
         <div class="form-group span2"><label>Nº do Contrato <span style="color:var(--red)">*</span></label><input id="f-contrato" type="text" placeholder="Ex: 2600871" list="lista-contratos-ct" autocomplete="off" oninput="escolherContratoDaObra('ct')" onchange="escolherContratoDaObra('ct')"></div>
         <div class="form-group"><label>Tipo de projeto <span style="color:var(--red)">*</span></label>
-          <select id="f-tipo">
+          <select id="f-tipo" onchange="aplicarDatasDoContratoEscolhido()">
             <option value="padrao">Padrão — alerta 30 dias antes</option>
             <option value="especial">Especial — alerta 60 dias antes</option>
           </select>
@@ -1314,6 +1314,44 @@ function mostrarDicaContrato(){
     el.textContent='🔗 Ligado ao contrato da Obra: '+rotuloDoContrato(c)+(c.status?' · '+c.status:''); }
   else { el.style.display='none'; el.textContent=''; }
 }
+// ---- A ENTREGA VEM JUNTO COM A OBRA (pedido de 01/12/2026) ----
+// A lista de contratos passou a trazer as datas. Monta com elas o mesmo
+// objeto `datasObra` que a Obra grava nos pedidos, para reaproveitar a nota e
+// o "comprar ate" que ja existem — nada de uma segunda maneira de mostrar a
+// mesma coisa.
+// Devolve null quando o contrato nao tem data nenhuma: obra sem prazo
+// definido nao deve travar o campo nem mostrar nota vazia.
+function datasDoContrato(c){
+  if(!c) return null;
+  const d={ct:String(c.ct||''), ano:String(c.ano||'')};
+  let tem=false;
+  ['medicao','medicaoFeita','projEntrada','entrega'].forEach(function(k){
+    d[k]=String(c[k]||'').trim();
+    if(d[k]) tem=true;
+  });
+  return tem?d:null;
+}
+// Marca se foi a escolha do contrato que travou a entrega. Sem isso, desfazer
+// o vinculo destravaria tambem o "Editar orcamento" de um pedido que ja vinha
+// travado da Obra.
+let _entregaVeioDaEscolha=false;
+function aplicarDatasDoContratoEscolhido(){
+  const el=document.getElementById('f-entrega');
+  if(!el) return;
+  const d=datasDoContrato(_contratoEscolhido);
+  if(!d){
+    if(_entregaVeioDaEscolha){ _entregaVeioDaEscolha=false; mostrarDatasObraNoModal(null); }
+    return;
+  }
+  // A entrega e da Obra: se la mudou, aqui muda junto. O que a pessoa digitou
+  // antes de escolher o contrato era justamente o que se queria parar de
+  // redigitar.
+  if(d.entrega) el.value=d.entrega;
+  _entregaVeioDaEscolha=true;
+  mostrarDatasObraNoModal({datasObra:d, entrega:d.entrega||'',
+    tipo:(document.getElementById('f-tipo')||{}).value||'padrao'});
+}
+
 function escolherContratoDaObra(de){
   if(!_contratosObra) return;
   const fo=document.getElementById('f-obra'), fc=document.getElementById('f-contrato');
@@ -1331,6 +1369,7 @@ function escolherContratoDaObra(de){
   // Trocou o numero a mao depois de escolher: a ligacao deixa de valer.
   else if(_contratoEscolhido && fc.value.trim()!==String(_contratoEscolhido.ct||'')) _contratoEscolhido=null;
   mostrarDicaContrato();
+  aplicarDatasDoContratoEscolhido();
 }
 let _fornCad = null, _fornCadInativos = {};
 function cadSistema(){ return AMBIENTE==='teste' ? 'cadastros_teste' : 'cadastros'; }
@@ -1492,7 +1531,7 @@ function openModal(type,idx=null){
   iniciarFornecedorCad('f');
   aplicarFornecedorCad('f');
   carregarFornecedoresCad().then(function(){ aplicarFornecedorCad('f'); });
-  _contratoEscolhido=null; mostrarDicaContrato();
+  _contratoEscolhido=null; _entregaVeioDaEscolha=false; mostrarDicaContrato();
   carregarContratosDaObra();
 }
 function closeModal(){ document.getElementById('modal-overlay').classList.remove('open'); editId=null; duplicandoDe=null; }
@@ -1570,6 +1609,14 @@ async function saveEntry(){
   };
   if(modalType==='pago') entry.dataPag=document.getElementById('f-datapag').value;
   if(_contratoEscolhido && String(entry.contrato)===String(_contratoEscolhido.ct||'')) entry.ctoId=_contratoEscolhido.id;
+  // Pedido novo ligado a um contrato: as datas entram com ele (01/12/2026).
+  // So quando ainda nao ha datas no registro — editar um pedido que a Obra ja
+  // atualizou nao pode voltar atras.
+  if(!entry.datasObra && entry.ctoId){
+    const dCto=datasDoContrato(_contratoEscolhido);
+    if(dCto) entry.datasObra=Object.assign({}, dCto,
+      {em:new Date().toISOString(), por:byVal||'—'});
+  }
   if(!entry.obra||!entry.contrato){ avisoSistema('Obra / Cliente e Nº do Contrato são obrigatórios.'); return; }
   if(!entry.entrega||entry.entrega==='—'){ avisoSistema('Data de entrega da obra é obrigatória.'); document.getElementById('f-entrega').focus(); return; }
   if(!await confirmarSomaParcelas(entry)) return;
