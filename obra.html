@@ -5923,6 +5923,10 @@ async function tirarAnexoDoCompras(c, d){
     aviso('Não estava lá','"'+d.nome+'" não está no lançamento desta obra no Compras.');
     return;
   }
+  // Tirar daqui e a mesma decisao de apagar o lancamento la: a lista nao volta
+  // no proximo salvar (02/12/2026). Sem isto, esta porta tinha exatamente o
+  // defeito que o pedido veio corrigir.
+  anotarListaDispensada(comp, c, d);
   // O pedido nasceu aqui, ficou sem nenhum arquivo e ninguem do Compras mexeu
   // nele (sem fornecedor, sem valor, sem orcamento, sem pedido de material):
   // sai junto, senao ficaria lixo na tela de quem compra. Se o Compras editou
@@ -6022,6 +6026,9 @@ async function mandarAnexoParaFabrica(c, d){
 async function mandarAnexoParaCompras(c, d){
   status('🔄 Mandando para o Compras...');
   const comp=await lerCompras();
+  // Mandar de proposito desfaz uma dispensa anterior (02/12/2026): e o jeito
+  // de voltar atras de um lancamento apagado por engano no Compras.
+  liberarListaDispensada(comp, d.url);
   // Onde este arquivo deve entrar, nesta ordem:
   //   1. no pedido que JA tem este mesmo arquivo (nada a fazer);
   //   2. sendo lista de material, no pedido do grupo DELA — e por isso que a
@@ -7704,6 +7711,42 @@ function criarLancamentoNoCompras(comp, c, chave, listas){
   if(comp.historico.length>500) comp.historico=comp.historico.slice(0,500);
   return reg;
 }
+// ---- LISTAS DISPENSADAS NO COMPRAS (02/12/2026) ----
+// Quem apaga o lancamento la esta dizendo "esta lista nao precisa ser
+// comprada" — em geral porque o material ja esta no estoque. Antes, o salvar
+// seguinte daqui recriava o lancamento, e a pessoa apagava de novo.
+// A anotacao mora no registro do Compras (comp.listasDispensadas), porque e
+// la que a decisao e tomada. Aqui so se le — e se limpa, quando alguem manda
+// o arquivo de proposito pelo botao "-> Compras".
+function listaDispensadaNoCompras(comp, url){
+  return ((comp && comp.listasDispensadas) || []).find(function(x){
+    return x && x.url===url; }) || null;
+}
+function anotarListaDispensada(comp, c, d){
+  if(!comp || !d || !d.url) return;
+  if(!Array.isArray(comp.listasDispensadas)) comp.listasDispensadas=[];
+  if(comp.listasDispensadas.some(function(x){ return x && x.url===d.url; })) return;
+  comp.listasDispensadas.push({id:novoId(), url:d.url, nome:d.nome||'',
+    ctoId:c.id, ct:c.ct||'', obra:c.cliente||'',
+    quem:usuario||'—', quando:agoraISO()});
+}
+function liberarListaDispensada(comp, url){
+  if(!comp || !Array.isArray(comp.listasDispensadas)) return false;
+  const antes=comp.listasDispensadas.length;
+  comp.listasDispensadas=comp.listasDispensadas.filter(function(x){
+    return !x || x.url!==url; });
+  return comp.listasDispensadas.length!==antes;
+}
+// Para o aviso da ficha dizer POR QUE a lista nao foi — senao a pessoa fica
+// procurando no Compras um lancamento que ninguem vai criar.
+function textoDaDispensa(comp, d){
+  const x=listaDispensadaNoCompras(comp, d.url);
+  if(!x) return '';
+  return 'lista dispensada no Compras'+
+    (x.quando?' em '+fmtData(String(x.quando).slice(0,10)):'')+
+    (x.quem?' por '+x.quem:'');
+}
+
 async function enviarParaCompras(c){
   const listas=listasMaterialCompras(c);
   if(!listas.length){
@@ -7724,10 +7767,23 @@ async function enviarParaCompras(c){
     });
     const manual=lancamentoManualNoCompras(comp,c);
     if(manual) existentes.push(manual.reg);
-    const novas=listas.filter(function(d){
+    const aindaNao=listas.filter(function(d){
       return !existentes.some(function(reg){ return (reg.attachments||[]).some(function(a){ return a.url===d.url; }); });
     });
-    if(!novas.length){ anotarEnvio('comp','listas já estão no Compras',''); return; }
+    // Dispensada no Compras nao volta (02/12/2026). A dispensa e pelo
+    // ARQUIVO: lista revisada e arquivo novo, e arquivo novo passa.
+    const dispensadas=aindaNao.filter(function(d){ return !!listaDispensadaNoCompras(comp,d.url); });
+    const novas=aindaNao.filter(function(d){ return !listaDispensadaNoCompras(comp,d.url); });
+    if(!novas.length){
+      if(dispensadas.length){
+        anotarEnvio('comp', dispensadas.length===1
+          ? textoDaDispensa(comp, dispensadas[0])
+          : dispensadas.length+' listas dispensadas no Compras', '');
+      } else {
+        anotarEnvio('comp','listas já estão no Compras','');
+      }
+      return;
+    }
     const grupos=[];
     novas.forEach(function(d){
       const chave=grupoDaLista(c,d);

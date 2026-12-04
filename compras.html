@@ -1772,6 +1772,43 @@ async function salvarDetalhesPago(){
   persist(); render(); fecharDetalhesPago();
 }
 function editEntry(type,idx){ if(type==='pago'){ abrirDetalhesPago(idx); return; } openModal(type,idx); }
+// ---- LISTAS DISPENSADAS (pedido de 02/12/2026) ----
+// Apagar aqui um lancamento que veio do Gerenciamento de Obra nao bastava: no
+// salvar seguinte da obra ele voltava, e a pessoa apagava de novo toda
+// semana. Normalmente ela apaga porque o material ja esta no estoque — ou
+// seja, a decisao e "esta lista nao precisa ser comprada", e essa decisao
+// precisava ficar guardada em algum lugar.
+//
+// Guardamos pelo ARQUIVO, nao pela obra: lista revisada (arquivo novo) volta
+// a gerar demanda, porque e informacao nova e alguem precisa olhar. Para
+// voltar atras, o botao "-> Compras" na linha do anexo, la na obra, manda de
+// novo e limpa a anotacao.
+//
+// So anota o que veio da obra (tem ctoId). Lancamento digitado aqui nao tem
+// nada para "nao voltar".
+const MAX_DISPENSADAS=1000;
+function anotarListasDispensadas(r, quem){
+  if(!r || !r.ctoId) return 0;
+  const anexos=(r.attachments||[]).filter(function(a){ return a && a.url; });
+  if(!anexos.length) return 0;
+  if(!Array.isArray(data.listasDispensadas)) data.listasDispensadas=[];
+  let n=0;
+  anexos.forEach(function(a){
+    if(data.listasDispensadas.some(function(x){ return x && x.url===a.url; })) return;
+    data.listasDispensadas.push({
+      id: genId(), url: a.url, nome: a.name||'',
+      ctoId: r.ctoId, ct: r.contrato||'', obra: r.obra||'',
+      quem: quem||'—', quando: new Date().toISOString()
+    });
+    n++;
+  });
+  // Teto, para o registro nao crescer sem fim. Sai a dispensa mais antiga —
+  // de obra que a essa altura ja esta finalizada e nao manda mais nada.
+  if(data.listasDispensadas.length>MAX_DISPENSADAS)
+    data.listasDispensadas=data.listasDispensadas.slice(-MAX_DISPENSADAS);
+  return n;
+}
+
 async function removeEntry(type,idx){
   if(!podeExcluir()){ await dlgAviso('Só gerente ou administrador', 'Só o gerente ou o administrador pode excluir.\n\nPeça a quem gerencia este módulo.'); return; }
   const r=data[type][idx];
@@ -1781,7 +1818,10 @@ async function removeEntry(type,idx){
     (r.pedidoFeito?'\n\nO pedido já foi feito: as parcelas ainda não pagas saem do Contas a Pagar do Financeiro.':''), 'Remover', 'Cancelar')) return;
   if(data[type][idx]!==r) return;     // a lista mudou enquanto a janela estava aberta
   (r.attachments||[]).forEach(()=>{});
-  logAction(user.trim(),'Removeu',r,`Valor: R$ ${fmtBR(r.valor)}`);
+  // Antes de sumir com o registro: e dele que saem os arquivos a dispensar.
+  const nDisp=anotarListasDispensadas(r, user.trim());
+  logAction(user.trim(),'Removeu',r,`Valor: R$ ${fmtBR(r.valor)}`+
+    (nDisp?' · '+nDisp+' lista(s) dispensada(s): não voltam do Gerenciamento de Obra':''));
   if(r.pedidoFeito) enviarPedidosAoFinanceiro([],[r.id]);
   data[type].splice(idx,1);
   persist(); render();
@@ -6427,7 +6467,9 @@ async function persistUsers(){
 // silencio quando outra pessoa gravava ao mesmo tempo — no caso do reabrir, o
 // registro ficava nas DUAS listas. (08/10/2026)
 // cotacoesGuardadas (16/11/2026): as outras cotacoes de um pedido feito.
-const LISTAS_DADOS=['urgente','importante','pago','manutencao','manutComprada','historico','usuarios','cotacoesGuardadas'];
+// listasDispensadas (02/12/2026): as listas de material que alguem apagou
+// daqui de proposito, para o Gerenciamento de Obra nao mandar de novo.
+const LISTAS_DADOS=['urgente','importante','pago','manutencao','manutComprada','historico','usuarios','cotacoesGuardadas','listasDispensadas'];
 // Registro COM id e comparado pelo id: da para distinguir edicao de inclusao.
 // Registro antigo, ainda SEM id, cai na comparacao por conteudo — nesse caso
 // uma edicao aparece como remocao + inclusao, e por isso a juncao automatica
