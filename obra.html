@@ -23,6 +23,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .icon{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 
 .main{max-width:1500px;margin:0 auto;padding:1rem 1rem 4rem}
+/* A CARTEIRA USA A TELA INTEIRA (04/12/2026). O limite de 1500px continua no
+   Painel e no Historico, onde o conteudo e texto. Dentro do portal a largura
+   passa a ser a do iframe, que e o que se quer tambem la. */
+body.vista-carteira .main{max-width:none}
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
 .busca{flex:1;min-width:150px;padding:8px 12px;border:1px solid var(--gray-3);border-radius:var(--radius);font-family:inherit;font-size:13px;background:white}
 .busca:focus{outline:none;border-color:var(--teal)}
@@ -2690,6 +2694,11 @@ function render(){
   const bh=document.getElementById('vb-hist');
   if(bh) bh.style.display=soAdmin()?'':'none';
   const el=document.getElementById('conteudo');
+  // Quem manda na largura da pagina e a vista (04/12/2026) — ver o CSS
+  // .vista-carteira. Fica no render, e nao no setView, porque a vista tambem
+  // vem guardada do navegador: so no setView, quem abrisse ja na Carteira
+  // continuaria apertado.
+  document.body.classList.toggle('vista-carteira', view!=='painel' && view!=='historico');
   if(view==='historico'){
     // Nao basta esconder o botao: a view fica guardada no navegador, e um
     // gerente que a tivesse aberto antes voltaria nela ao entrar de novo.
