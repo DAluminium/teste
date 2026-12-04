@@ -2421,10 +2421,41 @@ function bloqueioAcesso(){
 // forcar: so a opcao "descartar" do aviso de conflito usa. Ela roda DE DENTRO
 // da gravacao, entao sem isso a trava abaixo a ignoraria e a tela ficaria com
 // a versao descartada.
+// Trafego do Supabase (03/12/2026): pergunta so a VERSAO antes de baixar tudo.
+// Devolve null quando nao da para saber — e ai a leitura completa acontece
+// como sempre, inclusive com os avisos de sessao expirada e manutencao.
+let _versaoServidor=null, _localNaLeitura=-1, _ultimaCompleta=0, _workerSemVersao=false;
+async function perguntarVersao(){
+  if(_workerSemVersao) return null;
+  try{
+    const r=await fetch('https://daluminium-api.daluminium2.workers.dev?so_versao=1&t='+Date.now(),{
+      cache:'no-store',
+      headers:cabecalhos(SUPA_SISTEMA)
+    });
+    if(!r.ok) return null;
+    const j=await r.json();
+    if(!j||!('versaoDoRegistro' in j)){ _workerSemVersao=true; return null; }
+    return j.versaoDoRegistro||null;
+  }catch(e){ return null; }
+}
+// So pula se NADA mudou dos dois lados. Alteracao local (inclusive a que falhou
+// ao salvar) obriga a ler. E a cada 10 minutos le tudo de qualquer jeito.
+function nadaMudou(v){
+  return !!v && v===_versaoServidor && ultimoServidor!==null &&
+    _localNaLeitura===_versaoLocal && Date.now()-_ultimaCompleta<10*60*1000;
+}
+
 async function syncFromCloud(forcar){
   if(_gravando && !forcar) return;   // a gravacao em curso ja vai trazer a versao nova
   const versaoAntes=_versaoLocal;
   try{
+    // A versao e lida ANTES dos dados: se alguem salvar no meio, ela fica velha
+    // e a proxima rodada le de novo. Nunca o contrario.
+    const versaoNova=forcar?null:await perguntarVersao();
+    if(!forcar && !_gravando && nadaMudou(versaoNova)){
+      setStatus('🟢 Sincronizado · '+new Date().toLocaleTimeString('pt-BR'));
+      return;
+    }
     const r=await fetch('https://daluminium-api.daluminium2.workers.dev?t='+Date.now(),{
       cache:'no-store',
       headers:cabecalhos(SUPA_SISTEMA)
@@ -2445,6 +2476,7 @@ async function syncFromCloud(forcar){
     // tela quando ha alteracao de verdade para mostrar.
     const mudouNoServidor = remoteStr!==ultimoServidor;
     ultimoServidor=remoteStr;
+    _versaoServidor=versaoNova; _localNaLeitura=_versaoLocal; _ultimaCompleta=Date.now();
     data=remote;
     dataReady=true;
     // Quem pode receber relato. Vem depois dos dados porque não é urgente:
