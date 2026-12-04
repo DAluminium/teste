@@ -4956,7 +4956,8 @@ const CAMPOS_FICHA_TABELA=[
     valor:function(c){ return (c.contrato||{}).custoMaterial; }},
   // Estas duas não são campos da ficha: vêm do Compras, pela porta do Worker.
   {campo:'jaComprado',     rotulo:'Já comprado',         tipo:'dinheiro',
-    valor:function(c){ const v=compradoNaObra(c); return v>0?v:''; }},
+    valor:function(c){ const v=compradoNaObra(c); return v>0?v:''; },
+    celula:function(c){ return celulaJaComprado(c); }},
   {campo:'saldoMaterial',  rotulo:'Saldo de material',   tipo:'dinheiro',
     valor:function(c){ return saldoDeMaterial(c); },
     celula:function(c){ return celulaSaldoMaterial(c); }}
@@ -5235,11 +5236,30 @@ function colunasPadrao(){
 // dentro do htmlCarteira; ficam aqui para que a coluna extra possa entrar no
 // meio delas sem duplicar o desenho da tabela.
 // O saldo negativo precisa saltar aos olhos: é obra que estourou o material.
+// 04/12/2026: as duas colunas seguem a regra da ficha (mostrarGastoDaObra):
+// verde ate 85% do previsto, ambar de 85% a 100%, vermelho quando passa.
+function corDoGasto(c){
+  const previsto=Number(((c&&c.contrato)||{}).custoMaterial||0);
+  if(!(previsto>0)) return null;
+  const parte=compradoNaObra(c)/previsto*100;
+  return {parte:parte, classe: parte>100.0001?'pill-vermelho':(parte>=85?'pill-ambar':'pill-verde')};
+}
+function celulaJaComprado(c){
+  const v=compradoNaObra(c);
+  if(!(v>0)) return '<td class="td-nowrap td-fraco">—</td>';
+  const cor=corDoGasto(c);
+  if(!cor) return '<td class="td-nowrap" title="Sem custo previsto para comparar">'+esc(emReais(v))+'</td>';
+  return '<td class="td-nowrap">'+pill(emReais(v),cor.classe)+
+    '<span class="td-local">'+cor.parte.toFixed(0)+'% do previsto</span></td>';
+}
 function celulaSaldoMaterial(c){
   const s=saldoDeMaterial(c);
   if(s==='') return '<td class="td-nowrap td-fraco">—</td>';
+  const cor=corDoGasto(c);
   if(s<0) return '<td class="td-nowrap">'+pill('-'+emReais(-s),'pill-vermelho')+'</td>';
-  return '<td class="td-nowrap">'+esc(emReais(s))+'</td>';
+  // Nada comprado ainda: sem cor, senão a carteira inteira fica pintada à toa.
+  if(!(compradoNaObra(c)>0) || !cor) return '<td class="td-nowrap">'+esc(emReais(s))+'</td>';
+  return '<td class="td-nowrap">'+pill(emReais(s),cor.classe)+'</td>';
 }
 
 function celulaDaCarteira(col, c){
