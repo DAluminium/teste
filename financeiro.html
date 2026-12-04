@@ -768,8 +768,10 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
             <option value="">— transferência comum —</option>
             <option value="emprestimo-solutio">Empréstimo Solutio (dinheiro vindo da Solutio)</option>
             <option value="devolucao-solutio">Devolução Solutio (dinheiro voltando para a Solutio)</option>
+            <option value="emprestimo-daluminium">Empréstimo Solution → D’Aluminium (Sicredi → PagBank D’Aluminium)</option>
+            <option value="devolucao-daluminium">Devolução D’Aluminium → Solution (PagBank D’Aluminium → Sicredi)</option>
           </select>
-          <div style="font-size:11px;color:var(--gray-4);margin-top:4px">Empréstimo e devolução da Solutio entram no resumo "Empréstimo Solutio", na aba Relatório. Ex.: empréstimo = PagBank → Sicredi; devolução = Sicredi → PagBank.</div>
+          <div style="font-size:11px;color:var(--gray-4);margin-top:4px">Cada empréstimo entra no seu resumo na aba Relatório: "Empréstimo Solutio" (PagBank Solutio ↔ Sicredi) ou "Empréstimo Solution → D’Aluminium" (Sicredi ↔ PagBank D’Aluminium).</div>
         </div>
       </div>
     </div>
@@ -5794,7 +5796,14 @@ const PLANO_SAIDA_EXTRA=[
   {id:PLANO_DEV_SOLUTIO, label:'Devolução Solutio'},
   {id:PLANO_EMPRESAS, label:'Transferência entre empresas'}
 ];
+// Emprestimo da Solution (Sicredi) para a D'Aluminium (PagBank D'Aluminium),
+// CNPJs diferentes (pedido de 02/12/2026). So por transferencia: as duas contas
+// estao no sistema. Resumo proprio no Relatorio (secaoEmprestimoDal).
+const PLANO_EMPR_DAL='emprestimo-daluminium';
+const PLANO_DEV_DAL='devolucao-daluminium';
 function rotuloTransfSolutio(p){
+  if(p===PLANO_EMPR_DAL) return 'Empréstimo Solution → D’Aluminium';
+  if(p===PLANO_DEV_DAL) return 'Devolução D’Aluminium → Solution';
   return p===PLANO_EMPR_SOLUTIO?'Empréstimo Solutio':(p===PLANO_DEV_SOLUTIO?'Devolução Solutio':p);
 }
 // Retirada da socia: a categoria padrao e qualquer outra cadastrada com nome
@@ -5885,9 +5894,10 @@ function abrirMarca(qual, id){
     if(!m){ avisoSistema('Não encontrei este lançamento.'); return; }
     atual=m.plano||'';
     if(m.tipo==='transferencia'){
-      opcoes=[{id:'',label:'— transferência comum —'},{id:PLANO_EMPR_SOLUTIO,label:'Empréstimo Solutio (dinheiro vindo da Solutio)'},{id:PLANO_DEV_SOLUTIO,label:'Devolução Solutio (dinheiro voltando para a Solutio)'}];
+      opcoes=[{id:'',label:'— transferência comum —'},{id:PLANO_EMPR_SOLUTIO,label:'Empréstimo Solutio (dinheiro vindo da Solutio)'},{id:PLANO_DEV_SOLUTIO,label:'Devolução Solutio (dinheiro voltando para a Solutio)'},
+        {id:PLANO_EMPR_DAL,label:'Empréstimo Solution → D’Aluminium (Sicredi → PagBank D’Aluminium)'},{id:PLANO_DEV_DAL,label:'Devolução D’Aluminium → Solution (PagBank D’Aluminium → Sicredi)'}];
       oque='<b>Transferência</b> · '+escTxt(CONTA_LABEL[m.origem]||m.origem)+' → '+escTxt(CONTA_LABEL[m.destino]||m.destino);
-      dica='Ex.: empréstimo = PagBank → Sicredi; devolução = Sicredi → PagBank.';
+      dica='Solutio: PagBank Solutio ↔ Sicredi. D’Aluminium: Sicredi ↔ PagBank D’Aluminium.';
     } else if(m.tipo==='entrada'){
       opcoes=[{id:'',label:'— sem plano de conta —'}].concat(PLANO_ENTRADA);
       oque='<b>Entrada no banco</b> · '+escTxt(m.desc||'')+' · '+escTxt(CONTA_LABEL[m.conta]||m.conta);
@@ -6076,6 +6086,7 @@ function renderRelatorio(){
   </div>`;
   html+=secaoContaSocia(mes);
   html+=secaoEmprestimoSolutio(mes);
+  html+=secaoEmprestimoDal(mes);
   html+=secaoEntreEmpresas(mes);
   document.getElementById('relatorio-content').innerHTML=html;
 }
@@ -6133,6 +6144,44 @@ function secaoEmprestimoSolutio(mes){
   <div class="rel-section">
     <div class="rel-title">🏢 EXTRATO SOLUTIO — ${mes.slice(0,4)} (até ${nomeMes.toUpperCase()})</div>
     ${doAno.map(function(i){ return `<div class="rel-row"><span>${fmtDate(i.data)} · ${i.emprestimo?'Empréstimo':'Devolução'} · ${escTxt(i.desc)} · ${escTxt(CONTA_LABEL[i.conta]||i.conta||'')}</span><span class="${i.emprestimo?'rel-pos':'rel-neg'}">${i.emprestimo?'+ ':'- '}R$ ${fmtBR(i.emprestimo||i.devolucao)}</span></div>`; }).join('')}
+  </div>`;
+  }
+  return h;
+}
+
+// ---- EMPRESTIMO SOLUTION -> D'ALUMINIUM (pedido de 02/12/2026) ----
+// Mesmo desenho do bloco da Solutio, so com transferencias marcadas
+// (Sicredi da Solution <-> PagBank da D'Aluminium). Some se nao houver nenhuma.
+function secaoEmprestimoDal(mes){
+  const fimMes=mes+'-31';
+  const inicioAno=mes.slice(0,4)+'-01-01';
+  const todos=(data.movimentos||[]).filter(function(m){
+    return m.tipo==='transferencia' && m.data && m.data<=fimMes && (m.plano===PLANO_EMPR_DAL || m.plano===PLANO_DEV_DAL);
+  }).map(function(m){
+    const v=Number(m.valor)||0, ent=m.plano===PLANO_EMPR_DAL;
+    return {data:m.data, desc:m.obs||(ent?'Empréstimo':'Devolução'),
+      conta:(CONTA_LABEL[m.origem]||m.origem)+' → '+(CONTA_LABEL[m.destino]||m.destino), emprestimo:ent?v:0, devolucao:ent?0:v};
+  }).sort(function(a,b){ return a.data.localeCompare(b.data); });
+  if(!todos.length) return '';
+  function soma(lista,campo){ return lista.reduce(function(a,i){ return a+i[campo]; },0); }
+  const doMes=todos.filter(function(i){ return i.data.slice(0,7)===mes; });
+  const doAno=todos.filter(function(i){ return i.data>=inicioAno; });
+  const falta=soma(todos,'emprestimo')-soma(todos,'devolucao');
+  const nomeMes=mesLabel(mes+'-01');
+  let h=`
+  <div class="rel-section">
+    <div class="rel-title">🏭 EMPRÉSTIMO SOLUTION → D’ALUMINIUM — EMPRESTADO × DEVOLVIDO</div>
+    <div class="rel-row"><span>Emprestado à D’Aluminium em ${nomeMes}</span><span class="rel-neg">R$ ${fmtBR(soma(doMes,'emprestimo'))}</span></div>
+    <div class="rel-row"><span>Devolvido pela D’Aluminium em ${nomeMes}</span><span class="rel-pos">R$ ${fmtBR(soma(doMes,'devolucao'))}</span></div>
+    <div class="rel-row"><span>Emprestado em ${mes.slice(0,4)} (até ${nomeMes})</span><span class="rel-neg">R$ ${fmtBR(soma(doAno,'emprestimo'))}</span></div>
+    <div class="rel-row"><span>Devolvido em ${mes.slice(0,4)} (até ${nomeMes})</span><span class="rel-pos">R$ ${fmtBR(soma(doAno,'devolucao'))}</span></div>
+    <div class="rel-row total"><span>${falta>=-0.004?'D’ALUMINIUM FALTA DEVOLVER À SOLUTION (todo o período, até '+nomeMes+')':'D’ALUMINIUM DEVOLVEU A MAIS (todo o período, até '+nomeMes+')'}</span><span style="color:${falta>0.004?'var(--red)':'var(--green)'};font-weight:700">R$ ${fmtBR(Math.abs(falta))}</span></div>
+  </div>`;
+  if(doAno.length){
+    h+=`
+  <div class="rel-section">
+    <div class="rel-title">🏭 EXTRATO SOLUTION ↔ D’ALUMINIUM — ${mes.slice(0,4)} (até ${nomeMes.toUpperCase()})</div>
+    ${doAno.map(function(i){ return `<div class="rel-row"><span>${fmtDate(i.data)} · ${i.emprestimo?'Empréstimo':'Devolução'} · ${escTxt(i.desc)} · ${escTxt(i.conta)}</span><span class="${i.emprestimo?'rel-neg':'rel-pos'}">${i.emprestimo?'- ':'+ '}R$ ${fmtBR(i.emprestimo||i.devolucao)}</span></div>`; }).join('')}
   </div>`;
   }
   return h;
