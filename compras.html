@@ -3187,9 +3187,10 @@ async function removeAttach(idx){
 // ---- IMPRIMIR CADERNO ----
 function imprimirCaderno(){
   // Show counts in modal
-  document.getElementById('p-u-count').textContent=data.urgente.length;
-  document.getElementById('p-i-count').textContent=data.importante.length;
-  document.getElementById('p-p-count').textContent=data.pago.length;
+  // Mesma regra das abas (07/12/2026): pedido feito sai de Urgentes/Importantes.
+  document.getElementById('p-u-count').textContent=linhasDaAba('urgente').length;
+  document.getElementById('p-i-count').textContent=linhasDaAba('importante').length;
+  document.getElementById('p-p-count').textContent=linhasDaAba('pago').length;
   document.getElementById('p-m-count').textContent=(data.manutencao||[]).length;
   document.getElementById('print-overlay').classList.add('open');
 }
@@ -3219,15 +3220,21 @@ function confirmarImpressao(){
 }
 
 function gerarImpressao(opts){
-  const su=data.urgente.reduce((a,r)=>a+Number(r.valor||0),0);
-  const si=data.importante.reduce((a,r)=>a+Number(r.valor||0),0);
-  const sp=data.pago.reduce((a,r)=>a+Number(r.valor||0),0);
+  // 07/12/2026 (pedido da Nikoly): o caderno imprime o que cada aba MOSTRA, na
+  // mesma ordem. Antes pegava a lista inteira e saiam pedidos ja feitos/pagos
+  // que estao na aba "Pedidos feitos".
+  const daAba=function(L){ return ordenarLinhas(L, linhasDaAba(L)).map(function(x){ return x.r; }); };
+  const uVis=daAba('urgente'), iVis=daAba('importante'), fVis=daAba('pago');
+  const su=uVis.reduce((a,r)=>a+Number(r.valor||0),0);
+  const si=iVis.reduce((a,r)=>a+Number(r.valor||0),0);
+  const sp=fVis.reduce((a,r)=>a+Number(r.valor||0),0);
 
   // Build alert lists for print
   const today=new Date(); today.setHours(0,0,0,0);
   const overdue=[],dueToday=[],dueSoon=[];
-  [...data.urgente,...data.importante].forEach(r=>{
+  [...uVis,...iVis].forEach(r=>{
     // Mesma regra da tela (16/11/2026): conta da entrada na obra, se houver.
+    if(r.pedidoFeito) return;           // ja comprado: igual ao aviso da tela
     const marco=marcoDoPrazo(r);
     if(!marco) return;
     if(r.status==='Aguardando cliente') return;
@@ -3379,24 +3386,24 @@ ${opts.capa?`<div class="page">
   <div class="fields-row">
     <div class="field-box" style="border-left:3px solid #C0392B">
       <div class="label" style="color:#C0392B">Urgentes</div>
-      <div class="count">${data.urgente.length} obra${data.urgente.length!==1?'s':''} em aberto</div>
+      <div class="count">${uVis.length} obra${uVis.length!==1?'s':''} em aberto</div>
       <div class="value" style="color:#C0392B">R$ ${fV(su)}</div>
     </div>
     <div class="field-box" style="border-left:3px solid #B9770E">
       <div class="label" style="color:#B9770E">Importantes</div>
-      <div class="count">${data.importante.length} obra${data.importante.length!==1?'s':''}</div>
+      <div class="count">${iVis.length} obra${iVis.length!==1?'s':''}</div>
       <div class="value" style="color:#B9770E">R$ ${fV(si)}</div>
     </div>
     <div class="field-box" style="border-left:3px solid #1A7A45">
       <div class="label" style="color:#1A7A45">Obras pagas</div>
-      <div class="count">${data.pago.length} obra${data.pago.length!==1?'s':''}</div>
+      <div class="count">${fVis.length} obra${fVis.length!==1?'s':''}</div>
       <div class="value" style="color:#1A7A45">R$ ${fV(sp)}</div>
     </div>
   </div>
 
-  ${totalRow('ORÇAMENTOS URGENTES',data.urgente.length,su,'#C0392B')}
-  ${totalRow('ORÇAMENTOS IMPORTANTES',data.importante.length,si,'#B9770E')}
-  ${totalRow('OBRAS PAGAS',data.pago.length,sp,'#1A7A45')}
+  ${totalRow('ORÇAMENTOS URGENTES',uVis.length,su,'#C0392B')}
+  ${totalRow('ORÇAMENTOS IMPORTANTES',iVis.length,si,'#B9770E')}
+  ${totalRow('OBRAS PAGAS',fVis.length,sp,'#1A7A45')}
 
   ${alertSection()}
 
@@ -3412,8 +3419,8 @@ ${opts.urgentes?`<div class="page">
     <div class="page-header-left"><h1>DALUMINIUM</h1><p>Gestão de Compras · Emitido em ${now}</p></div>
     <div class="page-header-right">Atualizado em: _______________<br>Ciclo: _______________________</div>
   </div>
-  <div class="section-title section-urgent"><span>ORÇAMENTOS URGENTES</span><span>${data.urgente.length} obra${data.urgente.length!==1?'s':''}</span></div>
-  ${buildTable(data.urgente,false)}
+  <div class="section-title section-urgent"><span>ORÇAMENTOS URGENTES</span><span>${uVis.length} obra${uVis.length!==1?'s':''}</span></div>
+  ${buildTable(uVis,false)}
   <div class="total-bar" style="background:#FDF0EE;color:#C0392B"><strong>TOTAL GERAL — URGENTES</strong><strong>R$ ${fV(su)}</strong></div>
   <div class="footer"><span>Daluminium · Gestão de Compras</span><span>Subcapa Urgentes · ${now}</span></div>
 </div>`:''}
@@ -3424,8 +3431,8 @@ ${opts.importantes?`<div class="page">
     <div class="page-header-left"><h1>DALUMINIUM</h1><p>Gestão de Compras · Emitido em ${now}</p></div>
     <div class="page-header-right">Atualizado em: _______________<br>Ciclo: _______________________</div>
   </div>
-  <div class="section-title section-important"><span>ORÇAMENTOS IMPORTANTES</span><span>${data.importante.length} obra${data.importante.length!==1?'s':''}</span></div>
-  ${buildTable(data.importante,false)}
+  <div class="section-title section-important"><span>ORÇAMENTOS IMPORTANTES</span><span>${iVis.length} obra${iVis.length!==1?'s':''}</span></div>
+  ${buildTable(iVis,false)}
   <div class="total-bar" style="background:#FEF7E6;color:#B9770E"><strong>TOTAL GERAL — IMPORTANTES</strong><strong>R$ ${fV(si)}</strong></div>
   <div class="footer"><span>Daluminium · Gestão de Compras</span><span>Subcapa Importantes · ${now}</span></div>
 </div>`:''}
@@ -3436,8 +3443,8 @@ ${opts.pagas?`<div class="page">
     <div class="page-header-left"><h1>DALUMINIUM</h1><p>Gestão de Compras · Emitido em ${now}</p></div>
     <div class="page-header-right">Atualizado em: _______________<br>Ciclo: _______________________</div>
   </div>
-  <div class="section-title section-paid"><span>OBRAS PAGAS</span><span>${data.pago.length} obra${data.pago.length!==1?'s':''}</span></div>
-  ${buildTable(data.pago,true)}
+  <div class="section-title section-paid"><span>OBRAS PAGAS</span><span>${fVis.length} obra${fVis.length!==1?'s':''}</span></div>
+  ${buildTable(fVis,true)}
   <div class="total-bar" style="background:#EDFAF3;color:#1A7A45"><strong>TOTAL GERAL — PAGAS</strong><strong>R$ ${fV(sp)}</strong></div>
   <div class="footer"><span>Daluminium · Gestão de Compras</span><span>Subcapa Pagas · ${now}</span></div>
 </div>`:''}
