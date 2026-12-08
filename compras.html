@@ -2194,12 +2194,16 @@ async function fazerPedidoDeFato(type,idx){
   const resumo=pg.parcelas.map(function(p){ return '• '+(p.desc||'Parcela')+': R$ '+fmtBR(p.valor)+' — vence '+fmtDate(vencimentoDaParcela(p,prev)); }).join('\n');
   const nr=await dlgPerguntar('Fazer pedido',
     'Fazer o pedido de "'+r.obra+'" com '+(r.fornecedor||'o fornecedor')+'?\n\n'+resumo+
-    '\n\nAs parcelas vão para o Contas a Pagar do Financeiro.',
+    (pagoPorDe(r)
+      ? '\n\nO fornecedor foi pago por '+pagoPorDe(r)+': vai para o Contas a Pagar do Financeiro como reembolso a essa pessoa.'
+      : '\n\nAs parcelas vão para o Contas a Pagar do Financeiro.'),
     'Nº do pedido no fornecedor (opcional)', r.nrOrc||'', 'Fazer pedido');
   if(nr===null) return;
   // Alguma parcela ja foi paga pelo Compras? (pedido de 17/11/2026: a entrada
   // costuma ser paga antes de marcar o pedido, com o comprovante anexado.)
-  const jaPagas=await dlgParcelasJaPagas(pg.parcelas.filter(function(p){ return p.quando!=='pronto' && (Number(p.valor)||0)>0; }));
+  // Pago por outra pessoa (08/12/2026): nao pergunta — a empresa ainda deve o
+  // reembolso, e a pergunta confundia na validacao.
+  const jaPagas=pagoPorDe(r) ? {ids:[]} : await dlgParcelasJaPagas(pg.parcelas.filter(function(p){ return p.quando!=='pronto' && (Number(p.valor)||0)>0; }));
   if(jaPagas===null) return;
   // A lista pode ser RECARREGADA do servidor enquanto as janelas estao
   // abertas (os objetos viram outros). Em 16/11/2026 isso fez o proprio pedido
