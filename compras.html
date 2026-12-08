@@ -521,6 +521,9 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="form-group span2"><label>Condição de pagamento</label>
           <select id="f-pg-condicao" onchange="pgTrocarCondicao()"></select>
           <span class="note">Ao escolher, as parcelas são montadas com o valor do orçamento. Dá para ajustar valor, data e descrição de cada uma.</span></div>
+        <div class="form-group span2"><label>Pago por outra pessoa (reembolsar)</label>
+          <input id="f-pg-pagopor" type="text" maxlength="60" placeholder="Em branco se a empresa pagou. Ex.: Nikoly Portela">
+          <span class="note">Quem pagou o fornecedor do próprio bolso. No Financeiro, a conta a pagar vira reembolso para essa pessoa, no lugar do fornecedor.</span></div>
         <div class="form-group span2" id="f-pg-bloco" style="display:none">
           <div id="f-pg-parcelas"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap">
@@ -1856,7 +1859,8 @@ function parcelasParaFinanceiro(r){
   const prev=(r.producao||{}).previsaoPronto||'';
   return ((r.pagamento||{}).parcelas||[]).map(function(p){
     const o={id:p.id, desc:p.desc||'', valor:centavos(p.valor), venc:vencimentoDaParcela(p, prev)};
-    if(p.pago&&p.pago.data&&p.pago.conta) o.pago={data:p.pago.data, conta:p.pago.conta};
+    // Pago por outra pessoa: a empresa ainda deve (a ela). Nada de baixa aqui.
+    if(p.pago&&p.pago.data&&p.pago.conta&&!pagoPorDe(r)) o.pago={data:p.pago.data, conta:p.pago.conta};
     return o;
   });
 }
@@ -1864,7 +1868,7 @@ async function enviarPedidosAoFinanceiro(pedidos, cancelar){
   const corpo={
     pedidos:(pedidos||[]).map(function(r){
       return {pedidoId:r.id, obra:r.obra||'', contrato:r.contrato||'', material:r.material||'',
-        fornecedor:r.fornecedor||'', nrPedido:(r.pedidoFeito&&r.pedidoFeito.nr)||'', parcelas:parcelasParaFinanceiro(r)};
+        fornecedor:fornecedorParaFinanceiro(r), nrPedido:(r.pedidoFeito&&r.pedidoFeito.nr)||'', parcelas:parcelasParaFinanceiro(r)};
     }),
     cancelar:cancelar||[]
   };
@@ -1971,9 +1975,10 @@ function aplicarSituacaoDoFinanceiro(){
       let pago=0, ultimo='';
       parcelas.forEach(function(p){ const s=situacaoDaParcela(r.id,p.id); if(s){ pago+=s.pago; if(s.pagoEm>ultimo) ultimo=s.pagoEm; } });
       pago=centavos(pago);
-      if(pago>0 && (r.producao||{}).situacao==='aguardando'){
-        r.producao=Object.assign({},r.producao,{situacao:'producao', em:new Date().toISOString(), por:'Financeiro (pagamento)'});
-        logAction('Financeiro','Material em produção (entrada paga)',r,'Pago R$ '+fmtBR(pago)+' de R$ '+fmtBR(total));
+      // Pago por outra pessoa: o fornecedor ja recebeu, pode produzir.
+      if((pago>0 || pagoPorDe(r)) && (r.producao||{}).situacao==='aguardando'){
+        r.producao=Object.assign({},r.producao,{situacao:'producao', em:new Date().toISOString(), por:pago>0?'Financeiro (pagamento)':'Compras (pago por '+pagoPorDe(r)+')'});
+        logAction('Financeiro','Material em produção (entrada paga)',r,pago>0?('Pago R$ '+fmtBR(pago)+' de R$ '+fmtBR(total)):('Fornecedor pago por '+pagoPorDe(r)+' — reembolso no Financeiro'));
         mudou=true;
       }
       // Quitado SO sai da lista quando o material ja esta a caminho (na
@@ -2500,12 +2505,13 @@ function renderAttachList(){
     return`<div class="file-item" style="${isOld?'border-color:#F5D98A;background:#FFFBF0':''}">
       <div class="file-icon ${iconClass}">${iconLabel}</div>
       <div class="file-info">
-        <div class="file-name">${a.name}${isOld?' ⚠️':''}</div>
+        <div class="file-name">${escHtml(a.name)}${isOld?' ⚠️':''}</div>
         <div class="file-size" title="${tituloDoAnexo(a)}">${isOld?'<span style="color:#B9770E">Re-anexar necessário</span>':fmtSize(a.size)}${dataDoAnexo(a)?' · '+dataDoAnexo(a):''}</div>
       </div>
       <div class="file-actions">
-        ${isOld?'':`<button class="btn btn-outline btn-sm" onclick="viewFile('${a.id}','${a.type}','${a.name}','${a.url}')">Ver</button>`}
-        ${isOld?'':`<button class="btn btn-outline btn-sm" onclick="downloadFile('${a.id}','${a.type}','${a.name}','${a.url}')" title="Baixar"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`}
+        ${isOld?'':`<button class="btn btn-outline btn-sm" onclick="verAnexoDaLista(${i})">Ver</button>`}
+        ${isOld||ehConsulta()?'':`<button class="btn btn-outline btn-sm" onclick="renomearAnexo(${i})" title="Renomear o arquivo">✏️</button>`}
+        ${isOld?'':`<button class="btn btn-outline btn-sm" onclick="baixarAnexoDaLista(${i})" title="Baixar"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`}
         ${isOld?'':`<button class="btn btn-outline btn-sm" data-anexo="${a.url}" data-nome="${String(a.name||'').replace(/"/g,'&quot;')}" onclick="enviarAnexo(this.dataset.anexo,this.dataset.nome)" title="Enviar pelo WhatsApp">Enviar</button>`}
         <button class="act ${anexoEhMeu(a)?'':'act-del'}" onclick="removeAttach(${i})" title="Remover anexo"><svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
       </div>
@@ -3120,6 +3126,39 @@ async function viewFile(id,type,name,url){
   }
   // PDF, foto e o resto: a janela do sistema (ver e baixar ficam anotados).
   abrirAnexo(url,name);
+}
+
+// Ver/Baixar pela POSICAO na lista (08/12/2026): o nome agora pode ser
+// trocado pela pessoa, e nome com apostrofo dentro do onclick quebrava o botao.
+function anexoDaLista(i){ const r=data[attachType]&&data[attachType][attachIdx]; return r&&r.attachments&&r.attachments[i]; }
+function verAnexoDaLista(i){ const a=anexoDaLista(i); if(a) viewFile(a.id,a.type,a.name,a.url); }
+function baixarAnexoDaLista(i){ const a=anexoDaLista(i); if(a) downloadFile(a.id,a.type,a.name,a.url); }
+// Renomear anexo (pedido do escritorio, 08/12/2026): arquivo de fornecedor e
+// de WhatsApp chega com nome que nao explica nada. So troca o NOME mostrado e
+// usado ao baixar; o arquivo na nuvem e o mesmo. A extensao (.pdf, .jpg) fica.
+async function renomearAnexo(i){
+  if(recusarSeConsulta()) return;
+  const a0=anexoDaLista(i);
+  if(!a0) return;
+  const nome0=String(a0.name||'');
+  const m=nome0.match(/(\.[A-Za-z0-9]{1,5})$/);
+  const ext=m?m[1]:'';
+  const base0=ext?nome0.slice(0,-ext.length):nome0;
+  const digitado=await dlgPerguntar('Renomear anexo', 'Digite um nome que explique o arquivo (ex.: Orçamento Dippar - parafusos).'+(ext?' A extensão '+ext+' fica.':''), 'Nome do arquivo', base0, 'Salvar nome');
+  if(digitado==null) return;
+  // Tira o que atrapalha nome de arquivo e codigo da tela.
+  let base=String(digitado).replace(/[\u0000-\u001f<>:"\/\\|?*'`]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
+  if(ext && base.toLowerCase().endsWith(ext.toLowerCase())) base=base.slice(0,-ext.length).trim();
+  if(!base){ avisoSistema('O nome não pode ficar vazio.'); return; }
+  const novo=base+ext;
+  if(novo===nome0) return;
+  // Depois da janela a lista pode ter sido relida: acha o anexo pela URL.
+  const r=data[attachType]&&data[attachType][attachIdx];
+  const a=r&&(r.attachments||[]).find(function(x){ return x && x.url===a0.url; });
+  if(!a){ avisoSistema('A lista foi atualizada. Tente de novo.'); return; }
+  a.name=novo;
+  logAction(usuarioLogado()||'—','Renomeou anexo',r,'"'+nome0+'" → "'+novo+'"');
+  await persist(); render(); if(attachType==="manutencao") renderManutencao(); renderAttachList();
 }
 
 function downloadFile(id,type,name,url){
@@ -4013,6 +4052,7 @@ function carregarPagMatNoModal(r){
   preencherSelect('f-mat-situacao', SITUACOES_MATERIAL);
   const pg=(r&&r.pagamento)||null, mat=(r&&r.producao)||null;
   document.getElementById('f-pg-condicao').value=(pg&&pg.condicao)||'';
+  document.getElementById('f-pg-pagopor').value=(pg&&pg.pagoPor)||'';
   _pgParcelas=JSON.parse(JSON.stringify((pg&&pg.parcelas)||[]));
   document.getElementById('f-mat-situacao').value=(mat&&mat.situacao)||'';
   document.getElementById('f-mat-pronto').value=(mat&&mat.previsaoPronto)||'';
@@ -4128,12 +4168,33 @@ function pgRender(){
 // estava (null num lancamento novo).
 function lerPagamentoDoModal(antigo){
   const cond=document.getElementById('f-pg-condicao').value;
-  if(!cond && !_pgParcelas.length) return (antigo&&antigo.pagamento)||null;
+  const pagoPor=limparPagoPor(document.getElementById('f-pg-pagopor').value);
+  if(!cond && !_pgParcelas.length && !pagoPor){
+    const a=(antigo&&antigo.pagamento)||null;
+    if(a&&a.pagoPor){ const b=Object.assign({},a); delete b.pagoPor; return b; }   // apagou o nome
+    return a;
+  }
   const pronto=document.getElementById('f-mat-pronto').value;
-  return {condicao:cond||'outra',
+  const pg={condicao:cond||'outra',
     parcelas:_pgParcelas.map(function(p){
       return Object.assign({}, p, {valor:centavos(p.valor), venc:vencimentoDaParcela(p, pronto)});
     })};
+  if(pagoPor) pg.pagoPor=pagoPor;
+  return pg;
+}
+// ---- PAGO POR OUTRA PESSOA (pedido do escritorio, 08/12/2026) ----
+// Alguem da equipe pagou o fornecedor do proprio bolso e precisa ser
+// reembolsado. Decisao do Ander: UMA conta so no Financeiro, em nome da
+// pessoa ("Reembolso a ... · pago a <fornecedor>"), no lugar da conta do
+// fornecedor — assim o dinheiro sai do banco uma vez so, quando o Financeiro
+// reembolsa. Nao mexe no Worker: ele ja grava o nome que o Compras manda.
+// Dado pessoal: so o nome, que ja e o que a equipe usa no dia a dia.
+function limparPagoPor(v){ return String(v||'').replace(/[\u0000-\u001f<>"'`\\]/g,' ').replace(/\s+/g,' ').trim().slice(0,60); }
+function pagoPorDe(r){ return limparPagoPor(r&&r.pagamento&&r.pagamento.pagoPor); }
+function fornecedorParaFinanceiro(r){
+  const quem=pagoPorDe(r);
+  if(!quem) return r.fornecedor||'';
+  return ('Reembolso a '+quem+(r.fornecedor?' · pago a '+r.fornecedor:'')).slice(0,80);
 }
 function lerMaterialDoModal(antigo){
   const sit=document.getElementById('f-mat-situacao').value;
@@ -4210,7 +4271,15 @@ function celulaPagamento(r){
       '<div style="white-space:nowrap">'+(p.pct!=null?fmtPct(p.pct)+'% · ':'')+'<b>R$ '+fmtBR(p.valor)+'</b> <span style="color:var(--gray-4)">· '+quando+'</span></div>'+
       '</div>';
   }).join('');
-  return '<td style="min-width:190px"><span style="font-weight:600">💰 '+escHtml(CONDICAO_CURTA[pg.condicao]||'Combinado')+'</span>'+linhas+'</td>';
+  const quem=pagoPorDe(r);
+  let reemb='';
+  if(quem){
+    const pp=r.pedidoFeito?pagoDoPedido(r):null;
+    const feito=pp&&pp.total>0&&pp.pago>=pp.total-0.01;
+    reemb='<div style="margin-top:4px;font-size:11px;color:#5E35B1;white-space:normal">🧾 Fornecedor pago por <b>'+escHtml(quem)+'</b> · '+
+      (feito?'<span style="color:var(--green);font-weight:600">reembolsado</span>':'reembolso pendente')+'</div>';
+  }
+  return '<td style="min-width:190px"><span style="font-weight:600">💰 '+escHtml(CONDICAO_CURTA[pg.condicao]||'Combinado')+'</span>'+reemb+linhas+'</td>';
 }
 // Embaixo do status: so a situacao do material (o pagamento tem coluna).
 function resumoPagMat(r){
