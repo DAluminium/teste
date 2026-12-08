@@ -339,7 +339,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
   <div id="panel-pedidos" class="panel" style="display:none">
     <div class="panel-header">
       <div class="panel-title"><span class="badge" style="background:#E8F4FD;color:#1A5276" id="badge-pd">0</span>Pedidos feitos — acompanhamento</div>
-      <span class="note" style="margin:0">Pedidos feitos que ainda não chegaram. Quando o material chegar, clique em 📥: ele vai para Pedidos finalizados (se ainda faltar pagar, espera a baixa do Financeiro).</span>
+      <span class="note" style="margin:0">Pedidos feitos que ainda não chegaram. Quando o material chegar, clique em 📥: ele vai para Pedidos finalizados (mesmo faltando pagar: o Financeiro continua acompanhando o restante).</span>
     </div>
     <div class="table-wrap"><table>
       <thead><tr><th>#</th><th>Obra / Cliente</th><th>Material</th><th>Nº Orç.</th><th>Fornecedor</th><th>Valor</th><th>Data Orç.</th><th>Entrega</th><th>Pedido feito em</th><th>Pagamento</th><th>Pronto previsto</th><th>Status</th><th>Anexos</th><th style="text-align:right">Ações</th></tr></thead>
@@ -1057,13 +1057,18 @@ function mostrarAbaHistorico(){
 // transportadora. "Pedidos finalizados" (a lista 'pago') mostra so o que
 // chegou, e as antigas sem situacao do material.
 const MATERIAL_EM_ANDAMENTO=['aguardando','producao','pronto','transporte'];
+// 08/12/2026 (pedido do escritorio): material que CHEGOU esta finalizado para
+// o Compras, mesmo faltando pagar — o Financeiro segue cobrando o restante.
+// O registro continua na lista de origem (urgente/importante) para a baixa do
+// Financeiro ainda achar e preencher a data do pagamento sozinha.
 function abaVisivel(r, lista){
   if(lista==='pago') return MATERIAL_EM_ANDAMENTO.indexOf(((r&&r.producao)||{}).situacao||'')>=0 ? 'pedidos' : 'pago';
+  if(r.pedidoFeito && ((r.producao||{}).situacao==='retirado')) return 'pago';
   return r.pedidoFeito ? 'pedidos' : lista;
 }
 function linhasDaAba(type){
   const saida=[];
-  const listas=type==='pedidos'?['urgente','importante','pago']:[type];
+  const listas=(type==='pedidos'||type==='pago')?['urgente','importante','pago']:[type];
   listas.forEach(function(L){
     (data[L]||[]).forEach(function(r,i){ if(abaVisivel(r,L)===type) saida.push({r:r, aba:L, i:i}); });
   });
@@ -1071,7 +1076,7 @@ function linhasDaAba(type){
   // a lista so cresce, e as que ainda se acompanham ficavam no fim. Ordena
   // pela data do pagamento; empate ou sem data, a que entrou por ultimo.
   if(type==='pago') saida.sort(function(a,b){
-    const da=String(a.r.dataPag||''), db=String(b.r.dataPag||'');
+    const da=String(a.r.dataPag||(a.r.producao||{}).recebidoEm||''), db=String(b.r.dataPag||(b.r.producao||{}).recebidoEm||'');
     if(da!==db) return da<db?1:-1;
     return b.i-a.i;
   });
@@ -1216,7 +1221,7 @@ function renderTable(type,isPago){
       <td class="td-valor">${val}</td>
       <td>${fmtDate(r.dataOrc)}</td>
       <td>${fmtDate(r.entrega)}${r.medicao?`<span class="td-by" style="color:var(--teal-dark)">📐 Med: ${fmtDate(r.medicao)}</span>`:''}${blocoDatasObra(r)}</td>
-      ${type==='pago'?`<td>${fmtDate(r.dataPag)}</td>`:(type==='pedidos'?celulaPedidoFeitoEm(r):celulaComprarAte(r))}
+      ${type==='pago'?((r.dataPag||t==='pago')?`<td>${fmtDate(r.dataPag)}</td>`:`<td><span style="color:var(--gray-5)">a pagar</span><span class="td-by">recebido ${fmtDate((r.producao||{}).recebidoEm)} · Financeiro acompanha</span></td>`):(type==='pedidos'?celulaPedidoFeitoEm(r):celulaComprarAte(r))}
       ${celulaPagamento(r)+celulaProntoPrevisto(r)}
       ${statusCell}
       ${attachBtn}
@@ -2001,7 +2006,7 @@ async function marcarRecebido(lista, idx){
   const pp0=pagoDoPedido(r0);
   const falta0=(lista!=='pago' && pp0 && pp0.total>0) ? centavos(pp0.total-pp0.pago) : 0;
   const msg='O material de "'+r0.obra+'" ('+(r0.material||'—')+') chegou ou foi retirado?'+
-    (falta0>0.01 ? '\n\nAinda falta pagar R$ '+fmtBR(falta0)+'. Ele fica em Pedidos feitos, marcado como chegou, até o Financeiro dar baixa.'
+    (falta0>0.01 ? '\n\nAinda falta pagar R$ '+fmtBR(falta0)+'. Ele vai para Pedidos finalizados, e o Financeiro continua acompanhando esse valor.'
                  : '\n\nEle vai para Pedidos finalizados.');
   if(!await dlgConfirmar('Material recebido', msg, 'Sim, chegou', 'Cancelar')) return;
   // Depois da janela os dados podem ter sido relidos: procura de novo.
@@ -2020,7 +2025,7 @@ async function marcarRecebido(lista, idx){
     data[L].splice(k,1);
     logAction(user,'Material recebido',r,'Foi para Pedidos finalizados');
   } else {
-    logAction(user,'Material recebido',r, L==='pago' ? 'Foi para Pedidos finalizados' : 'Falta pagar R$ '+fmtBR(falta)+' — continua em Pedidos feitos');
+    logAction(user,'Material recebido',r, L==='pago' ? 'Foi para Pedidos finalizados' : 'Foi para Pedidos finalizados — falta pagar R$ '+fmtBR(falta)+' (acompanhado no Financeiro)');
   }
   persist(); render();
 }
