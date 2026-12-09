@@ -1216,7 +1216,8 @@ async function carregarVendedores(){
     _vendedores=((d&&d.usuarios)||[]).filter(function(u){
       return u && u.active!==false && u.username && Array.isArray(u.modulos) && u.modulos.indexOf('crm')>=0 &&
         String(u.role||'').toLowerCase()!=='admin';
-    }).map(function(u){ return {u:String(u.username).toLowerCase(), n:u.name||u.username, w:u.whatsapp||'', r:String(u.role||'').toLowerCase()}; });
+    }).map(function(u){ return {u:String(u.username).toLowerCase(), n:u.name||u.username, w:u.whatsapp||'', r:String(u.role||'').toLowerCase(),
+      vende:(typeof u.vende==='boolean')?u.vende:undefined}; });
   }catch(e){}
   preencherFiltroVendedor();
 }
@@ -1232,16 +1233,25 @@ function nomeDoVendedor(login){
 // tem negocio no nome vem marcado como 'outro' (decisao do Ander): fica num
 // grupo separado do filtro, para esses negocios nao sumirem, e nao entra na
 // escolha do vendedor de um negocio nem nas metas.
-// 09/12/2026 (Ander): gerente tambem vende (Karla, gerente de vendas; Nikoly,
-// gerente geral) — funcao Vendedor OU Gerente, com o modulo CRM liberado.
-const FUNCOES_QUE_VENDEM=['vendedor','gerente'];
+// 09/12/2026 (Ander): quem decide e a marca "Vende" do cadastro de usuarios
+// do Portal. Gerente que vende (Karla, Nikoly) entra marcando; gerente que so
+// acompanha (Vitor) fica de fora. Quem nunca teve a marca mexida segue a
+// funcao: so a funcao Vendedor vende. O Portal tem a mesma regra (vendeNoCrm).
+function vendeNoCrm(v){
+  if(!v) return false;
+  if(v.vende===true) return true;
+  if(v.vende===false) return false;
+  return v.r==='vendedor';
+}
 function vendedoresConhecidos(){
   const mapa={};
-  _vendedores.forEach(function(v){ if(FUNCOES_QUE_VENDEM.indexOf(v.r)>=0) mapa[v.u]={n:v.n, outro:false}; });
+  _vendedores.forEach(function(v){ if(vendeNoCrm(v)) mapa[v.u]={n:v.n, outro:false}; });
   ativos().forEach(function(o){
     if(o.vendedor && !mapa[o.vendedor]) mapa[o.vendedor]={n:nomeDoVendedor(o.vendedor)||o.vendedorNome||o.vendedor, outro:true};
   });
-  if(usuarioLogin && FUNCOES_QUE_VENDEM.indexOf(papel)>=0 && !(mapa[usuarioLogin]&&!mapa[usuarioLogin].outro)) mapa[usuarioLogin]={n:usuario, outro:false};
+  // Reserva para quando a lista de usuarios nao chega: o vendedor logado nao
+  // pode ficar sem ele mesmo na lista.
+  if(usuarioLogin && papel==='vendedor' && !_vendedores.length) mapa[usuarioLogin]={n:usuario, outro:false};
   return Object.keys(mapa).map(function(k){ return {u:k, n:mapa[k].n, outro:mapa[k].outro}; })
     .sort(function(a,b){ return a.n.localeCompare(b.n,'pt-BR'); });
 }
@@ -2087,7 +2097,7 @@ function preencherSelectsFicha(o){
       l.map(function(v){ return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>'; }).join('');
     // Quem orca escolhe o vendedor so ao cadastrar; depois, nao troca o dono.
     sv.disabled=ehOrcamentista() && !!o;
-    dica.textContent=l.length?'':'Aparecem aqui as pessoas com a função Vendedor ou Gerente no cadastro de usuários.';
+    dica.textContent=l.length?'':'Aparecem aqui as pessoas marcadas com "Vende" no cadastro de usuários do Portal.';
   } else {
     sv.innerHTML='<option value="'+esc(usuarioLogin)+'">'+esc(usuario)+'</option>';
     sv.disabled=true;

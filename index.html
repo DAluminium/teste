@@ -574,6 +574,7 @@ font-size:11.5px;padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.
               <label title="A pessoa abre a Fábrica para consultar a etapa dos projetos, mas não altera nada"><input type="checkbox" id="nu-ver-fabrica" onchange="if(this.checked) document.getElementById('nu-mod-fabrica').checked=true"> 👁️ Fábrica só para consultar</label>
               <label title="A pessoa abre o Gerenciamento de Obra para consultar os contratos e os prazos, mas não altera nada"><input type="checkbox" id="nu-ver-obra" onchange="if(this.checked) document.getElementById('nu-mod-obra').checked=true"> 👁️ Gerenciamento de Obra só para consultar</label>
               <label title="A pessoa abre o Financeiro para consultar contas, saldos e relatórios, mas não altera nada"><input type="checkbox" id="nu-ver-financeiro" onchange="if(this.checked) document.getElementById('nu-mod-financeiro').checked=true"> 👁️ Financeiro só para consultar</label>
+              <label title="Aparece como vendedor no CRM: no filtro, no campo Vendedor do negócio e nas metas"><input type="checkbox" id="nu-vende" onchange="if(this.checked) document.getElementById('nu-mod-crm').checked=true"> 💼 Vende (aparece como vendedor no CRM)</label>
             </div>
           </div>
         </div>
@@ -620,6 +621,7 @@ font-size:11.5px;padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.
             <label title="A pessoa abre a Fábrica para consultar a etapa dos projetos, mas não altera nada"><input type="checkbox" id="eu-ver-fabrica" onchange="if(this.checked) document.getElementById('eu-mod-fabrica').checked=true"> 👁️ Fábrica só para consultar</label>
             <label title="A pessoa abre o Gerenciamento de Obra para consultar os contratos e os prazos, mas não altera nada"><input type="checkbox" id="eu-ver-obra" onchange="if(this.checked) document.getElementById('eu-mod-obra').checked=true"> 👁️ Gerenciamento de Obra só para consultar</label>
             <label title="A pessoa abre o Financeiro para consultar contas, saldos e relatórios, mas não altera nada"><input type="checkbox" id="eu-ver-financeiro" onchange="if(this.checked) document.getElementById('eu-mod-financeiro').checked=true"> 👁️ Financeiro só para consultar</label>
+            <label title="Aparece como vendedor no CRM: no filtro, no campo Vendedor do negócio e nas metas"><input type="checkbox" id="eu-vende" onchange="if(this.checked) document.getElementById('eu-mod-crm').checked=true"> 💼 Vende (aparece como vendedor no CRM)</label>
           </div>
         </div>
         <div class="form-group span2">
@@ -2576,7 +2578,7 @@ function renderUserList(){
     visiveis.map(({u,i})=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--gray-1);border-radius:8px;border:1px solid var(--gray-2);margin-bottom:6px">
       <div style="flex:1">
         <div style="font-weight:600;font-size:13px">${u.name} <span style="font-size:11px;color:var(--gray-4)">(${u.username})</span></div>
-        <div style="font-size:11px;color:var(--gray-4)">${roleLabel[u.role]||u.role} · Módulos: ${(u.modulos||['compras']).join(', ')} · Senha: ••••••••${u.whatsapp?' · 📲 '+u.whatsapp:''}</div>
+        <div style="font-size:11px;color:var(--gray-4)">${roleLabel[u.role]||u.role} · Módulos: ${(u.modulos||['compras']).join(', ')}${vendeNoCrm(u)?' · 💼 Vende':''} · Senha: ••••••••${u.whatsapp?' · 📲 '+u.whatsapp:''}</div>
         ${(souAdmin()&&u.criadoPor)?`<div style="font-size:10.5px;color:${cadastroRecenteDeOutro(u)?'#b9770e':'var(--gray-4)'};margin-top:2px">
           ${cadastroRecenteDeOutro(u)?'⚠️ ':''}cadastrado por <strong>${u.criadoPor}</strong>${u.criadoEm?' em '+fmtDataHora(u.criadoEm):''}</div>`:''}
       </div>
@@ -2602,6 +2604,9 @@ async function addUsuario(){
   if(document.getElementById('nu-mod-crm').checked) modulos.push('crm');
   if(document.getElementById('nu-mod-acompanhamento').checked) modulos.push('acompanhamento');
   if(document.getElementById('nu-mod-estoque').checked) modulos.push('estoque');
+  // "Vende" (09/12/2026): quem vende precisa do CRM, entao a caixa libera o modulo.
+  const vende=document.getElementById('nu-vende').checked;
+  if(vende && modulos.indexOf('crm')<0) modulos.push('crm');
   if(!name||!username||!pass){ avisoSistema('Preencha nome, usuário e senha.'); return; }
   if(pass.length<6){ avisoSistema('A senha precisa de pelo menos 6 caracteres.'); return; }
   if(ADMINS.find(a=>a.user===username)){ avisoSistema('Usuário reservado para administradores.'); return; }
@@ -2631,7 +2636,7 @@ async function addUsuario(){
   garantirModulosDoSoVer(soVer, modulos);
   // Tira anexo de qualquer pessoa no Compras (20/10/2026): so o admin da; o Worker confere.
   const excluiAnexos=(souAdmin()&&document.getElementById('nu-anexos-compras').checked)?['compras']:[];
-  portalData.usuarios.push({name,username,role,modulos,soVer,excluiAnexos,active:true,tempPass:true,
+  portalData.usuarios.push({name,username,role,modulos,soVer,excluiAnexos,vende,active:true,tempPass:true,
     whatsapp:whatsapp,
     criadoPor:meuUsuario(), criadoEm:new Date().toISOString()});
   await savePortalData();
@@ -2653,8 +2658,20 @@ async function addUsuario(){
     const el=document.getElementById('nu-ver-'+m); if(el) el.checked=false;
   });
   document.getElementById('nu-anexos-compras').checked=false;
+  document.getElementById('nu-vende').checked=false;
   renderUserList();
   avisoSistema('Usuário cadastrado e salvo! ✅');
+}
+
+// Quem aparece como VENDEDOR no CRM (Ander, 09/12/2026). A marca "Vende" do
+// cadastro decide; quem nunca teve a marca mexida segue a funcao (so a funcao
+// Vendedor vende). Assim gerente que vende (Karla, Nikoly) entra marcando, e
+// gerente que so acompanha (Vitor) fica de fora. O CRM tem a mesma regra.
+function vendeNoCrm(u){
+  if(!u) return false;
+  if(u.vende===true) return true;
+  if(u.vende===false) return false;
+  return String(u.role||'').toLowerCase()==='vendedor';
 }
 
 // Qual usuário está aberto na janela de edição. Nulo = nenhuma.
@@ -2715,6 +2732,7 @@ function editUsuario(idx){
     if(el) el.checked=(u.soVer||[]).indexOf(m)>=0;
   });
   document.getElementById('eu-anexos-compras').checked=(u.excluiAnexos||[]).indexOf('compras')>=0;
+  document.getElementById('eu-vende').checked=vendeNoCrm(u);
   // O que eu nao posso dar fica travado como esta (marcado ou nao).
   travarModulosQueNaoPossoDar('eu-mod-');
   document.getElementById('edit-user-overlay').classList.add('open');
@@ -2744,6 +2762,8 @@ async function salvarEdicaoUsuario(){
     return;
   }
   const modulos=MODULOS_DO_SISTEMA.filter(function(m){ return document.getElementById('eu-mod-'+m).checked; });
+  const vende=document.getElementById('eu-vende').checked;
+  if(vende && modulos.indexOf('crm')<0) modulos.push('crm');
   if(!modulos.length){ avisoSistema('Marque pelo menos um módulo.\n\nSem módulo, a pessoa entra no portal e não vê nada.'); return; }
   const senha=document.getElementById('eu-pass').value.trim();
   if(senha && senha.length<6){ avisoSistema('A senha precisa de pelo menos 6 caracteres.\n\nDeixe em branco para manter a atual.'); return; }
@@ -2754,6 +2774,7 @@ async function salvarEdicaoUsuario(){
   u.role=role;
   u.modulos=modulos;
   u.soVer=lerSoVer('eu');
+  u.vende=vende;
   if(souAdmin()) u.excluiAnexos=document.getElementById('eu-anexos-compras').checked?['compras']:[];
   garantirModulosDoSoVer(u.soVer, u.modulos);
   if(senha){
