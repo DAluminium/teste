@@ -1232,13 +1232,16 @@ function nomeDoVendedor(login){
 // tem negocio no nome vem marcado como 'outro' (decisao do Ander): fica num
 // grupo separado do filtro, para esses negocios nao sumirem, e nao entra na
 // escolha do vendedor de um negocio nem nas metas.
+// 09/12/2026 (Ander): gerente tambem vende (Karla, gerente de vendas; Nikoly,
+// gerente geral) — funcao Vendedor OU Gerente, com o modulo CRM liberado.
+const FUNCOES_QUE_VENDEM=['vendedor','gerente'];
 function vendedoresConhecidos(){
   const mapa={};
-  _vendedores.forEach(function(v){ if(v.r==='vendedor') mapa[v.u]={n:v.n, outro:false}; });
+  _vendedores.forEach(function(v){ if(FUNCOES_QUE_VENDEM.indexOf(v.r)>=0) mapa[v.u]={n:v.n, outro:false}; });
   ativos().forEach(function(o){
     if(o.vendedor && !mapa[o.vendedor]) mapa[o.vendedor]={n:nomeDoVendedor(o.vendedor)||o.vendedorNome||o.vendedor, outro:true};
   });
-  if(usuarioLogin && papel==='vendedor' && !(mapa[usuarioLogin]&&!mapa[usuarioLogin].outro)) mapa[usuarioLogin]={n:usuario, outro:false};
+  if(usuarioLogin && FUNCOES_QUE_VENDEM.indexOf(papel)>=0 && !(mapa[usuarioLogin]&&!mapa[usuarioLogin].outro)) mapa[usuarioLogin]={n:usuario, outro:false};
   return Object.keys(mapa).map(function(k){ return {u:k, n:mapa[k].n, outro:mapa[k].outro}; })
     .sort(function(a,b){ return a.n.localeCompare(b.n,'pt-BR'); });
 }
@@ -1246,13 +1249,14 @@ function preencherFiltroVendedor(){
   const sel=document.getElementById('f-vendedor');
   if(!sel) return;
   const atual=sel.value;
-  const todos=vendedoresConhecidos();
-  const op=function(v){ return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>'; };
-  const outros=todos.filter(function(v){ return v.outro; });
+  // Sem o grupo "Outros" (Ander nao gostou, 09/12/2026): so vendedores e
+  // gerentes. Negocio no nome de outra pessoa segue em "Todos os vendedores".
   sel.innerHTML='<option value="">Todos os vendedores</option>'+
-    todos.filter(function(v){ return !v.outro; }).map(op).join('')+
-    (outros.length?'<optgroup label="Outros (têm negócios no nome)">'+outros.map(op).join('')+'</optgroup>':'');
+    vendedoresConhecidos().filter(function(v){ return !v.outro; }).map(function(v){
+      return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>';
+    }).join('');
   sel.value=atual;
+  if(sel.value!==atual) sel.value='';   // o escolhido saiu da lista: volta a "Todos"
 }
 
 // ================= O QUE APARECE =================
@@ -2083,7 +2087,7 @@ function preencherSelectsFicha(o){
       l.map(function(v){ return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>'; }).join('');
     // Quem orca escolhe o vendedor so ao cadastrar; depois, nao troca o dono.
     sv.disabled=ehOrcamentista() && !!o;
-    dica.textContent=l.length?'':'Aparecem aqui as pessoas com a função Vendedor no cadastro de usuários.';
+    dica.textContent=l.length?'':'Aparecem aqui as pessoas com a função Vendedor ou Gerente no cadastro de usuários.';
   } else {
     sv.innerHTML='<option value="'+esc(usuarioLogin)+'">'+esc(usuario)+'</option>';
     sv.disabled=true;
