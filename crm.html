@@ -252,6 +252,14 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <input class="busca" id="busca" placeholder="Buscar por cliente, telefone, cidade..." oninput="render()">
       <select class="filtro" id="f-vendedor" data-so-gestor onchange="render()" title="Mostrar só os negócios de um vendedor"></select>
       <select class="filtro" id="f-etapa" onchange="render()" style="display:none"></select>
+      <select class="filtro" id="f-periodo" onchange="mudarPeriodoTela('periodo',this.value)" title="Negócios que entraram no período">
+        <option value="tudo">Qualquer data</option><option value="mes">Entraram este mês</option><option value="mespassado">Entraram mês passado</option>
+        <option value="90">Últimos 90 dias</option><option value="ano">Este ano</option><option value="pers">Escolher datas…</option>
+      </select>
+      <span id="f-periodo-datas" style="display:none;align-items:center;gap:6px">
+        <input type="date" class="filtro" id="f-periodo-de" onchange="mudarPeriodoTela('de',this.value)"> até
+        <input type="date" class="filtro" id="f-periodo-ate" onchange="mudarPeriodoTela('ate',this.value)">
+      </span>
     </div>
 
     <div id="conteudo"></div>
@@ -1208,7 +1216,7 @@ async function carregarVendedores(){
     _vendedores=((d&&d.usuarios)||[]).filter(function(u){
       return u && u.active!==false && u.username && Array.isArray(u.modulos) && u.modulos.indexOf('crm')>=0 &&
         String(u.role||'').toLowerCase()!=='admin';
-    }).map(function(u){ return {u:String(u.username).toLowerCase(), n:u.name||u.username, w:u.whatsapp||''}; });
+    }).map(function(u){ return {u:String(u.username).toLowerCase(), n:u.name||u.username, w:u.whatsapp||'', r:String(u.role||'').toLowerCase()}; });
   }catch(e){}
   preencherFiltroVendedor();
 }
@@ -1218,21 +1226,32 @@ function nomeDoVendedor(login){
   const o=(dados.oportunidades||[]).find(function(x){ return x.vendedor===login && x.vendedorNome; });
   return o?o.vendedorNome:(login||'—');
 }
+// Quem aparece como VENDEDOR (pedido do Vitor, 09/12/2026): so quem tem a
+// funcao "Vendedor" no cadastro de usuarios — antes era todo mundo com o
+// modulo CRM, e apareciam Compras, gerente etc. Quem nao e vendedor mas ja
+// tem negocio no nome vem marcado como 'outro' (decisao do Ander): fica num
+// grupo separado do filtro, para esses negocios nao sumirem, e nao entra na
+// escolha do vendedor de um negocio nem nas metas.
 function vendedoresConhecidos(){
   const mapa={};
-  _vendedores.forEach(function(v){ mapa[v.u]=v.n; });
-  (dados.oportunidades||[]).forEach(function(o){ if(o.vendedor && !mapa[o.vendedor]) mapa[o.vendedor]=o.vendedorNome||o.vendedor; });
-  if(usuarioLogin && !mapa[usuarioLogin] && !soAdmin()) mapa[usuarioLogin]=usuario;
-  return Object.keys(mapa).map(function(k){ return {u:k,n:mapa[k]}; })
+  _vendedores.forEach(function(v){ if(v.r==='vendedor') mapa[v.u]={n:v.n, outro:false}; });
+  ativos().forEach(function(o){
+    if(o.vendedor && !mapa[o.vendedor]) mapa[o.vendedor]={n:nomeDoVendedor(o.vendedor)||o.vendedorNome||o.vendedor, outro:true};
+  });
+  if(usuarioLogin && papel==='vendedor' && !(mapa[usuarioLogin]&&!mapa[usuarioLogin].outro)) mapa[usuarioLogin]={n:usuario, outro:false};
+  return Object.keys(mapa).map(function(k){ return {u:k, n:mapa[k].n, outro:mapa[k].outro}; })
     .sort(function(a,b){ return a.n.localeCompare(b.n,'pt-BR'); });
 }
 function preencherFiltroVendedor(){
   const sel=document.getElementById('f-vendedor');
   if(!sel) return;
   const atual=sel.value;
-  sel.innerHTML='<option value="">Todos os vendedores</option>'+vendedoresConhecidos().map(function(v){
-    return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>';
-  }).join('');
+  const todos=vendedoresConhecidos();
+  const op=function(v){ return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>'; };
+  const outros=todos.filter(function(v){ return v.outro; });
+  sel.innerHTML='<option value="">Todos os vendedores</option>'+
+    todos.filter(function(v){ return !v.outro; }).map(op).join('')+
+    (outros.length?'<optgroup label="Outros (têm negócios no nome)">'+outros.map(op).join('')+'</optgroup>':'');
   sel.value=atual;
 }
 
@@ -1244,9 +1263,11 @@ function filtrados(){
   const etapa=(view==='lista')?((document.getElementById('f-etapa')||{}).value||''):'';
   // Quadro e Lista mostram um funil por vez; Retornos e Lixeira, os dois.
   const soDoFunil=(view==='funil'||view==='lista');
+  const per=periodoDaTela();
   return ativos().filter(function(o){
     if(soDoFunil && funilDoNegocio(o)!==funilAtual) return false;
     if(vend && o.vendedor!==vend) return false;
+    if(per){ const c=String(o.criadoEm||'').slice(0,10); if(!c || c<per.de || c>per.ate) return false; }
     if(etapa && o.etapa!==etapa) return false;
     if(!busca) return true;
     return normTexto([o.cliente,o.telefone,o.email,o.cidade,o.bairro,o.interesse,o.origem,o.vendedorNome].join(' ')).indexOf(busca)>=0;
@@ -1274,6 +1295,7 @@ function setView(v){
     const b=document.getElementById('vb-'+x); if(b) b.classList.toggle('active',x===v);
   });
   document.getElementById('f-etapa').style.display=(v==='lista')?'':'none';
+  mostrarFiltroPeriodo();
   render();
 }
 
@@ -1712,18 +1734,44 @@ function htmlLixeira(){
 // A planilha sai SEM telefone e e-mail (LGPD: so o necessario para analisar
 // as vendas) e so para gerente e administrador; fica anotado quem baixou.
 let _rel={periodo:'mes', de:'', ate:'', origem:'', situacao:''};
-function periodoDoRelatorio(){
+function periodoDoRelatorio(){ return periodoDe(_rel); }
+// O mesmo calculo serve ao Relatorio e ao filtro de periodo das outras telas.
+function periodoDe(c){
   const hoje=hojeISO(), mes=hoje.slice(0,7);
-  if(_rel.periodo==='mes') return {de:mes+'-01', ate:hoje};
-  if(_rel.periodo==='mespassado'){
+  if(c.periodo==='mes') return {de:mes+'-01', ate:hoje};
+  if(c.periodo==='mespassado'){
     const d=new Date(Number(mes.slice(0,4)), Number(mes.slice(5,7))-2, 1);
     const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
     return {de:m+'-01', ate:somaDias(mes+'-01',-1)};
   }
-  if(_rel.periodo==='90') return {de:somaDias(hoje,-90), ate:hoje};
-  if(_rel.periodo==='ano') return {de:hoje.slice(0,4)+'-01-01', ate:hoje};
-  if(_rel.periodo==='tudo') return {de:'0000-01-01', ate:'9999-12-31'};
-  return {de:_rel.de||'0000-01-01', ate:_rel.ate||'9999-12-31'};
+  if(c.periodo==='90') return {de:somaDias(hoje,-90), ate:hoje};
+  if(c.periodo==='ano') return {de:hoje.slice(0,4)+'-01-01', ate:hoje};
+  if(c.periodo==='tudo') return {de:'0000-01-01', ate:'9999-12-31'};
+  return {de:c.de||'0000-01-01', ate:c.ate||'9999-12-31'};
+}
+// ---- PERIODO NAS OUTRAS TELAS (pedido do Vitor, 09/12/2026) ----
+// Quadro, Lista e Retornos filtram pela data em que o negocio ENTROU
+// (decisao do Ander). O Relatorio tem o filtro dele, que conta entradas,
+// fechamentos e perdas no periodo; este aqui nao vale la nem na Lixeira.
+let _tela={periodo:'tudo', de:'', ate:''};
+function periodoDaTela(){
+  if(view==='relatorio' || view==='lixeira' || _tela.periodo==='tudo') return null;
+  return periodoDe(_tela);
+}
+function mudarPeriodoTela(campo, valor){
+  _tela[campo]=valor;
+  if(campo==='periodo' && valor==='pers' && !_tela.de){ _tela.de=hojeISO().slice(0,7)+'-01'; _tela.ate=hojeISO(); }
+  mostrarFiltroPeriodo();
+  render();
+}
+function mostrarFiltroPeriodo(){
+  const sel=document.getElementById('f-periodo'), box=document.getElementById('f-periodo-datas');
+  if(!sel||!box) return;
+  const vale=(view!=='relatorio' && view!=='lixeira');
+  sel.style.display=vale?'':'none';
+  box.style.display=(vale && _tela.periodo==='pers')?'inline-flex':'none';
+  document.getElementById('f-periodo-de').value=_tela.de||'';
+  document.getElementById('f-periodo-ate').value=_tela.ate||'';
 }
 function mudarRelatorio(campo, valor){
   _rel[campo]=valor;
@@ -2026,7 +2074,7 @@ function preencherSelectsFicha(o){
   const sv=document.getElementById('o-vendedor');
   const dica=document.getElementById('o-vendedor-dica');
   if(podeGerenciar()||ehOrcamentista()){
-    const l=vendedoresConhecidos().filter(function(v){ return !ehOrcamentista() || v.u!==usuarioLogin; });
+    const l=vendedoresConhecidos().filter(function(v){ return !v.outro && (!ehOrcamentista() || v.u!==usuarioLogin); });
     if(o && o.vendedor && !l.some(function(v){ return v.u===o.vendedor; })) l.push({u:o.vendedor,n:o.vendedorNome||o.vendedor});
     // Negocio novo de quem nao esta na lista (o admin): comeca sem vendedor,
     // para nao cair em nome do primeiro da lista sem ninguem perceber.
@@ -2035,7 +2083,7 @@ function preencherSelectsFicha(o){
       l.map(function(v){ return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>'; }).join('');
     // Quem orca escolhe o vendedor so ao cadastrar; depois, nao troca o dono.
     sv.disabled=ehOrcamentista() && !!o;
-    dica.textContent=_vendedores.length?'':'Aparecem aqui as pessoas com o módulo CRM liberado.';
+    dica.textContent=l.length?'':'Aparecem aqui as pessoas com a função Vendedor no cadastro de usuários.';
   } else {
     sv.innerHTML='<option value="'+esc(usuarioLogin)+'">'+esc(usuario)+'</option>';
     sv.disabled=true;
@@ -3203,7 +3251,7 @@ function htmlMetas(){
     return '<input class="busca" style="max-width:150px" inputmode="decimal" placeholder="sem meta" value="'+(valor?esc(fmtValorCampo(valor)):'')+'" '+
       'onchange="gravarMeta(\''+mes+'\',\''+esc(login)+'\',this.value)">';
   };
-  const vend=vendedoresConhecidos().filter(function(v){ return v.u; });
+  const vend=vendedoresConhecidos().filter(function(v){ return v.u && !v.outro; });
   return '<div class="secao">Metas de venda</div>'+
     '<div class="dica" style="font-size:12px;color:var(--gray-5);margin-bottom:6px">Meta do <b>valor fechado</b> no mês. Cada vendedor vê só a própria meta; a meta da equipe aparece para o gerente.</div>'+
     '<div class="cad-linha"><span style="font-size:13px;min-width:120px">Mês</span>'+
