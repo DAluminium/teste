@@ -251,6 +251,7 @@ font-size:11.5px;padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.
     <div class="topbar-logo">DALUMINIUM <span>Portal</span></div>
     <div class="topbar-user">
       <strong id="topbar-nome"></strong>
+      <button class="btn-sair" onclick="abrirMeuPerfil()" title="Ver seu cargo, o que você pode fazer e trocar sua senha">👤 Meu perfil</button>
       <button class="btn-sair" id="btn-relato" onclick="abrirRelato()" style="display:none" title="Avisar o administrador sobre um erro ou pedir uma alteração">
         <svg class="icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Relatar
       </button>
@@ -371,6 +372,23 @@ font-size:11.5px;padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.
         </div>
       </div>
       <div id="lem-lista" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MEU PERFIL (pedido do Vitor, 10/12/2026): a pessoa ve o proprio cargo, os
+     modulos, o que pode e o que nao pode fazer, e troca a senha. Trocar cargo
+     ou modulos continua sendo do administrador (ou do gerente, para quem esta
+     abaixo dele): ninguem se da mais acesso sozinho. -->
+<div class="modal-overlay" id="perfil-overlay">
+  <div class="modal" style="width:min(560px,100%)">
+    <div class="modal-header">
+      <div class="modal-title">👤 Meu perfil</div>
+      <button class="btn btn-outline" style="padding:4px 10px;font-size:12px" onclick="fecharMeuPerfil()">Fechar</button>
+    </div>
+    <div class="modal-body" id="perfil-corpo"></div>
+    <div class="modal-footer">
+      <button class="btn btn-teal" onclick="fecharMeuPerfil();changeMyPass()">🔒 Alterar minha senha</button>
     </div>
   </div>
 </div>
@@ -2837,6 +2855,54 @@ async function changeMyPass(){
   avisoSistema('Senha alterada! ✅ Vale em qualquer computador.');
 }
 
+
+// ---- MEU PERFIL (pedido do Vitor, 10/12/2026) ----
+// Regra pura: o que cada cargo pode e nao pode fazer, em palavras simples.
+// E so explicacao: quem trava de verdade e o Worker, pelo cracha.
+const NOME_DO_MODULO={compras:'Gestão de Compras',financeiro:'Financeiro',fabrica:'Fábrica',obra:'Gerenciamento de Obra',crm:'CRM Comercial',acompanhamento:'Acompanhamento',estoque:'Estoque'};
+function oQueOCargoPode(role){
+  const r=String(role||'').toLowerCase();
+  const naoMexeUsuarios='Cadastrar ou alterar usuários, cargos e acessos';
+  const tabela={
+    admin:{pode:['Tudo em todos os módulos','Cadastrar, alterar e desligar qualquer usuário','Ver a Auditoria (quem fez o quê)'],nao:[]},
+    gerente:{pode:['Lançar e alterar nos módulos que tem','Ver os contratos dos clientes','No CRM: ver os negócios de todos os vendedores e mover qualquer cartão','Cadastrar e alterar usuários abaixo de gerente'],nao:['Alterar outro gerente ou o administrador','Ver a Auditoria']},
+    tecnico:{pode:['Lançar e alterar nos módulos que tem','Ver os contratos dos clientes (dados e anexo)'],nao:['Cadastrar contrato novo',naoMexeUsuarios]},
+    funcionario:{pode:['Lançar e alterar no dia a dia dos módulos que tem'],nao:['Ver os contratos dos clientes',naoMexeUsuarios]},
+    vendedor:{pode:['No CRM: cadastrar negócios e mover os cartões que estão no seu nome','No funil de Orçamentos: acompanhar e completar os dados e anexos dos seus negócios'],nao:['Ver ou mover negócios de outro vendedor','Mudar a etapa no funil de Orçamentos (quem muda é quem orça)',naoMexeUsuarios]},
+    orcamentista:{pode:['No CRM: ver todo o funil de Orçamentos e mover qualquer cartão dele'],nao:['Ver o funil de Vendas',naoMexeUsuarios]},
+    consulta:{pode:['Olhar os módulos que tem'],nao:['Lançar, alterar ou apagar qualquer coisa',naoMexeUsuarios]}
+  };
+  tabela.compras=tabela.funcionario; tabela.financeiro=tabela.funcionario;
+  return tabela[r]||{pode:['Usar os módulos que tem'],nao:[naoMexeUsuarios]};
+}
+function nomeDoCargo(role){
+  const r=String(role||'').toLowerCase();
+  return r==='admin'?'Administrador':(ROTULO_PAPEL[r]||'—');
+}
+function abrirMeuPerfil(){
+  const eu=meuUsuario();
+  const role=sessionStorage.getItem('portal-role')||'';
+  let modulos=[]; try{ modulos=JSON.parse(sessionStorage.getItem('portal-modulos')||'[]')||[]; }catch(e){}
+  const cad=((portalData&&portalData.usuarios)||[]).find(function(u){ return String(u.username||'').toLowerCase()===eu; })||{};
+  const soVer=cad.soVer||[];
+  const regras=oQueOCargoPode(role);
+  const linha=function(rotulo,valor){ return '<div style="display:flex;gap:10px;padding:5px 0;font-size:13px"><span style="width:90px;color:var(--gray-4)">'+rotulo+'</span><strong>'+valor+'</strong></div>'; };
+  const lista=function(itens,marca,cor){ return itens.map(function(t){ return '<div style="font-size:12.5px;padding:3px 0;color:'+cor+'">'+marca+' '+escTexto(t)+'</div>'; }).join(''); };
+  const mods=modulos.map(function(m){
+    return '<div style="font-size:12.5px;padding:3px 0">• '+escTexto(NOME_DO_MODULO[m]||m)+(soVer.indexOf(m)>=0?' <span style="color:var(--gray-4)">(só olha)</span>':'')+'</div>';
+  }).join('')||'<div style="font-size:12.5px;color:var(--gray-4)">Nenhum</div>';
+  document.getElementById('perfil-corpo').innerHTML=
+    linha('Nome',escTexto(cad.name||sessionStorage.getItem('portal-user')||''))+
+    linha('Usuário',escTexto(eu))+
+    linha('Cargo',escTexto(nomeDoCargo(role)))+
+    (cad.vende?linha('CRM','💼 Aparece como vendedor'):'')+
+    '<div style="margin-top:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4)">Módulos que você acessa</div>'+mods+
+    '<div style="margin-top:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4)">O que você pode fazer</div>'+lista(regras.pode,'✅','inherit')+
+    (regras.nao.length?'<div style="margin-top:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4)">O que você não pode fazer</div>'+lista(regras.nao,'⛔','inherit'):'')+
+    '<div style="margin-top:14px;background:var(--teal-light);border-radius:8px;padding:9px 13px;font-size:12px;color:var(--teal-dark);line-height:1.5">ℹ️ Para mudar de cargo ou ganhar acesso a outro módulo, peça ao administrador.</div>';
+  document.getElementById('perfil-overlay').classList.add('open');
+}
+function fecharMeuPerfil(){ document.getElementById('perfil-overlay').classList.remove('open'); }
 
 async function trocarSenhaUser(found){
   const nova=await perguntarSistema(`Bem-vindo(a), ${found.name}!\n\nSenha temporária detectada.\nDigite sua nova senha (mínimo 6 caracteres):`,'');
