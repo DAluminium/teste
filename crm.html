@@ -252,8 +252,8 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <input class="busca" id="busca" placeholder="Buscar por cliente, telefone, cidade..." oninput="render()">
       <select class="filtro" id="f-vendedor" data-so-gestor onchange="render()" title="Mostrar só os negócios de um vendedor"></select>
       <select class="filtro" id="f-etapa" onchange="render()" style="display:none"></select>
-      <select class="filtro" id="f-periodo" onchange="mudarPeriodoTela('periodo',this.value)" title="Negócios que entraram no período">
-        <option value="tudo">Qualquer data</option><option value="mes">Entraram este mês</option><option value="mespassado">Entraram mês passado</option>
+      <select class="filtro" id="f-periodo" onchange="mudarPeriodoTela('periodo',this.value)" title="Em aberto: pela data em que entrou. Fechado ou perdido: pela data em que fechou ou foi perdido.">
+        <option value="tudo">Qualquer data</option><option value="mes">Este mês</option><option value="mespassado">Mês passado</option>
         <option value="90">Últimos 90 dias</option><option value="ano">Este ano</option><option value="pers">Escolher datas…</option>
       </select>
       <select class="filtro" id="f-prazo" onchange="render()" title="Prazo da venda, pela previsão de fechamento">
@@ -1402,7 +1402,7 @@ function filtrados(){
   return ativos().filter(function(o){
     if(soDoFunil && funilDoNegocio(o)!==funilAtual) return false;
     if(vend && o.vendedor!==vend) return false;
-    if(per){ const c=String(o.criadoEm||'').slice(0,10); if(!c || c<per.de || c>per.ate) return false; }
+    if(per){ const c=dataDoFiltroDePeriodo(o); if(!c || c<per.de || c>per.ate) return false; }
     if(prazo){ const pz=prazoDaVenda(o); if(prazo==='sem' ? !!pz : (!pz || pz.id!==prazo)) return false; }
     if(etapa && o.etapa!==etapa) return false;
     if(!busca) return true;
@@ -1906,9 +1906,15 @@ function periodoDe(c){
   return {de:c.de||'0000-01-01', ate:c.ate||'9999-12-31'};
 }
 // ---- PERIODO NAS OUTRAS TELAS (pedido do Vitor, 09/12/2026) ----
-// Quadro, Lista e Retornos filtram pela data em que o negocio ENTROU
-// (decisao do Ander). O Relatorio tem o filtro dele, que conta entradas,
+// Quadro, Lista e Retornos filtram pela data de dataDoFiltroDePeriodo. O Relatorio tem o filtro dele, que conta entradas,
 // fechamentos e perdas no periodo; este aqui nao vale la nem na Lixeira.
+// 10/12/2026 (video do Vitor): ganho e perdido passam a contar pela data em
+// que fecharam ou foram perdidos (a mesma do cartao "Perdidos no mes");
+// negocio em aberto continua pela data em que entrou.
+function dataDoFiltroDePeriodo(o){
+  if(tipoDe(o)!=='aberta' && o.fechadoEm) return String(o.fechadoEm).slice(0,10);
+  return String(o.criadoEm||'').slice(0,10);
+}
 let _tela={periodo:'tudo', de:'', ate:''};
 function periodoDaTela(){
   if(view==='relatorio' || view==='lixeira' || _tela.periodo==='tudo') return null;
