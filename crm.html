@@ -256,10 +256,6 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <option value="tudo">Qualquer data</option><option value="mes">Este mês</option><option value="mespassado">Mês passado</option>
         <option value="90">Últimos 90 dias</option><option value="ano">Este ano</option><option value="pers">Escolher datas…</option>
       </select>
-      <select class="filtro" id="f-prazo" onchange="render()" title="Prazo da venda, pela previsão de fechamento">
-        <option value="">Qualquer prazo</option><option value="curto">⚡ Curto prazo</option><option value="medio">📅 Médio prazo</option>
-        <option value="longo">⏳ Longo prazo</option><option value="sem">Sem previsão</option>
-      </select>
       <span id="f-periodo-datas" style="display:none;align-items:center;gap:6px">
         <input type="date" class="filtro" id="f-periodo-de" onchange="mudarPeriodoTela('de',this.value)"> até
         <input type="date" class="filtro" id="f-periodo-ate" onchange="mudarPeriodoTela('ate',this.value)">
@@ -307,7 +303,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label for="o-etapa">Etapa</label><select id="o-etapa" onchange="mostrarMotivo();mostrarPrazoNaFicha()"></select></div>
         <div class="fg"><label for="o-valor">Valor (R$)</label><input id="o-valor" inputmode="decimal" placeholder="0,00" oninput="mostrarRecebimentoNaFicha()"></div>
         <div class="fg"><label for="o-temperatura">Temperatura</label><select id="o-temperatura" title="Automática: até 15 dias Quente, até 30 Morno, depois Frio; avançar de etapa volta a Quente. Escolha outra para fixar na mão."></select></div>
-        <div class="fg"><label for="o-previsao">Previsão de fechamento</label><input id="o-previsao" type="date" oninput="mostrarPrazoNaFicha()" onchange="mostrarPrazoNaFicha()" title="Quando o cliente deve fechar e pagar. O CRM classifica em curto, médio ou longo prazo.">
+        <div class="fg"><label for="o-previsao">Previsão de fechamento</label><input id="o-previsao" type="date" oninput="mostrarPrazoNaFicha()" onchange="mostrarPrazoNaFicha()" title="Quando o cliente deve fechar e pagar.">
           <span id="o-previsao-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
         <div class="fg"><label for="o-pagamento">Forma de pagamento</label><select id="o-pagamento" onchange="mostrarRecebimentoNaFicha()"></select></div>
         <div class="fg"><label for="o-parcelas">Parcelas</label><input id="o-parcelas" type="number" min="1" max="60" step="1" placeholder="1 (à vista)" oninput="mostrarRecebimentoNaFicha()"></div>
@@ -546,31 +542,12 @@ function iconeTemperatura(o){
   const t=temperaturaDe(temperaturaDoNegocio(o, hojeISO()));
   return t?'<span title="'+esc(t.nome)+'" style="margin-left:4px">'+t.icone+'</span>':'';
 }
-// ---- PRAZO DA VENDA (pedido do Vitor e da Aretusa, 09/12/2026) ----
-// Tem cliente que orca com antecedencia e so fecha (e paga) meses depois. O
-// vendedor anota a PREVISAO DE FECHAMENTO e o CRM classifica sozinho, contando
-// a partir de hoje: a classificacao acompanha o passar do tempo, sem ninguem
-// precisar trocar. Faixas decididas pelo Ander: ate 1 mes, de 1 a 3 meses,
-// mais de 3 meses. Previsao que ja passou conta como curto prazo (o cliente
-// devia estar fechando). Negocio fechado ou perdido nao tem prazo.
-const PRAZOS=[
-  {id:'curto', nome:'Curto prazo', icone:'⚡', ateDias:30,       faixa:'até 1 mês'},
-  {id:'medio', nome:'Médio prazo', icone:'📅', ateDias:90,       faixa:'de 1 a 3 meses'},
-  {id:'longo', nome:'Longo prazo', icone:'⏳', ateDias:Infinity, faixa:'mais de 3 meses'}
-];
+// ---- PRAZO DA VENDA: a classificacao curto/medio/longo (09/12/2026) saiu em
+// 10/12/2026, a pedido do Vitor. Fica so a data de previsao de fechamento.
 function diasAteData(iso){
   const utc=function(s){ return Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)); };
   return Math.round((utc(iso)-utc(hojeISO()))/86400000);
 }
-// Regra pura: recebe a data prevista e o tipo da etapa; nao le a tela.
-function prazoPelaPrevisao(previsao, tipoDaEtapa){
-  const d=String(previsao||'').slice(0,10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
-  if(tipoDaEtapa==='ganho' || tipoDaEtapa==='perdido') return null;
-  const dias=diasAteData(d);
-  return PRAZOS.find(function(p){ return dias<=p.ateDias; })||null;
-}
-function prazoDaVenda(o){ return o ? prazoPelaPrevisao(o.previsaoFechamento, tipoDe(o)) : null; }
 // ---- PAGAMENTO E RECEBIMENTO (pedido do Vitor, 10/12/2026) ----
 // A data em que a venda FECHA e diferente da data em que o dinheiro termina de
 // ENTRAR. Ex.: fechou em 10/01 no cartao em 3x: conta como fechada em 10/01,
@@ -650,12 +627,7 @@ function textoDoPagamento(o){
   const n=parcelasDe(o);
   return f.nome+(n>1?' '+n+'x':' à vista');
 }
-function iconePrazo(o){
-  const p=prazoDaVenda(o);
-  if(!p) return '';
-  const passou=diasAteData(String(o.previsaoFechamento).slice(0,10))<0;
-  return '<span title="'+esc(p.nome+' · previsão de fechamento '+fmtData(o.previsaoFechamento)+(passou?' (já passou)':''))+'" style="margin-left:4px">'+p.icone+'</span>';
-}
+// O icone do prazo (curto/medio/longo) saiu em 10/12/2026, a pedido do Vitor.
 
 let dados={oportunidades:[],etapas:[],origens:[],motivosPerda:[],historico:[]};
 // Gravacao em andamento e alteracao local ainda nao confirmada pelo servidor.
@@ -1449,13 +1421,10 @@ function filtrados(){
   // Quadro e Lista mostram um funil por vez; Retornos e Lixeira, os dois.
   const soDoFunil=(view==='funil'||view==='lista');
   const per=periodoDaTela();
-  // Filtro de prazo (09/12/2026): vale nas mesmas telas que o de periodo.
-  const prazo=(view!=='relatorio' && view!=='lixeira')?((document.getElementById('f-prazo')||{}).value||''):'';
   return ativos().filter(function(o){
     if(soDoFunil && funilDoNegocio(o)!==funilAtual) return false;
     if(vend && o.vendedor!==vend) return false;
     if(per){ const c=dataDoFiltroDePeriodo(o); if(!c || c<per.de || c>per.ate) return false; }
-    if(prazo){ const pz=prazoDaVenda(o); if(prazo==='sem' ? !!pz : (!pz || pz.id!==prazo)) return false; }
     if(etapa && o.etapa!==etapa) return false;
     if(!busca) return true;
     return normTexto([o.cliente,o.telefone,o.email,o.cidade,o.bairro,o.interesse,o.origem,o.vendedorNome].join(' ')).indexOf(busca)>=0;
@@ -1663,7 +1632,7 @@ function htmlFunil(){
       '<div class="coluna-corpo">'+
         (doGrupo.length?doGrupo.map(function(o){
           return '<div class="neg'+(foraDoPrazo(o)?' neg-atrasado':'')+'" draggable="'+(podeMoverNoFunil(o)?'true':'false')+'" data-id="'+esc(o.id)+'" onclick="abrirFicha(\''+esc(o.id)+'\')">'+
-            '<div class="neg-nome">'+esc(o.cliente||'—')+iconeTemperatura(o)+iconePrazo(o)+'</div>'+
+            '<div class="neg-nome">'+esc(o.cliente||'—')+iconeTemperatura(o)+'</div>'+
             (o.solutio?'<div class="neg-linha" style="color:var(--purple);font-weight:600">◆ Solutio'+(o.solutioOrcado?': orçado'+(o.solutioOrcado.valor?' '+fmtMoeda(o.solutioOrcado.valor):''):'')+'</div>':'')+
             (o.indicacao&&o.indicacao.nome?'<div class="neg-linha">🤝 '+esc(o.indicacao.nome)+'</div>':'')+
             (o.valor?'<div class="neg-valor">'+fmtMoeda(o.valor)+'</div>':'')+
@@ -1863,7 +1832,7 @@ function htmlLista(){
     ((podeGerenciar()||ehOrcamentista())?'<th>Vendedor</th>':'')+'<th>Atualizado</th></tr></thead><tbody>'+
     lista.map(function(o){
       return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+
-        '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+iconePrazo(o)+(o.origem?'<div class="neg-linha">'+esc(o.origem)+'</div>':'')+'</td>'+
+        '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(o.origem?'<div class="neg-linha">'+esc(o.origem)+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap">'+esc(o.telefone||'')+'</td>'+
         '<td>'+esc([o.bairro,o.cidade].filter(Boolean).join(' · '))+'</td>'+
         '<td>'+pillDe(o.etapa)+(o.motivoPerda?'<div class="neg-linha">'+esc(o.motivoPerda)+'</div>':'')+'</td>'+
@@ -1984,7 +1953,6 @@ function mostrarFiltroPeriodo(){
   const vale=(view!=='relatorio' && view!=='lixeira');
   sel.style.display=vale?'':'none';
   box.style.display=(vale && _tela.periodo==='pers')?'inline-flex':'none';
-  const fp=document.getElementById('f-prazo'); if(fp) fp.style.display=vale?'':'none';
   document.getElementById('f-periodo-de').value=_tela.de||'';
   document.getElementById('f-periodo-ate').value=_tela.ate||'';
 }
@@ -2078,23 +2046,7 @@ function htmlRelatorio(){
         (temMeta?'<td style="white-space:nowrap">'+(meta?fmtMoeda(meta):'—')+'</td><td>'+(meta?pc(v.valor,meta):'—')+'</td>':'')+'</tr>';
     }).join('')+'</tbody></table></div></div>';
 
-  // Por prazo (09/12/2026): o que esta EM ABERTO hoje, pela previsao de
-  // fechamento. Nao depende do periodo: e a carteira de agora.
-  const abertos=r.base.filter(function(o){ return tipoDe(o)==='aberta'; });
-  if(abertos.length){
-    const linhaPrazo=function(rotulo, lista){
-      return '<tr style="cursor:default"><td><b>'+rotulo+'</b></td><td>'+lista.length+'</td><td style="white-space:nowrap">'+
-        (fmtMoeda(soma(lista,function(o){ return Number(o.valor); }))||'—')+'</td></tr>';
-    };
-    h+='<div class="bloco"><div class="bloco-head">Por prazo (em aberto agora, pela previsão de fechamento)</div><div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
-      '<th>Prazo</th><th>Negócios</th><th>Valor</th></tr></thead><tbody>'+
-      PRAZOS.map(function(pz){
-        return linhaPrazo(pz.icone+' '+esc(pz.nome)+' <span style="font-weight:400;color:var(--gray-5)">('+esc(pz.faixa)+')</span>',
-          abertos.filter(function(o){ const x=prazoDaVenda(o); return x && x.id===pz.id; }));
-      }).join('')+
-      linhaPrazo('Sem previsão', abertos.filter(function(o){ return !prazoDaVenda(o); }))+
-      '</tbody></table></div></div>';
-  }
+  // O quadro "Por prazo" (curto/medio/longo) saiu em 10/12/2026, a pedido do Vitor.
 
   // Recebimentos por mes (Vitor, 10/12/2026): quando o dinheiro entra, pela
   // forma de pagamento e parcelas. Separa o que ja e venda fechada do que ainda
@@ -2168,7 +2120,7 @@ function htmlRelatorio(){
     (lista.length?'<div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
       '<th>Cliente</th><th>Vendedor</th><th>Origem</th><th>Etapa</th><th>Valor</th><th>Entrou</th><th>Fechou / perdeu</th></tr></thead><tbody>'+
       lista.map(function(o){
-        return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')"><td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+iconePrazo(o)+
+        return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')"><td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+
           (o.indicacao&&o.indicacao.nome?'<div class="neg-linha">🤝 '+esc(o.indicacao.nome)+'</div>':'')+'</td>'+
           '<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td><td>'+esc(o.origem||'')+'</td><td>'+pillDe(o.etapa)+'</td>'+
           '<td style="white-space:nowrap">'+fmtMoeda(o.valor)+'</td><td style="white-space:nowrap">'+fmtData(o.criadoEm)+'</td>'+
@@ -2191,13 +2143,13 @@ function exportarPlanilha(){
   const cel=function(v){ const s=String(v==null?'':v); return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
   const num=function(n){ return (n===''||n==null||!isFinite(Number(n)))?'':String(Math.round(Number(n)*100)/100).replace('.',','); };
   const sit={aberta:'Em aberto', ganho:'Fechado', perdido:'Perdido'};
-  const cab=['Cliente','Vendedor','Funil','Etapa','Situação','Valor','Origem','Cidade','Temperatura','Indicado por','Comissão (%)','Comissão (R$)','Motivo da perda','Entrou em','Fechou/perdeu em','Previsão de fechamento','Prazo','Forma de pagamento','Parcelas','Recebimento total em'];
+  const cab=['Cliente','Vendedor','Funil','Etapa','Situação','Valor','Origem','Cidade','Temperatura','Indicado por','Comissão (%)','Comissão (R$)','Motivo da perda','Entrou em','Fechou/perdeu em','Previsão de fechamento','Forma de pagamento','Parcelas','Recebimento total em'];
   const linhas=lista.map(function(o){
     const t=temperaturaDe(temperaturaDoNegocio(o, hojeISO())), i=o.indicacao||{};
     return [o.cliente, o.vendedorNome||nomeDoVendedor(o.vendedor), nomeDoFunil(funilDoNegocio(o)), (etapaDe(o.etapa)||{}).nome||'', sit[tipoDe(o)]||'',
       num(o.valor), o.origem, o.cidade, t?t.nome:'', i.nome||'', i.comissao?num(i.comissao):'', comissaoDe(o)?num(comissaoDe(o)):'',
       o.motivoPerda||'', fmtData(o.criadoEm), tipoDe(o)!=='aberta'?fmtData(o.fechadoEm):'',
-      fmtData(o.previsaoFechamento), (prazoDaVenda(o)||{}).nome||'',
+      fmtData(o.previsaoFechamento),
       (formaPagamentoDe(o.formaPagamento)||{}).nome||'', formaPagamentoDe(o.formaPagamento)?parcelasDe(o):'', fmtData(dataDoRecebimento(o))].map(cel).join(';');
   });
   const p=r.p;
@@ -3001,9 +2953,7 @@ function abrirFicha(id){
 function mostrarPrazoNaFicha(){
   const dica=document.getElementById('o-previsao-dica');
   if(!dica) return;
-  const e=etapaDe(document.getElementById('o-etapa').value);
-  const p=prazoPelaPrevisao(document.getElementById('o-previsao').value, e?e.tipo:'aberta');
-  dica.textContent=p?p.icone+' '+p.nome+' ('+p.faixa+')':'';
+  dica.textContent='';   // a classificacao curto/medio/longo saiu (10/12/2026)
   mostrarRecebimentoNaFicha();
 }
 // Mostra quando o dinheiro termina de entrar, enquanto a pessoa preenche.
