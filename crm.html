@@ -306,7 +306,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
           </div></div>
         <div class="fg"><label for="o-etapa">Etapa</label><select id="o-etapa" onchange="mostrarMotivo();mostrarPrazoNaFicha()"></select></div>
         <div class="fg"><label for="o-valor">Valor (R$)</label><input id="o-valor" inputmode="decimal" placeholder="0,00" oninput="mostrarRecebimentoNaFicha()"></div>
-        <div class="fg"><label for="o-temperatura">Temperatura</label><select id="o-temperatura"></select></div>
+        <div class="fg"><label for="o-temperatura">Temperatura</label><select id="o-temperatura" disabled title="Calculada sozinha: até 15 dias Quente, até 30 Morno, depois Frio. Avançar de etapa volta a Quente."></select></div>
         <div class="fg"><label for="o-previsao">Previsão de fechamento</label><input id="o-previsao" type="date" oninput="mostrarPrazoNaFicha()" onchange="mostrarPrazoNaFicha()" title="Quando o cliente deve fechar e pagar. O CRM classifica em curto, médio ou longo prazo.">
           <span id="o-previsao-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
         <div class="fg"><label for="o-pagamento">Forma de pagamento</label><select id="o-pagamento" onchange="mostrarRecebimentoNaFicha()"></select></div>
@@ -490,8 +490,50 @@ const TEMPERATURAS=[
   {id:'fervendo', nome:'Fervendo', icone:'🔥🔥'}
 ];
 function temperaturaDe(id){ return TEMPERATURAS.find(function(t){ return t.id===id; })||null; }
+// ---- TEMPERATURA AUTOMATICA (pedido do Vitor e das vendedoras, 10/12/2026) ----
+// Conta os dias desde que o negocio ENTROU no CRM: ate 15 dias Quente, de 16 a
+// 30 Morno, mais de 30 Frio. Quando o negocio AVANCA de etapa, volta a Quente
+// e a contagem recomeca dali (voltar etapa nao esquenta). Ninguem escolhe na
+// mao e o "Fervendo" saiu (decisao do Ander). Negocio fechado ou perdido nao
+// tem temperatura. As trocas de etapa vem das anotacoes tipo 'etapa', que o
+// CRM ja grava desde o comeco: nada novo no JSON.
+const DIAS_QUENTE=15, DIAS_MORNO=30;
+// Avancar: no mesmo funil, ir para uma coluna mais a direita; entre funis,
+// sair de Orcamentos para Vendas (o orcamento ficou pronto).
+function avancouDeEtapa(deId, paraId){
+  const fa=funilDe(deId), fb=funilDe(paraId);
+  if(fa!==fb) return fa==='orcamentos' && fb==='vendas';
+  const l=etapasDoFunil(fa).map(function(e){ return e.id; });
+  const a=l.indexOf(deId), b=l.indexOf(paraId);
+  return a>=0 && b>=0 && b>a;
+}
+function etapaPeloNome(nome){ return etapas().find(function(e){ return e.nome===nome; })||null; }
+// A data em que a contagem comeca: a entrada ou o ultimo avanco de etapa.
+function inicioDaTemperatura(o){
+  let inicio=String(o.criadoEm||'').slice(0,10);
+  (o.notas||[]).forEach(function(n){
+    if(!n || n.tipo!=='etapa') return;
+    const m=/"([^"]*)" → "([^"]*)"\.$/.exec(String(n.texto||''));
+    if(!m) return;
+    const de=etapaPeloNome(m[1]), para=etapaPeloNome(m[2]);
+    if(!de || !para || !avancouDeEtapa(de.id, para.id)) return;
+    const d=String(n.ts||'').slice(0,10);
+    if(d>inicio) inicio=d;
+  });
+  return inicio;
+}
+function temperaturaAutomatica(o, hoje){
+  if(!o || tipoDe(o)!=='aberta') return '';
+  const inicio=inicioDaTemperatura(o);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return 'quente';
+  const dias=Math.round((Date.UTC(+hoje.slice(0,4),+hoje.slice(5,7)-1,+hoje.slice(8,10))-
+    Date.UTC(+inicio.slice(0,4),+inicio.slice(5,7)-1,+inicio.slice(8,10)))/86400000);
+  if(dias<=DIAS_QUENTE) return 'quente';
+  if(dias<=DIAS_MORNO) return 'morno';
+  return 'frio';
+}
 function iconeTemperatura(o){
-  const t=temperaturaDe(o&&o.temperatura);
+  const t=temperaturaDe(temperaturaAutomatica(o, hojeISO()));
   return t?'<span title="'+esc(t.nome)+'" style="margin-left:4px">'+t.icone+'</span>':'';
 }
 // ---- PRAZO DA VENDA (pedido do Vitor e da Aretusa, 09/12/2026) ----
@@ -2141,7 +2183,7 @@ function exportarPlanilha(){
   const sit={aberta:'Em aberto', ganho:'Fechado', perdido:'Perdido'};
   const cab=['Cliente','Vendedor','Funil','Etapa','Situação','Valor','Origem','Cidade','Temperatura','Indicado por','Comissão (%)','Comissão (R$)','Motivo da perda','Entrou em','Fechou/perdeu em','Previsão de fechamento','Prazo','Forma de pagamento','Parcelas','Recebimento total em'];
   const linhas=lista.map(function(o){
-    const t=temperaturaDe(o.temperatura), i=o.indicacao||{};
+    const t=temperaturaDe(temperaturaAutomatica(o, hojeISO())), i=o.indicacao||{};
     return [o.cliente, o.vendedorNome||nomeDoVendedor(o.vendedor), nomeDoFunil(funilDoNegocio(o)), (etapaDe(o.etapa)||{}).nome||'', sit[tipoDe(o)]||'',
       num(o.valor), o.origem, o.cidade, t?t.nome:'', i.nome||'', i.comissao?num(i.comissao):'', comissaoDe(o)?num(comissaoDe(o)):'',
       o.motivoPerda||'', fmtData(o.criadoEm), tipoDe(o)!=='aberta'?fmtData(o.fechadoEm):'',
@@ -2268,7 +2310,7 @@ function preencherSelectsFicha(o){
     ? opcoes(funilDoNegocio(o))
     : funisQueVejo().map(function(f){ return '<optgroup label="Funil de '+esc(nomeDoFunil(f))+'">'+opcoes(f)+'</optgroup>'; }).join('');
   document.getElementById('o-temperatura').innerHTML='<option value="">—</option>'+
-    TEMPERATURAS.map(function(t){ return '<option value="'+t.id+'">'+t.icone+' '+esc(t.nome)+'</option>'; }).join('');
+    TEMPERATURAS.filter(function(t){ return t.id!=='fervendo'; }).map(function(t){ return '<option value="'+t.id+'">'+t.icone+' '+esc(t.nome)+'</option>'; }).join('');
   document.getElementById('o-pagamento').innerHTML='<option value="">—</option>'+
     FORMAS_PAGAMENTO.map(function(f){ return '<option value="'+f.id+'">'+esc(f.nome)+'</option>'; }).join('');
   // Quem ja indicou antes aparece como sugestao (nome igual = soma certa no relatorio).
@@ -2858,6 +2900,7 @@ function novoNegocio(){
   ['o-cliente','o-telefone','o-email','o-cidade','o-bairro','o-interesse','o-valor','o-retorno','o-retorno-oque','o-obs','o-nota',
    'o-temperatura','o-previsao','o-pagamento','o-parcelas','o-ind-nome','o-ind-contato','o-ind-comissao']
     .forEach(function(id){ p(id,''); });
+  p('o-temperatura','quente');   // negocio novo entra quente (temperatura automatica)
   p('o-origem',''); p('o-motivo','');
   // O negocio novo comeca no funil de Orcamentos (a demanda que o vendedor
   // cadastra). Quem esta olhando o funil de Vendas comeca la.
@@ -2899,7 +2942,7 @@ function abrirFicha(id){
   p('o-interesse',o.interesse); p('o-valor',fmtValorCampo(o.valor));
   p('o-etapa',etapaDe(o.etapa)?o.etapa:etapaInicialDoFunil(funilDoNegocio(o))); p('o-motivo',o.motivoPerda||'');
   p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); p('o-obs',o.obs); p('o-nota','');
-  p('o-temperatura',temperaturaDe(o.temperatura)?o.temperatura:'');
+  p('o-temperatura',temperaturaAutomatica(o, hojeISO()));
   p('o-previsao',/^\d{4}-\d{2}-\d{2}/.test(String(o.previsaoFechamento||''))?String(o.previsaoFechamento).slice(0,10):'');
   p('o-pagamento',formaPagamentoDe(o.formaPagamento)?o.formaPagamento:'');
   p('o-parcelas',(o.parcelas && formaPagamentoDe(o.formaPagamento))?String(parcelasDe(o)):'');
