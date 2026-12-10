@@ -560,7 +560,17 @@ function parcelasPelaRegra(dataFechamento, forma, parcelas, valor){
   }
   return lista;
 }
-function parcelasDoRecebimento(o){ return o ? parcelasPelaRegra(dataDoFechamento(o), o.formaPagamento, parcelasDe(o), o.valor) : []; }
+// Venda FECHADA: o que entrou de verdade tem de vir do Financeiro (baixas), e
+// essa ligacao ainda nao existe. Decisao do Ander em 10/12/2026: ate la o CRM
+// NAO mostra "ja entrou / falta" nem recebimento de venda fechada, para nao
+// exibir um numero chutado pela data. So a previsao das vendas em aberto.
+// Ligar (true) somente quando o resumo vier do Financeiro pelo Worker.
+const RECEBIDO_PELO_FINANCEIRO=false;
+function parcelasDoRecebimento(o){
+  if(!o) return [];
+  if(!RECEBIDO_PELO_FINANCEIRO && tipoDe(o)==='ganho') return [];
+  return parcelasPelaRegra(dataDoFechamento(o), o.formaPagamento, parcelasDe(o), o.valor);
+}
 function dataDoRecebimento(o){ const p=parcelasDoRecebimento(o); return p.length?p[p.length-1].data:''; }
 // Item 6 do Vitor: o que ja entrou e o que ainda falta entrar. Parcela com data
 // ate hoje conta como recebida (o CRM nao registra a baixa; isso e do Financeiro).
@@ -1442,6 +1452,12 @@ function render(){
 // para nao ocupar espaco enquanto ninguem preencheu forma de pagamento.
 function cardAReceber(lista, hoje){
   const rec=resumoRecebimentos(lista, hoje);
+  if(!RECEBIDO_PELO_FINANCEIRO){
+    if(!rec.previsto) return '';
+    const n=(lista||[]).filter(function(o){ return tipoDe(o)==='aberta' && parcelasDoRecebimento(o).length; }).length;
+    return card('var(--amber)', fmtMoeda(rec.previsto), 'Previsão de recebimento',
+      n+' negócio'+(n>1?'s':'')+' em aberto', "setView('relatorio')");
+  }
   if(!rec.aReceber && !rec.previsto) return '';
   return card('var(--amber)', fmtMoeda(rec.aReceber)||'R$ 0,00', 'A receber',
     (rec.vendasAReceber?rec.vendasAReceber+' venda'+(rec.vendasAReceber>1?'s':'')+' fechada'+(rec.vendasAReceber>1?'s':'')+' · ':'')+
@@ -2030,21 +2046,23 @@ function htmlRelatorio(){
   if(meses.length || rec.recebido){
     const nomeMes=function(m){ return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5,7)-1]+'/'+m.slice(0,4); };
     const din=function(v){ return v?fmtMoeda(v):'—'; };
+    const comFechadas=RECEBIDO_PELO_FINANCEIRO;
     h+='<div class="bloco"><div class="bloco-head">Previsão de recebimentos (pela forma de pagamento)</div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 14px;font-size:13px">'+
-        '<div>💰 <b>A receber de vendas fechadas:</b> '+din(rec.aReceber)+(rec.vendasAReceber?' <span style="color:var(--gray-5)">('+rec.vendasAReceber+' venda'+(rec.vendasAReceber>1?'s':'')+')</span>':'')+'</div>'+
+        (comFechadas?'<div>💰 <b>A receber de vendas fechadas:</b> '+din(rec.aReceber)+(rec.vendasAReceber?' <span style="color:var(--gray-5)">('+rec.vendasAReceber+' venda'+(rec.vendasAReceber>1?'s':'')+')</span>':'')+'</div>':'')+
         '<div>📈 <b>Previsto de vendas em aberto:</b> '+din(rec.previsto)+'</div>'+
-        '<div>✅ <b>Já entrou (parcelas vencidas):</b> '+din(rec.recebido)+'</div>'+
+        (comFechadas?'<div>✅ <b>Já entrou (parcelas vencidas):</b> '+din(rec.recebido)+'</div>':'')+
       '</div>'+
       (meses.length?'<div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
-      '<th>Mês</th><th>De vendas fechadas</th><th>De vendas previstas</th><th>Total</th></tr></thead><tbody>'+
+      '<th>Mês</th>'+(comFechadas?'<th>De vendas fechadas</th><th>De vendas previstas</th><th>Total</th>':'<th>Previsto de vendas em aberto</th>')+'</tr></thead><tbody>'+
       meses.map(function(m){
         const v=rec.porMes[m];
-        return '<tr style="cursor:default"><td><b>'+nomeMes(m)+'</b></td><td style="white-space:nowrap">'+din(v.fechado)+'</td>'+
-          '<td style="white-space:nowrap">'+din(v.previsto)+'</td><td style="white-space:nowrap"><b>'+din(v.fechado+v.previsto)+'</b></td></tr>';
+        return '<tr style="cursor:default"><td><b>'+nomeMes(m)+'</b></td>'+
+          (comFechadas?'<td style="white-space:nowrap">'+din(v.fechado)+'</td><td style="white-space:nowrap">'+din(v.previsto)+'</td><td style="white-space:nowrap"><b>'+din(v.fechado+v.previsto)+'</b></td>'
+                      :'<td style="white-space:nowrap"><b>'+din(v.previsto)+'</b></td>')+'</tr>';
       }).join('')+'</tbody></table></div>':'')+
-      '<div style="font-size:11.5px;color:var(--gray-5);padding:6px 14px 10px">Só entram negócios com forma de pagamento preenchida. À vista recebe na data do fechamento; parcelado, uma parcela por mês a partir do mês seguinte. '+
-        'Parcela com data até hoje conta como recebida (a baixa de verdade é no Financeiro). Previsão que já passou aparece no mês atual.</div></div>';
+      '<div style="font-size:11.5px;color:var(--gray-5);padding:6px 14px 10px">Só entram negócios em aberto com previsão de fechamento e forma de pagamento preenchidas. À vista recebe na data prevista; parcelado, uma parcela por mês a partir do mês seguinte. Previsão que já passou aparece no mês atual. '+
+        (comFechadas?'Parcela de venda fechada com data até hoje conta como recebida.':'O que já entrou das vendas fechadas fica no Financeiro.')+'</div></div>';
   }
 
   // Por origem
@@ -2935,6 +2953,7 @@ function mostrarRecebimentoNaFicha(){
     formaPagamento:document.getElementById('o-pagamento').value,
     parcelas:Number(document.getElementById('o-parcelas').value)||1};
   if(!formaPagamentoDe(simulado.formaPagamento)){ dica.textContent=''; return; }
+  if(ehGanho && !RECEBIDO_PELO_FINANCEIRO){ dica.textContent='Venda fechada: o que já entrou é acompanhado no Financeiro.'; return; }
   const parc=parcelasDoRecebimento(simulado);
   if(!parc.length){ dica.textContent=(etapaDe(etapa)||{}).tipo==='perdido'?'':'Preencha a previsão de fechamento para calcular quando o dinheiro entra.'; return; }
   const ult=parc[parc.length-1];
