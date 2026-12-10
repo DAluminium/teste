@@ -3018,6 +3018,7 @@ function mostrarRecebimentoNaFicha(){
 function travarFicha(travar){
   document.querySelectorAll('#ficha-ov .modal-body input, #ficha-ov .modal-body select, #ficha-ov .modal-body textarea').forEach(function(el){
     if(el.id==='o-vendedor' && !podeGerenciar() && !(ehOrcamentista() && !fichaId)) { el.disabled=true; return; }
+    if(el.id==='o-temperatura'){ el.disabled=true; return; }   // calculada sozinha (10/12/2026)
     el.disabled=travar;
   });
 }
