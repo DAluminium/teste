@@ -314,7 +314,10 @@ function diaLocal(iso){
 function fmtQuando(iso){ if(!iso) return ''; const d=new Date(iso); return isNaN(d)?iso:d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 function semAcento(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
 function copia(o){ return JSON.parse(JSON.stringify(o)); }
-function status(txt,cor){ const e=document.getElementById('sync'); if(e){ e.textContent=txt; e.style.color=cor||'rgba(255,255,255,.85)'; } }
+// Aviso do topo (11/12/2026): quando esta tudo certo (verde: Atualizado, Salvo,
+// Em dia) fica escondido, a pedido do Ander. Problema continua aparecendo.
+function status(txt,cor){ const e=document.getElementById('sync'); if(e){ const ok=/^\u{1F7E2}/u.test(String(txt||'')); e.textContent=ok?'':txt; e.style.display=(ok||!txt)?'none':''; e.style.color=COR_DO_AVISO(cor); } }
+function COR_DO_AVISO(cor){ return cor||'rgba(255,255,255,.85)'; }
 // Numero em milimetros: aceita "2.900", "2900", "2900,5". Vazio ou zero = sem medida.
 function mm(v){ const n=parseFloat(String(v==null?'':v).replace(/\./g,'').replace(',','.')); return isFinite(n)&&n>0?n:null; }
 

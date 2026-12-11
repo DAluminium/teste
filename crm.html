@@ -1155,7 +1155,10 @@ function lerLocal(){
 }
 function gravarLocal(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(dados)); }catch(e){} }
 
-function status(txt,cor){ const e=document.getElementById('sync'); if(e){ e.textContent=txt; e.style.color=cor||'rgba(255,255,255,.85)'; } }
+// Aviso do topo (11/12/2026): quando esta tudo certo (verde: Atualizado, Salvo,
+// Em dia) fica escondido, a pedido do Ander. Problema continua aparecendo.
+function status(txt,cor){ const e=document.getElementById('sync'); if(e){ const ok=/^\u{1F7E2}/u.test(String(txt||'')); e.textContent=ok?'':txt; e.style.display=(ok||!txt)?'none':''; e.style.color=COR_DO_AVISO(cor); } }
+function COR_DO_AVISO(cor){ return cor==='#ffcccc'?'var(--red)':(cor||'var(--gray-5)'); } // topo branco no CRM
 
 let _avisoAoFechar=null;
 function aviso(titulo, texto, aoFechar){
