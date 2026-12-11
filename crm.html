@@ -2001,9 +2001,10 @@ const FB_PRIORIDADES=[['baixa','Baixa'],['media','Média'],['alta','Alta'],['urg
 const FB_STATUS=[['recebido','Recebido'],['analise','Em análise'],['aprovado','Aprovado'],['desenvolvimento','Em desenvolvimento'],['implementado','Implementado'],['descartado','Descartado']];
 const FB_COR_STATUS={recebido:'pill-cinza',analise:'pill-azul',aprovado:'pill-roxo',desenvolvimento:'pill-ambar',implementado:'pill-verde',descartado:'pill-vermelho'};
 const FB_COR_PRIORIDADE={baixa:'pill-verde',media:'pill-ambar',alta:'pill-vermelho',urgente:'pill-vermelho'};
+const FB_MODULO_NOME={crm:'CRM',compras:'Compras',financeiro:'Financeiro',fabrica:'Fábrica',obra:'Obra',acompanhamento:'Acompanhamento',estoque:'Estoque'};
 const FB_TELA_NOME={funil:'Quadro',lista:'Lista',retornos:'Retornos',relatorio:'Relatório',lixeira:'Lixeira',solicitacoes:'Solicitações'};
 let _fb={itens:[],carregado:false,carregando:false,admin:false,desligada:false,erro:'',tipo:'',imagem:null,
-  filtroStatus:'__abertas',filtroTipo:'',filtroPrioridade:'',filtroQuem:''};
+  filtroStatus:'__abertas',filtroTipo:'',filtroPrioridade:'',filtroQuem:'',filtroModulo:''};
 
 // ---- regras (puras) ----
 function fbRotulo(lista,id){ const x=lista.find(function(a){ return a[0]===id; }); return x?x[1]:(id||'—'); }
@@ -2027,6 +2028,7 @@ function fbFiltrar(itens,f,busca){
     if(f.filtroTipo && it.tipo!==f.filtroTipo) return false;
     if(f.filtroPrioridade && it.prioridade!==f.filtroPrioridade) return false;
     if(f.filtroQuem && it.por!==f.filtroQuem) return false;
+    if(f.filtroModulo && it.modulo!==f.filtroModulo) return false;
     if(b && [it.titulo,it.descricao,it.oQue,it.porNome].join(' ').toLowerCase().indexOf(b)<0) return false;
     return true;
   }).sort(function(a,c){
@@ -2190,14 +2192,16 @@ function htmlSolicitacoes(){
       '<div class="campo"><label>Andamento</label>'+sel('filtroStatus',FB_STATUS,'<option value="__abertas"'+(_fb.filtroStatus==='__abertas'?' selected':'')+'>Em aberto</option><option value=""'+(_fb.filtroStatus===''?' selected':'')+'>Todas</option>')+'</div>'+
       '<div class="campo"><label>Tipo</label>'+sel('filtroTipo',FB_TIPOS,'<option value="">Todos</option>')+'</div>'+
       '<div class="campo"><label>Prioridade</label>'+sel('filtroPrioridade',FB_PRIORIDADES,'<option value="">Todas</option>')+'</div>'+
+      '<div class="campo"><label>Módulo</label>'+sel('filtroModulo',Object.keys(FB_MODULO_NOME).map(function(k){ return [k,FB_MODULO_NOME[k]]; }),'<option value="">Todos</option>')+'</div>'+
       '<div class="campo"><label>Quem enviou</label>'+sel('filtroQuem',Object.keys(quem).map(function(k){ return [k,quem[k]]; }),'<option value="">Todos</option>')+'</div>'+
       '<div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn btn-outline" onclick="carregarFeedback()">⟳ Atualizar</button></div>'+
     '</div>'+
     (!lista.length?vazio('Nenhuma solicitação aqui','Mude os filtros ou espere chegar a primeira.'):
-    '<div class="tabela-cx"><table class="tab"><thead><tr><th>Solicitação</th><th>Quem enviou</th><th>Tipo</th><th>Prioridade</th><th>Andamento</th><th></th></tr></thead><tbody>'+
+    '<div class="tabela-cx"><table class="tab"><thead><tr><th>Solicitação</th><th>Módulo</th><th>Quem enviou</th><th>Tipo</th><th>Prioridade</th><th>Andamento</th><th></th></tr></thead><tbody>'+
     lista.map(function(it){
       return '<tr onclick="abrirSolicitacao(\''+esc(it.id)+'\')">'+
         '<td><b>'+esc(it.titulo)+'</b>'+(it.anexo?' 📎':'')+'<div class="neg-linha">'+esc(fbDataHora(it.criadoEm))+(it.tela?' · tela: '+esc(it.tela):'')+'</div></td>'+
+        '<td>'+esc(FB_MODULO_NOME[it.modulo]||it.modulo||'—')+'</td>'+
         '<td>'+esc(it.porNome||it.por)+'</td>'+
         '<td>'+esc(fbRotulo(FB_TIPOS,it.tipo))+'</td>'+
         '<td><span class="pill '+(FB_COR_PRIORIDADE[it.prioridade]||'pill-cinza')+'">'+esc(fbRotulo(FB_PRIORIDADES,it.prioridade))+'</span></td>'+
@@ -2212,7 +2216,7 @@ function abrirSolicitacao(id){
   document.getElementById('fbd-titulo').textContent=it.titulo||'Solicitação';
   document.getElementById('fbd-corpo').innerHTML=
     '<div class="neg-linha" style="margin-bottom:10px">'+esc(fbRotulo(FB_TIPOS,it.tipo))+' · prioridade '+esc(fbRotulo(FB_PRIORIDADES,it.prioridade))+
-      ' · enviada por <b>'+esc(it.porNome||it.por)+'</b> em '+esc(fbDataHora(it.criadoEm))+(it.tela?' · tela: '+esc(it.tela):'')+'</div>'+
+      ' · '+esc(FB_MODULO_NOME[it.modulo]||it.modulo||'')+' · enviada por <b>'+esc(it.porNome||it.por)+'</b> em '+esc(fbDataHora(it.criadoEm))+(it.tela?' · tela: '+esc(it.tela):'')+'</div>'+
     '<div class="fb-texto">'+esc(it.descricao)+'</div>'+
     (it.oQue?'<div class="neg-linha" style="margin-top:6px">Resumo: '+esc(it.oQue)+'</div>':'')+
     (it.anexo&&it.anexo.url?'<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px" onclick="abrirAnexoFeedback()">📎 Ver print</button>':'')+
