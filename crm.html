@@ -2079,7 +2079,7 @@ function htmlLista(){
   return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
     // A coluna Retorno deu lugar a previsao de fechamento e pagamento (Vitor,
     // 10/12/2026). Os retornos continuam na aba Retornos e no cartao do Quadro.
-    '<th>Cliente</th><th>Telefone</th><th></th><th>Cidade</th><th>Etapa</th><th>Valor</th><th>Previsão de fechamento</th><th>Pagamento</th><th>Última conversa</th>'+
+    '<th>Cliente</th><th>Telefone</th><th></th><th>Cidade</th><th>Etapa</th><th>Valor</th><th>Pagamento</th><th>Última conversa</th>'+
     ((podeGerenciar()||ehOrcamentista())?'<th>Vendedor</th>':'')+'<th>Cadastrado</th><th>Atualizado</th></tr></thead><tbody>'+
     lista.map(function(o){
       const conversa=textoUltimaConversa(o, hojeLista);
@@ -2090,7 +2090,6 @@ function htmlLista(){
         '<td>'+esc([o.bairro,o.cidade].filter(Boolean).join(' · '))+'</td>'+
         '<td>'+pillDe(o.etapa)+(o.motivoPerda?'<div class="neg-linha">'+esc(o.motivoPerda)+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap">'+fmtMoeda(o.valor)+'</td>'+
-        '<td style="white-space:nowrap">'+(fmtData(o.previsaoFechamento)||'—')+'</td>'+
         '<td style="white-space:nowrap">'+(textoDoPagamento(o)?esc(textoDoPagamento(o))+
           (dataDoRecebimento(o)?'<div class="neg-linha">recebe '+(parcelasDe(o)>1?'tudo ':'')+'até '+fmtData(dataDoRecebimento(o))+'</div>':''):'—')+'</td>'+
         '<td style="white-space:nowrap"'+(o.ultimaConversaEm?' title="'+esc(fmtData(diaLocalDe(o.ultimaConversaEm)))+(o.ultimaConversaPor?' · '+esc(o.ultimaConversaPor):'')+'"':'')+'>'+
