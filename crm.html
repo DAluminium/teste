@@ -1455,6 +1455,17 @@ function setView(v){
   mostrarFiltroPeriodo();
   render();
 }
+// Cartoes "Fechados no mes" e "Perdidos no mes" (10/12/2026): abrem a Lista
+// do funil de Vendas, so na etapa daquele tipo, no periodo "Este mes".
+function abrirListaDoMes(tipo){
+  const etapaDoTipo=etapasDoFunil('vendas').find(function(e){ return e.tipo===tipo; });
+  _tela.periodo='mes'; _tela.de=''; _tela.ate='';
+  const selPeriodo=document.getElementById('f-periodo'); if(selPeriodo) selPeriodo.value='mes';
+  setFunil('vendas');
+  setView('lista');
+  const selEtapa=document.getElementById('f-etapa');
+  if(selEtapa && etapaDoTipo){ selEtapa.value=etapaDoTipo.id; render(); }
+}
 
 function render(){
   renderNumeros();
@@ -1507,9 +1518,9 @@ function renderNumeros(){
     card('var(--blue)',emOrcamento.length,'Em orçamento',faltaInfo.length?faltaInfo.length+' com falta de informação':'',"setFunil('orcamentos')")+
     card('var(--teal)',abertos.length,'Em negociação',fmtMoeda(somaAbertos)||'sem valor informado',"setFunil('vendas')")+
     card(venc.length?'var(--red)':'var(--gray-3)',venc.length,'Retornos para hoje',venc.length?'incluindo atrasados':'nada pendente',"setView('retornos')")+
-    card('var(--green)',ganhosMes.length,'Fechados no mês',fmtMoeda(somaGanhos)||'—','')+
-    card('var(--red)',perdidosMes.length,'Perdidos no mês','','')+
-    card('var(--purple)',taxa,'Conversão (90 dias)',g90+' fechados · '+p90+' perdidos','')+
+    card('var(--green)',ganhosMes.length,'Fechados no mês',fmtMoeda(somaGanhos)||'—',"abrirListaDoMes('ganho')")+
+    card('var(--red)',perdidosMes.length,'Perdidos no mês','',"abrirListaDoMes('perdido')")+
+    card('var(--purple)',taxa,'Conversão (90 dias)',g90+' fechados · '+p90+' perdidos',"setView('relatorio')")+
     cardAReceber(lista, hoje)+
     cardDaMeta(vend);
   const c=document.getElementById('conta-retornos');
