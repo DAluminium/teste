@@ -2409,19 +2409,23 @@ function htmlRelatorio(){
 
   // Situacao dos leads (pedido do Ander, 10/12/2026): uma linha por negocio do
   // periodo. Campo vazio vira SUGESTAO por regra (marcada), nunca inventada.
-  const leads=listaDoRelatorio(np);
+  // Maior valor no topo (pedido do Ander, 11/12/2026); sem valor vai para o fim.
+  const leads=listaDoRelatorio(np).slice().sort(function(a,b){ return (Number(b.valor)||0)-(Number(a.valor)||0); });
   if(leads.length){
     const sug='<div class="neg-linha" style="color:var(--amber);font-style:italic">sugerido pelo sistema — revisar</div>';
     const semInfo='<span style="color:var(--gray-4);font-style:italic">Sem informação suficiente no CRM</span>';
     h+='<div class="bloco"><div class="bloco-head"><span>Situação dos leads</span><span>'+leads.length+'</span></div><div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
-      '<th>Cliente</th><th>Temperatura</th><th>Etapa</th><th>Contextualização</th></tr></thead><tbody>'+
+      '<th>Cliente</th><th style="text-align:right">Valor</th><th>Temperatura</th><th>Etapa</th><th>Última conversa</th><th>Contextualização</th></tr></thead><tbody>'+
       leads.map(function(o){
         const t=temperaturaDe(temperaturaParaRelatorio(o, hojeRel));
         const etapaDoLead=etapaDe(o.etapa);
         const ctxSug=o.contexto?'':sugerirContexto(o);
+        const conversa=textoUltimaConversa(o, hojeRel);
         return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')"><td><b>'+esc(o.cliente||'—')+'</b></td>'+
+          '<td style="white-space:nowrap;text-align:right">'+(Number(o.valor)>0?esc(fmtMoeda(o.valor)):'—')+'</td>'+
           '<td style="white-space:nowrap">'+(t?esc(t.nome):'—')+'</td>'+
           '<td style="white-space:nowrap">'+(etapaDoLead?esc(etapaDoLead.nome):'—')+'</td>'+
+          '<td style="white-space:nowrap">'+(conversa?esc(conversa):'—')+'</td>'+
           '<td style="min-width:260px">'+(o.contexto?esc(o.contexto):(ctxSug?esc(ctxSug)+sug:semInfo))+'</td></tr>';
       }).join('')+'</tbody></table></div></div>';
   }
