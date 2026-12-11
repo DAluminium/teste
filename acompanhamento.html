@@ -4,13 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Acompanhamento · Daluminium</title>
+<link rel="icon" type="image/png" href="marca/simbolo.png">
 <style>
-:root{--cor:#C2255C;--cor-dark:#A61E4D;--cor-light:#FCE8EF;--red:#C0392B;--red-light:#FDF0EE;--amber:#B9770E;--amber-light:#FEF7E6;--green:#1A7A45;--green-light:#EDFAF3;--gray-1:#F7F8F9;--gray-2:#EEF0F2;--gray-3:#DEE1E5;--gray-4:#9AA1AB;--gray-5:#5A6370;--gray-6:#23282F;--radius:8px;--shadow:0 1px 4px rgba(0,0,0,0.07),0 0 0 0.5px rgba(0,0,0,0.05)}
+:root{--cor:#B0633A;--cor-dark:#994B22;--cor-light:#F6ECE5;--red:#C0392B;--red-light:#FDF0EE;--amber:#B9770E;--amber-light:#FEF7E6;--green:#1A7A45;--green-light:#EDFAF3;--gray-1:#F7F8F9;--gray-2:#EEF0F2;--gray-3:#DEE1E5;--gray-4:#9AA1AB;--gray-5:#5A6370;--gray-6:#23282F;--radius:8px;--shadow:0 1px 4px rgba(0,0,0,0.07),0 0 0 0.5px rgba(0,0,0,0.05)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--gray-1);color:var(--gray-6);font-size:14px;min-height:100vh}
 .topbar{background:var(--cor-dark);color:#fff;padding:0 1rem;display:flex;align-items:center;justify-content:space-between;height:54px;position:sticky;top:0;z-index:50;box-shadow:0 1px 6px rgba(0,0,0,.15);gap:8px}
 .topbar-logo{font-size:16px;font-weight:600;display:flex;align-items:center;gap:10px;min-width:0}
 .topbar-logo span{opacity:.75;font-weight:400;font-size:13px}
+/* Logo da marca no topo (identidade visual nova, 11/12/2026). */
+.topbar-logo img{height:28px;width:auto;display:block;flex-shrink:0}
+@media(max-width:700px){.topbar-logo img{height:20px}}
 .topbar-actions{display:flex;align-items:center;gap:8px}
 #sync{font-size:12px;color:rgba(255,255,255,.85);white-space:nowrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 14px;border-radius:var(--radius);border:1px solid transparent;font-size:13px;font-family:inherit;cursor:pointer;font-weight:500;white-space:nowrap}
@@ -182,7 +186,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
 
 <div id="app" style="display:none">
   <div class="topbar">
-    <div class="topbar-logo">&#128208; Acompanhamento <span>medição de vãos</span></div>
+    <div class="topbar-logo"><img src="marca/logo-horizontal-branca.png" alt="D'Aluminium"> <span>Acompanhamento · medição de vãos</span></div>
     <div class="topbar-actions">
       <span id="sync"></span>
       <button class="btn btn-ghost btn-sm" id="btn-voltar" style="display:none" onclick="voltarParaLista()">&larr; Obras</button>
@@ -2894,7 +2898,7 @@ function janelaSistemaGeral(op){
     botoes.forEach(function(b){
       const e=document.createElement('button');
       e.type='button'; e.textContent=b.rotulo;
-      e.style.cssText=btn+(b.principal?'#0E8FA6;background:#1FB6CF;color:#fff':'#DEE1E5;background:#fff;color:#23282F');
+      e.style.cssText=btn+(b.principal?'#994B22;background:#B0633A;color:#fff':'#DEE1E5;background:#fff;color:#23282F');
       e.onclick=function(){ fechar(b.valor); };
       j.querySelector('[data-b]').appendChild(e);
     });

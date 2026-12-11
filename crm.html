@@ -4,14 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CRM Comercial · Daluminium</title>
+<link rel="icon" type="image/png" href="marca/simbolo.png">
 <style>
-:root{--teal:#1FB6CF;--teal-dark:#0E8FA6;--teal-light:#E6F8FB;--red:#C0392B;--red-light:#FDF0EE;--amber:#B9770E;--amber-light:#FEF7E6;--amber-mid:#F5D98A;--green:#1A7A45;--green-light:#EDFAF3;--purple:#7B2D8B;--purple-light:#F3E8FF;--blue:#1F5FA8;--blue-light:#E8F1FB;--gray-0:#FFFFFF;--gray-1:#F7F8F9;--gray-2:#EEF0F2;--gray-3:#DEE1E5;--gray-4:#9AA1AB;--gray-5:#5A6370;--gray-6:#23282F;--radius:8px;--shadow:0 1px 4px rgba(0,0,0,0.07),0 0 0 0.5px rgba(0,0,0,0.05)}
+:root{--teal:#B0633A;--teal-dark:#994B22;--teal-light:#F6ECE5;--red:#C0392B;--red-light:#FDF0EE;--amber:#B9770E;--amber-light:#FEF7E6;--amber-mid:#F5D98A;--green:#1A7A45;--green-light:#EDFAF3;--purple:#7B2D8B;--purple-light:#F3E8FF;--blue:#1F5FA8;--blue-light:#E8F1FB;--gray-0:#FFFFFF;--gray-1:#F7F8F9;--gray-2:#EEF0F2;--gray-3:#DEE1E5;--gray-4:#9AA1AB;--gray-5:#5A6370;--gray-6:#23282F;--radius:8px;--shadow:0 1px 4px rgba(0,0,0,0.07),0 0 0 0.5px rgba(0,0,0,0.05)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--gray-1);color:var(--gray-6);font-size:14px;min-height:100vh}
 
 .topbar{background:var(--teal-dark);color:white;padding:0 1rem;display:flex;align-items:center;justify-content:space-between;height:54px;position:sticky;top:0;z-index:50;box-shadow:0 1px 6px rgba(0,0,0,0.15)}
 .topbar-logo{font-size:16px;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
 .topbar-logo span{opacity:.75;font-weight:400;font-size:13px}
+/* Logo da marca no topo (identidade visual nova, 11/12/2026). */
+.topbar-logo img{height:28px;width:auto;display:block;flex-shrink:0}
+@media(max-width:700px){.topbar-logo img{height:20px}}
 .topbar-actions{display:flex;align-items:center;gap:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 14px;border-radius:var(--radius);border:1px solid transparent;font-size:13px;font-family:inherit;cursor:pointer;font-weight:500;transition:background .1s;white-space:nowrap}
 .btn-ghost{background:rgba(255,255,255,.15);color:white;border-color:rgba(255,255,255,.25)}.btn-ghost:hover{background:rgba(255,255,255,.25)}
@@ -220,7 +224,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
 <!-- APP -->
 <div id="app" style="display:none">
   <div class="topbar">
-    <div class="topbar-logo">DALUMINIUM <span>CRM Comercial</span></div>
+    <div class="topbar-logo"><img src="marca/logo-horizontal-branca.png" alt="D'Aluminium"> <span>CRM Comercial</span></div>
     <div class="topbar-actions">
       <span class="sync" id="sync"></span>
       <button class="btn btn-ghost btn-sm" onclick="atualizarDoBanco(true)" title="Buscar alterações de outras pessoas agora">
@@ -1593,7 +1597,7 @@ function janelaContatoWhats(cliente, opcoes){
       '</div>'+
       '<div style="padding:12px 18px;border-top:1px solid #EEF0F2;display:flex;justify-content:flex-end;gap:8px">'+
         '<button type="button" data-c style="'+btn+'#DEE1E5;background:#fff;color:#23282F">'+(comResposta?'Responder depois':'Cancelar')+'</button>'+
-        '<button type="button" data-s style="'+btn+'#0E8FA6;background:#1FB6CF;color:#fff">Salvar</button></div>';
+        '<button type="button" data-s style="'+btn+'#994B22;background:#B0633A;color:#fff">Salvar</button></div>';
     j.querySelector('[data-m]').textContent=comResposta
       ? 'WhatsApp com '+(cliente||'o cliente')+'. Isso guarda a data da última conversa com o cliente.'
       : 'Contato feito com '+(cliente||'o cliente')+'.';
@@ -4399,7 +4403,7 @@ function janelaSistemaGeral(op){
     botoes.forEach(function(b){
       const e=document.createElement('button');
       e.type='button'; e.textContent=b.rotulo;
-      e.style.cssText=btn+(b.principal?'#0E8FA6;background:#1FB6CF;color:#fff':'#DEE1E5;background:#fff;color:#23282F');
+      e.style.cssText=btn+(b.principal?'#994B22;background:#B0633A;color:#fff':'#DEE1E5;background:#fff;color:#23282F');
       e.onclick=function(){ fechar(b.valor); };
       j.querySelector('[data-b]').appendChild(e);
     });

@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Financeiro · Daluminium</title>
+<link rel="icon" type="image/png" href="marca/simbolo.png">
 <style>
 :root{
-  --teal:#1FB6CF;--teal-dark:#0E8FA6;--teal-light:#E6F8FB;
+  --teal:#B0633A;--teal-dark:#994B22;--teal-light:#F6ECE5;
   --red:#C0392B;--red-light:#FDF0EE;--red-mid:#F5C4C4;
   --green:#1A7A45;--green-light:#EDFAF3;--green-mid:#A3D9B8;
   --amber:#B9770E;--amber-light:#FEF7E6;
@@ -25,7 +26,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .login-logo{font-size:26px;font-weight:700;color:var(--teal-dark);letter-spacing:.04em;margin-bottom:4px}
 .login-sub{font-size:13px;color:var(--gray-4);margin-bottom:1.5rem}
 .login-input{width:100%;padding:10px 12px;border-radius:var(--radius);border:1px solid var(--gray-3);font-size:14px;font-family:inherit;margin-bottom:10px;display:block}
-.login-input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(31,182,207,.15)}
+.login-input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(153,75,34,.15)}
 .login-btn{width:100%;padding:10px;border-radius:var(--radius);border:none;background:var(--teal-dark);color:white;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;margin-top:4px}
 .login-btn:hover{background:var(--teal)}
 .login-error{font-size:12px;color:var(--red);margin-top:8px;display:none}
@@ -34,6 +35,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .topbar{background:var(--teal-dark);color:white;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:54px;position:sticky;top:0;z-index:50;box-shadow:0 1px 6px rgba(0,0,0,0.15)}
 .topbar-logo{font-size:15px;font-weight:600;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
 .topbar-logo span{opacity:.7;font-weight:400;font-size:12px}
+/* Logo da marca no topo (identidade visual nova, 11/12/2026). */
+.topbar-logo img{height:28px;width:auto;display:block;flex-shrink:0}
+@media(max-width:700px){.topbar-logo img{height:20px}}
 .topbar-actions{display:flex;align-items:center;gap:6px}
 /* Tela estreita: os botoes do topo descem de linha em vez de alargar a pagina
    inteira — era isso que empurrava a coluna Acoes para fora da tela (18/11/2026). */
@@ -166,7 +170,7 @@ tbody tr:hover td{background:var(--gray-1)}
 .form-group.span2{grid-column:1/-1}
 label{font-size:11px;font-weight:700;color:var(--gray-5);text-transform:uppercase;letter-spacing:.04em}
 input[type=text],input[type=date],input[type=number],select,textarea{padding:7px 10px;border-radius:var(--radius);border:1px solid var(--gray-3);font-size:13px;font-family:inherit;color:var(--gray-6);background:white;width:100%}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(31,182,207,.12)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(153,75,34,.12)}
 .form-divider{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4);padding:8px 0 4px;border-top:1px solid var(--gray-2);grid-column:1/-1;margin-top:4px}
 
 /* CAIXA SECTION */
@@ -298,7 +302,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
 
 <!-- TOPBAR -->
 <div class="topbar">
-  <div class="topbar-logo">DALUMINIUM <span>Financeiro</span></div>
+  <div class="topbar-logo"><img src="marca/logo-horizontal-branca.png" alt="D'Aluminium"> <span>Financeiro</span></div>
   <div class="topbar-actions">
     <span id="sync-status" style="font-size:11px;opacity:.8"></span>
 
@@ -2604,7 +2608,7 @@ function pedirDecisaoConcorrencia(deles,meu,podeJuntar){
       htmlLadoConc('A outra pessoa gravou:',deles,'#FEF7E6','#F5D98A')||
       '<div style="font-size:12px;color:var(--gray-4);margin-bottom:10px">A outra pessoa alterou algo que não dá para detalhar.</div>';
     document.getElementById('conc-meu').innerHTML=
-      htmlLadoConc('Você está gravando:',meu,'#E6F8FB','#1FB6CF')||
+      htmlLadoConc('Você está gravando:',meu,'#F6ECE5','#B0633A')||
       '<div style="font-size:12px;color:var(--gray-4);margin-bottom:10px">Você não alterou lançamentos.</div>';
     const bJ=document.getElementById('conc-btn-juntar');
     const bM=document.getElementById('conc-btn-meu');
@@ -4214,7 +4218,7 @@ function renderPagar(){
       <td class="td-num" style="color:var(--gray-4)">${r._i+1}</td>
       <td><span class="td-desc">${escTxt(r.desc)}</span>
         ${r.forn?`<span class="td-sub">${escTxt(r.forn)}</span>`:''}
-        ${doCompras(r)?`<span class="td-sub" style="color:#0E8FA6;font-weight:600" title="Lançada pelo pedido feito no Compras. Enquanto não for paga, valor e vencimento acompanham o Compras.">🛒 veio do Compras${(r.origemCompras&&r.origemCompras.por)?' · '+escTxt(r.origemCompras.por):''}</span>`:''}
+        ${doCompras(r)?`<span class="td-sub" style="color:#994B22;font-weight:600" title="Lançada pelo pedido feito no Compras. Enquanto não for paga, valor e vencimento acompanham o Compras.">🛒 veio do Compras${(r.origemCompras&&r.origemCompras.por)?' · '+escTxt(r.origemCompras.por):''}</span>`:''}
         ${r.totalParcelas>1?`<span class="td-sub" style="color:var(--purple)">📄 ${escTxt(r.parcelaDesc||'')} · Total: R$ ${fmtBR(r.totalValor)}</span>`:''}
       </td>
       <td><span style="font-size:11px;background:var(--gray-2);padding:2px 7px;border-radius:20px;color:var(--gray-5)">${escTxt(CAT_LABEL[r.cat]||r.cat)}</span></td>
@@ -6550,7 +6554,7 @@ function janelaSistemaGeral(op){
     botoes.forEach(function(b){
       const e=document.createElement('button');
       e.type='button'; e.textContent=b.rotulo;
-      e.style.cssText=btn+(b.principal?'#0E8FA6;background:#1FB6CF;color:#fff':'#DEE1E5;background:#fff;color:#23282F');
+      e.style.cssText=btn+(b.principal?'#994B22;background:#B0633A;color:#fff':'#DEE1E5;background:#fff;color:#23282F');
       e.onclick=function(){ fechar(b.valor); };
       j.querySelector('[data-b]').appendChild(e);
     });
