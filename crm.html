@@ -304,7 +304,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
             <button type="button" class="btn btn-outline btn-sm" id="o-enviar" onclick="enviarParaOutroFunil()" title="Tira deste funil e coloca no outro">Enviar para…</button>
           </div></div>
         <div class="fg"><label for="o-etapa">Etapa *</label><select id="o-etapa" onchange="mostrarMotivo();mostrarPrazoNaFicha()"></select></div>
-        <div class="fg"><label for="o-valor">Valor (R$)</label><input id="o-valor" inputmode="decimal" placeholder="0,00" oninput="mostrarRecebimentoNaFicha()"></div>
+        <div class="fg"><label for="o-valor">Valor (R$) <span id="o-valor-obrig">*</span></label><input id="o-valor" inputmode="decimal" placeholder="0,00" oninput="mostrarRecebimentoNaFicha()"></div>
         <div class="fg"><label for="o-temperatura">Temperatura</label><select id="o-temperatura" title="Automática: até 15 dias Quente, até 30 Morno, depois Frio; avançar de etapa volta a Quente. Escolha outra para fixar na mão."></select></div>
         <div class="fg"><label for="o-previsao">Previsão de fechamento</label><input id="o-previsao" type="date" oninput="mostrarPrazoNaFicha()" onchange="mostrarPrazoNaFicha()" title="Quando o cliente deve fechar e pagar.">
           <span id="o-previsao-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
@@ -2618,6 +2618,8 @@ function preencherSelectsFicha(o){
 }
 function mostrarMotivo(){
   const e=etapaDe(document.getElementById('o-etapa').value);
+  const obrigValor=document.getElementById('o-valor-obrig');
+  if(obrigValor) obrigValor.style.display=funilDe(document.getElementById('o-etapa').value)==='vendas'?'':'none';
   document.getElementById('o-motivo-cx').style.display=(e&&e.tipo==='perdido')?'':'none';
   const g=e&&e.tipo==='ganho';
   document.getElementById('ficha-btn-obra').style.display=(g && fichaId && podeLevarParaObra())?'':'none';
@@ -3355,6 +3357,9 @@ async function salvarFicha(){
   if(f.indicacao && !f.indicacao.nome){ aviso('Falta quem indicou','Preencha o nome de quem indicou, ou apague o contato.'); document.getElementById('o-ind-nome').focus(); return; }
   const e=etapaDe(f.etapa);
   if(e && e.tipo==='perdido' && !f.motivoPerda){ aviso('Falta o motivo','Escolha por que o negócio foi perdido — é isso que mostra onde melhorar.'); document.getElementById('o-motivo').focus(); return; }
+  // Valor obrigatorio no funil de Vendas (pedido do Ander, 10/12/2026). No de
+  // Orcamentos o valor ainda nao existe: e o orcamentista que vai calcular.
+  if(!jaAnonimizado && funilDe(f.etapa)==='vendas' && !(Number(f.valor)>0)){ aviso('Falta o valor','Preencha o valor do negócio (o valor do orçamento).'); document.getElementById('o-valor').focus(); return; }
   // Etapa e contextualizacao sao obrigatorias (pedido do Ander, 10/12/2026).
   if(!etapaDe(f.etapa)){ aviso('Falta a etapa','Escolha a etapa do negócio.'); document.getElementById('o-etapa').focus(); return; }
   if(!f.contexto){ aviso('Falta a contextualização','Escreva em uma ou duas frases: o que o cliente quer, o que já foi feito e o que está pendente (e com quem).'); document.getElementById('o-contexto').focus(); return; }
