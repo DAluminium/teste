@@ -2877,9 +2877,12 @@ async function removerCategoria(i){
 
 // Aceita cor como segundo parametro, igual ao Compras e ao Fabrica — sem isso,
 // o aviso vermelho de "nao gravou" saia sem destaque nenhum.
+// A mensagem verde ("Sincronizado") fica escondida (pedido do Ander,
+// 11/12/2026); as de problema continuam aparecendo.
 function setStatus(msg, color='rgba(255,255,255,0.8)'){
   const el=document.getElementById('sync-status');
-  el.textContent=msg; el.style.color=color;
+  const ok=/^\u{1F7E2}/u.test(String(msg||''));
+  el.textContent=ok?'':msg; el.style.color=color; el.style.display=(ok||!msg)?'none':'';
 }
 
 // ---- HELPERS ----

@@ -69,8 +69,8 @@
 
   // ---- tela ----
   var CSS=''+
-  '#fbd-botao{position:fixed;right:18px;bottom:18px;z-index:8000;background:#994B22;color:#fff;border:0;border-radius:22px;padding:9px 15px;font:600 13px/1 inherit;font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;display:none}'+
-  '#fbd-botao:hover{background:#7E3D1B}'+
+  '#fbd-botao.fbd-flutuante{position:fixed;right:18px;bottom:18px;z-index:8000;background:#994B22;color:#fff;border:0;border-radius:22px;padding:9px 15px;font:600 13px/1 inherit;font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}'+
+  '#fbd-botao.fbd-flutuante:hover{background:#7E3D1B}'+
   '#fbd-fundo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:none;align-items:center;justify-content:center;padding:16px}'+
   '#fbd-fundo.aberto{display:flex}'+
   '#fbd-janela{background:#fff;color:#1F2937;border-radius:14px;width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px;text-align:left}'+
@@ -109,9 +109,14 @@
   function montar(){
     if(document.getElementById('fbd-botao')) return;
     var st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st);
-    var bt=document.createElement('button'); bt.id='fbd-botao'; bt.type='button';
+    var bt=document.createElement('button'); bt.id='fbd-botao'; bt.type='button'; bt.style.display='none';
     bt.title='Avisar um erro, dar uma ideia ou contar uma dificuldade com o sistema';
-    bt.textContent='💬 Feedback'; bt.addEventListener('click',abrir); document.body.appendChild(bt);
+    bt.textContent='💬 Feedback'; bt.addEventListener('click',abrir);
+    // No topo, logo antes do "Sair" do módulo e com o mesmo visual (pedido do
+    // Ander, 11/12/2026). Sem "Sair" achado, fica no canto da tela.
+    var sair=botaoSairDoTopo();
+    if(sair){ bt.className=sair.className; sair.parentNode.insertBefore(bt,sair); }
+    else { bt.className='fbd-flutuante'; document.body.appendChild(bt); }
     var fundo=document.createElement('div'); fundo.id='fbd-fundo';
     fundo.innerHTML=''+
       '<div id="fbd-janela" role="dialog" aria-modal="true" aria-labelledby="fbd-titulo-janela">'+
@@ -184,8 +189,13 @@
       av.style.display='block';
     }).catch(function(){});
   }
+  function botaoSairDoTopo(){
+    var lista=document.querySelectorAll('button[onclick^="doLogout"],button[onclick^="sairDo"],button[onclick^="sairDa"]');
+    for(var i=0;i<lista.length;i++){ if(lista[i].closest('.topbar,header,.top-bar,.topo,.header')) return lista[i]; }
+    return lista[0]||null;
+  }
   // O botão só aparece com crachá válido (some na tela de entrada).
-  function mostrarBotao(){ var b=document.getElementById('fbd-botao'); if(b) b.style.display=(cracha()&&registroDaPagina()&&!soAviso())?'block':'none'; }
+  function mostrarBotao(){ var b=document.getElementById('fbd-botao'); if(b) b.style.display=(cracha()&&registroDaPagina()&&!soAviso())?(b.className==='fbd-flutuante'?'block':''):'none'; }
   function desenharTipos(){
     document.getElementById('fbd-tipos').innerHTML=TIPOS.map(function(t){
       return '<button type="button" class="fbd-tipo'+(estado.tipo===t[0]?' on':'')+'" data-fbd="tipo:'+t[0]+'">'+escapar(t[1])+'</button>';
