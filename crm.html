@@ -37,6 +37,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 
 /* NUMEROS DO TOPO */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:1rem}
+.px-atrasado,.px-semdata{color:var(--red);font-weight:600}
+.px-hoje{color:var(--amber);font-weight:600}
+.rel-ctx{min-width:260px;max-width:440px;line-height:1.45}
+.rel-vazio{color:var(--gray-4);font-style:italic}
 .card{background:white;border-radius:10px;box-shadow:var(--shadow);padding:13px 14px;border-left:4px solid var(--gray-3)}
 .card.clica{cursor:pointer}.card.clica:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .card-n{font-size:24px;font-weight:700;line-height:1.1}
@@ -254,6 +258,10 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <input class="busca" id="busca" placeholder="Buscar por cliente, telefone, cidade..." oninput="render()">
       <select class="filtro" id="f-vendedor" data-so-gestor onchange="render()" title="Mostrar só os negócios de um vendedor"></select>
       <select class="filtro" id="f-etapa" onchange="render()" style="display:none"></select>
+      <select class="filtro" id="f-ordem" onchange="render()" style="display:none" title="Ordem da lista">
+        <option value="contato">Ordenar: Próximo contato</option><option value="recentes">Ordenar: Mais recentes</option>
+        <option value="valor">Ordenar: Maior valor</option><option value="dias">Ordenar: Mais dias no CRM</option><option value="cliente">Ordenar: Cliente (A–Z)</option>
+      </select>
       <select class="filtro" id="f-periodo" onchange="mudarPeriodoTela('periodo',this.value)" title="Em aberto: pela data em que entrou. Fechado ou perdido: pela data em que fechou ou foi perdido.">
         <option value="tudo">Qualquer data</option><option value="mes">Este mês</option><option value="mespassado">Mês passado</option>
         <option value="90">Últimos 90 dias</option><option value="ano">Este ano</option><option value="pers">Escolher datas…</option>
@@ -333,6 +341,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div class="form-grid">
         <div class="fg"><label for="o-retorno">Quando</label><input id="o-retorno" type="date"></div>
         <div class="fg"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
+        <div class="fg"><label for="o-impedimento">Impedimento</label><select id="o-impedimento"><option value="">—</option></select></div>
         <div class="fg span2"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir. Deixe em branco se não houver retorno combinado.</span></div>
       </div>
 
@@ -479,6 +488,19 @@ const ETAPAS_PADRAO=[
   {id:'perdido',    nome:'Perdido',           cor:'vermelho', tipo:'perdido', funil:'vendas'}
 ];
 const ETAPAS_QUE_ESFRIAM=['distante','semresposta'];
+// IMPEDIMENTO (pedido de 11/12/2026): o que esta segurando o negocio agora.
+// A vendedora escolhe ao registrar o contato (ou na ficha); zera quando a
+// etapa muda (aplicarEtapa). Lista fixa, sem texto livre.
+const IMPEDIMENTOS=[
+  {id:'preco',       nome:'Preço / desconto'},
+  {id:'prazo',       nome:'Prazo de entrega'},
+  {id:'infotecnica', nome:'Falta informação técnica'},
+  {id:'semresposta', nome:'Cliente sem resposta'},
+  {id:'aguardando',  nome:'Aguardando cliente'},
+  {id:'nenhum',      nome:'Nenhum'}
+];
+function impedimentoDe(id){ return IMPEDIMENTOS.find(function(x){ return x.id===id; })||null; }
+function textoDoImpedimento(o){ const i=impedimentoDe(o&&o.impedimento); return i?i.nome:''; }
 const ORIGENS_PADRAO=['Indicação','Instagram','WhatsApp','Site','Loja / showroom',
   'Construtora / arquiteto','Cliente antigo','Outro'];
 const MOTIVOS_PADRAO=['Preço','Prazo de entrega','Fechou com concorrente','Desistiu da obra',
@@ -590,6 +612,70 @@ function sugerirContexto(o){
   if(o.retorno && tipoDe(o)==='aberta') partes.push('Pendente: '+(o.retornoOQue?String(o.retornoOQue).trim():'retorno ao cliente')+' em '+fmtData(o.retorno)+'.');
   return partes.length?partes.join(' '):'';
 }
+// ---- PROXIMO CONTATO, DIAS E RESUMO (pedido de 11/12/2026) ----
+// Regras puras, usadas pela Lista e pelo Relatorio. O proximo contato e o
+// mesmo campo da aba Retornos (`retorno`).
+function diaMesCurto(iso, hoje){
+  const p=String(iso||'').slice(0,10).split('-');
+  if(p.length<3) return '';
+  return p[2]+'/'+p[1]+(p[0]!==String(hoje||'').slice(0,4)?'/'+p[0]:'');
+}
+// grupo: 0 atrasado, 1 sem data, 2 hoje, 3 proximas datas, 4 encerrado.
+function proximoContato(o, hoje){
+  if(!o || tipoDe(o)!=='aberta') return {texto:'—', classe:'', grupo:4, chave:''};
+  const r=String(o.retorno||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(r)) return {texto:'Sem data', classe:'px-semdata', grupo:1, chave:''};
+  if(r<hoje){
+    const n=diasDesdeData(r, hoje);
+    return {texto:'Atrasado '+n+' dia'+(n>1?'s':'')+' ('+diaMesCurto(r, hoje)+')', classe:'px-atrasado', grupo:0, chave:r};
+  }
+  if(r===hoje) return {texto:'Hoje', classe:'px-hoje', grupo:2, chave:r};
+  return {texto:diaMesCurto(r, hoje), classe:'', grupo:3, chave:r};
+}
+// Ordem padrao da Lista: atrasados (o mais atrasado no topo), sem data, hoje,
+// proximas datas; encerrados por ultimo, o mais recente primeiro.
+function compararProximoContato(a, b, hoje){
+  const pa=proximoContato(a, hoje), pb=proximoContato(b, hoje);
+  if(pa.grupo!==pb.grupo) return pa.grupo-pb.grupo;
+  if(pa.grupo===4) return String(b.fechadoEm||'').localeCompare(String(a.fechadoEm||''));
+  return pa.chave.localeCompare(pb.chave) || ((Number(b.valor)||0)-(Number(a.valor)||0));
+}
+// Dias no CRM: da entrada ate hoje; encerrado para na data do encerramento.
+function diasNoCrm(o, hoje){
+  const fim=(tipoDe(o)!=='aberta' && o.fechadoEm)?String(o.fechadoEm).slice(0,10):hoje;
+  const n=diasDesdeData(o.criadoEm, fim);
+  return n===null?null:Math.max(0,n);
+}
+// Ha quanto tempo na etapa atual. Data da mudanca: `etapaDesde` (guardado ao
+// mudar de etapa) ou, em negocio antigo, a ultima anotacao de mudanca de etapa.
+function textoDiasNaEtapa(o, hoje){
+  if(tipoDe(o)!=='aberta') return 'encerrado';
+  const mudancas=(o.notas||[]).filter(function(n){ return n && n.tipo==='etapa' && n.ts; });
+  if(!mudancas.length) return 'desde a entrada';
+  const ultima=mudancas.map(function(n){ return String(n.ts); }).sort().pop();
+  const n=diasDesdeData(o.etapaDesde||ultima, hoje);
+  if(n===null) return 'desde a entrada';
+  return n<=0?'nesta etapa desde hoje':'há '+n+' dia'+(n>1?'s':'')+' nesta etapa';
+}
+// Contextualizacao do Relatorio: "Quer:" (o que o cliente quer) e "Pendente:"
+// (a contextualizacao), sem frase repetida e curta (cabe em 2 linhas).
+function resumoDoContexto(o){
+  const vistas={};
+  const chave=function(t){ return normTexto(t).replace(/[^a-z0-9]/g,''); };
+  const limpar=function(t){
+    // Trecho colado duas vezes seguidas ("ENVIADO ... ENVIADO ...") vira um.
+    // Corta antes (o resumo usa no maximo ~190 letras): a busca de trecho
+    // repetido fica lenta em texto muito longo.
+    t=String(t||'').replace(/\s+/g,' ').trim().slice(0,400).replace(/(.{12,}?)(?:[\s.,;-]+\1)+/gi,'$1');
+    return t.split(/(?<=[.!?;])\s+/).filter(function(f){
+      const k=chave(f); if(!k || vistas[k]) return false; vistas[k]=1; return true;
+    }).join(' ');
+  };
+  const cortar=function(t,n){ return t.length>n?t.slice(0,n-1).replace(/\s+\S*$/,'')+'…':t; };
+  const quer=cortar(limpar(o&&o.interesse), 110);
+  const pend=cortar(limpar(o&&o.contexto), Math.max(70, 190-quer.length));
+  return {quer:quer, pendente:pend};
+}
 // ---- PRAZO DA VENDA: a classificacao curto/medio/longo (09/12/2026) saiu em
 // 10/12/2026, a pedido do Vitor. Fica so a data de previsao de fechamento.
 function diasAteData(iso){
@@ -685,6 +771,8 @@ let usuario='';        // nome de quem entrou
 let usuarioLogin='';   // login (o campo `u` do cracha) — e o que fica no negocio
 let papel='';
 function podeGerenciar(){ return papel==='admin' || papel==='gerente'; }
+// Quem edita o CRM (11/12/2026: o aviso "Dados faltando" e so para estes).
+function podeEditarCrm(){ return podeGerenciar() || papel==='vendedor' || papel==='orcamentista'; }
 function soAdmin(){ return papel==='admin'; }
 // Gerar contrato abre a Obra: so faz sentido para quem tem acesso a ela e
 // pode cadastrar contrato la (admin ou gerente com o modulo Obra).
@@ -1411,16 +1499,19 @@ function whatsDoNegocio(o){
 // Relatorio. Junto vai uma observacao livre (whatsObs). Campos novos e
 // opcionais no negocio: whatsCliqueEm/Por, whatsResultado/Nome/Em, whatsObs,
 // ultimaConversaEm/Por.
+// `baixa` (11/12/2026): resposta que conta como contato feito. Ela da baixa no
+// retorno pendente (o mesmo campo `retorno` da aba Retornos) e pede o proximo
+// contato e o impedimento. "Numero errado" e "Nao enviei" nao dao baixa.
 const RESPOSTAS_CONTATO=[
-  {id:'interessado',  nome:'Conversamos: cliente interessado',             conversa:true},
-  {id:'maistempo',    nome:'Conversamos: pediu mais tempo para decidir',   conversa:true},
-  {id:'desconto',     nome:'Conversamos: pediu desconto / novo orçamento', conversa:true},
-  {id:'visita',       nome:'Conversamos: marcamos visita / medição',       conversa:true},
-  {id:'desistiu',     nome:'Conversamos: cliente desistiu',                conversa:true},
-  {id:'semresposta',  nome:'Mandei, sem resposta',                         conversa:false},
+  {id:'interessado',  nome:'Conversamos: cliente interessado',             conversa:true, baixa:true},
+  {id:'maistempo',    nome:'Conversamos: pediu mais tempo para decidir',   conversa:true, baixa:true},
+  {id:'desconto',     nome:'Conversamos: pediu desconto / novo orçamento', conversa:true, baixa:true},
+  {id:'visita',       nome:'Conversamos: marcamos visita / medição',       conversa:true, baixa:true},
+  {id:'desistiu',     nome:'Conversamos: cliente desistiu',                conversa:true, baixa:true},
+  {id:'semresposta',  nome:'Mandei, sem resposta',                         conversa:false, baixa:true, impedimento:'semresposta'},
   {id:'numeroerrado', nome:'Número errado / não tem WhatsApp',             conversa:false},
   {id:'naoenviou',    nome:'Não enviei',                                   conversa:false},
-  {id:'outros',       nome:'Outros',                                       conversa:false, escreve:true}
+  {id:'outros',       nome:'Outros',                                       conversa:false, escreve:true, baixa:true}
 ];
 function respostasContato(){ return RESPOSTAS_CONTATO; }
 function respostaContatoDe(id){ return respostasContato().find(function(x){ return x.id===id; })||null; }
@@ -1451,60 +1542,106 @@ async function perguntarContatoWhats(){
   const p=_contatoWhatsPendente;
   _perguntandoContatoWhats=true;
   let r=null;
-  try{ r=await janelaContatoWhats(p.cliente); }
+  try{
+    const o=ativos().find(function(x){ return x.id===p.id; })||{};
+    r=await janelaContatoWhats(p.cliente, {comResposta:true, impedimento:o.impedimento||''});
+  }
   finally { _perguntandoContatoWhats=false; _contatoWhatsPendente=null; }
-  if(r) registrarResultadoWhats(p.id, r.resposta, r.obs);
+  if(r) registrarResultadoWhats(p.id, r.resposta, r.obs, r.proximo);
 }
-// Janela da pergunta: lista suspensa + observacao. Devolve {resposta, obs} ou
-// null (fechou sem salvar: fica so o clique). Texto do cliente so por textContent.
-function janelaContatoWhats(cliente){
+// Janela do contato: WhatsApp ("Como foi o contato?") e, desde 11/12/2026,
+// tambem o "✓ Feito" da aba Retornos (opcoes.comResposta=false). Contato que
+// da baixa pede o PROXIMO CONTATO (o mesmo campo da aba Retornos) e o
+// IMPEDIMENTO. Devolve {resposta, obs, proximo:{data,oque,impedimento}|null}
+// ou null (fechou sem salvar). Texto do cliente so por textContent.
+function janelaContatoWhats(cliente, opcoes){
+  opcoes=opcoes||{};
+  const comResposta=opcoes.comResposta!==false;
   return new Promise(function(resolve){
     const j=document.createElement('dialog');
     j.style.cssText='border:0;padding:0;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);'+
-      'max-width:520px;width:calc(100vw - 32px);position:fixed;inset:0;margin:auto;height:fit-content;'+
+      'max-width:560px;width:calc(100vw - 32px);position:fixed;inset:0;margin:auto;height:fit-content;'+
       'max-height:calc(100vh - 32px);overflow:auto;font-family:inherit;color:#23282F;background:#fff';
     const campo='width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid #DEE1E5;border-radius:8px;font:inherit;font-size:14px';
+    const rotulo='flex:1 1 220px;font-size:12px;color:#5A6370';
     const btn='padding:8px 16px;border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;border:1px solid ';
     j.innerHTML='<div style="padding:14px 18px;border-bottom:1px solid #EEF0F2;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
-        '<strong style="font-size:15px">Como foi o contato?</strong>'+
+        '<strong style="font-size:15px">'+(comResposta?'Como foi o contato?':'Retorno feito')+'</strong>'+
         '<button type="button" data-x aria-label="Fechar" style="border:1px solid #DEE1E5;background:#fff;border-radius:6px;width:28px;height:28px;cursor:pointer;color:#5A6370">✕</button></div>'+
       '<div style="padding:16px 18px">'+
         '<div data-m style="font-size:14px;line-height:1.5;margin-bottom:12px"></div>'+
         '<div style="display:flex;gap:12px;flex-wrap:wrap">'+
-          '<label style="flex:1 1 220px;font-size:12px;color:#5A6370">Resposta'+
+          (comResposta?'<label style="'+rotulo+'">Resposta'+
             '<select data-r style="'+campo+'"><option value="">Escolha…</option></select>'+
-            '<input data-q type="text" maxlength="80" placeholder="Qual foi o retorno?" style="'+campo+';display:none"></label>'+
-          '<label style="flex:1 1 220px;font-size:12px;color:#5A6370">Observação (opcional)'+
+            '<input data-q type="text" maxlength="80" placeholder="Qual foi o retorno?" style="'+campo+';display:none"></label>':'')+
+          '<label style="'+rotulo+'">'+(comResposta?'Observação (opcional)':'O que ficou combinado? (opcional)')+
             '<textarea data-o maxlength="300" rows="3" placeholder="Ex.: vai falar com o marido e responde na segunda" style="'+campo+';resize:vertical"></textarea></label>'+
+        '</div>'+
+        '<div data-px style="margin-top:14px;padding-top:12px;border-top:1px solid #EEF0F2">'+
+          '<div style="font-size:13px;font-weight:600;margin-bottom:4px">Próximo contato</div>'+
+          '<div style="display:flex;gap:12px;flex-wrap:wrap">'+
+            '<label style="flex:0 1 170px;font-size:12px;color:#5A6370">Data'+
+              '<input data-d type="date" style="'+campo+'"></label>'+
+            '<label style="'+rotulo+'">O que fazer (opcional)'+
+              '<input data-oq type="text" maxlength="140" placeholder="Ex.: ligar para saber se aprovou" style="'+campo+'"></label>'+
+          '</div>'+
+          '<label style="display:block;margin-top:10px;font-size:12px;color:#5A6370">Impedimento: o que está segurando o negócio agora'+
+            '<select data-i style="'+campo+'"><option value="">Escolha…</option></select></label>'+
+          '<div style="font-size:11.5px;color:#9AA1AB;margin-top:6px">O retorno marcado sai da lista. Deixe a data em branco se não houver próximo contato combinado.</div>'+
         '</div>'+
         '<div data-erro style="display:none;color:#C0392B;font-size:12.5px;margin-top:8px"></div>'+
       '</div>'+
       '<div style="padding:12px 18px;border-top:1px solid #EEF0F2;display:flex;justify-content:flex-end;gap:8px">'+
-        '<button type="button" data-c style="'+btn+'#DEE1E5;background:#fff;color:#23282F">Responder depois</button>'+
+        '<button type="button" data-c style="'+btn+'#DEE1E5;background:#fff;color:#23282F">'+(comResposta?'Responder depois':'Cancelar')+'</button>'+
         '<button type="button" data-s style="'+btn+'#0E8FA6;background:#1FB6CF;color:#fff">Salvar</button></div>';
-    j.querySelector('[data-m]').textContent='WhatsApp com '+(cliente||'o cliente')+'. Isso guarda a data da última conversa com o cliente.';
-    const sel=j.querySelector('[data-r]');
-    respostasContato().forEach(function(x){
+    j.querySelector('[data-m]').textContent=comResposta
+      ? 'WhatsApp com '+(cliente||'o cliente')+'. Isso guarda a data da última conversa com o cliente.'
+      : 'Contato feito com '+(cliente||'o cliente')+'.';
+    const sel=j.querySelector('[data-r]'), qual=j.querySelector('[data-q]'), erro=j.querySelector('[data-erro]');
+    const px=j.querySelector('[data-px]'), dt=j.querySelector('[data-d]'), oq=j.querySelector('[data-oq]'), imp=j.querySelector('[data-i]');
+    if(sel) respostasContato().forEach(function(x){
       const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; sel.appendChild(op);
     });
+    IMPEDIMENTOS.forEach(function(x){
+      const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; imp.appendChild(op);
+    });
+    imp.value=impedimentoDe(opcoes.impedimento)?opcoes.impedimento:'';
+    dt.min=hojeISO();
+    // Sem resposta escolhida (ou "Nao enviei"), o bloco do proximo contato some.
+    const daBaixa=function(){ if(!comResposta) return true; const r=respostaContatoDe(sel.value); return !!(r && r.baixa); };
+    const ajustar=function(){ px.style.display=daBaixa()?'':'none'; };
     let escolha=null;
-    const qual=j.querySelector('[data-q]'), erro=j.querySelector('[data-erro]');
-    // "Outros": abre o campo para a vendedora escrever qual foi o retorno.
-    sel.onchange=function(){
-      const r=respostaContatoDe(sel.value);
-      qual.style.display=(r && r.escreve)?'':'none';
-      erro.style.display='none';
-      if(r && r.escreve) qual.focus();
-    };
-    qual.oninput=function(){ erro.style.display='none'; };
+    if(sel){
+      // "Outros": abre o campo para a vendedora escrever qual foi o retorno.
+      sel.onchange=function(){
+        const r=respostaContatoDe(sel.value);
+        qual.style.display=(r && r.escreve)?'':'none';
+        if(r && r.impedimento && !imp.value) imp.value=r.impedimento;
+        erro.style.display='none';
+        ajustar();
+        if(r && r.escreve) qual.focus();
+      };
+      qual.oninput=function(){ erro.style.display='none'; };
+    }
+    ajustar();
     j.querySelector('[data-s]').onclick=function(){
-      const r=respostaContatoDe(sel.value);
       const mostrar=function(t,foco){ erro.textContent=t; erro.style.display=''; foco.focus(); };
-      if(!r){ mostrar('Escolha uma resposta.', sel); return; }
-      const escrito=String(qual.value||'').trim().slice(0,80);
-      if(r.escreve && !escrito){ mostrar('Escreva qual foi o retorno.', qual); return; }
-      escolha={resposta:r.escreve?Object.assign({},r,{nome:r.nome+': '+escrito}):r,
-        obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300)};
+      let resposta=null;
+      if(comResposta){
+        const r=respostaContatoDe(sel.value);
+        if(!r){ mostrar('Escolha uma resposta.', sel); return; }
+        const escrito=String(qual.value||'').trim().slice(0,80);
+        if(r.escreve && !escrito){ mostrar('Escreva qual foi o retorno.', qual); return; }
+        resposta=r.escreve?Object.assign({},r,{nome:r.nome+': '+escrito}):r;
+      }
+      let proximo=null;
+      if(daBaixa()){
+        const d=String(dt.value||'');
+        if(d && d<hojeISO()){ mostrar('A data do próximo contato não pode ser antes de hoje.', dt); return; }
+        if(!impedimentoDe(imp.value)){ mostrar('Escolha o impedimento (se nada segura o negócio, escolha "Nenhum").', imp); return; }
+        proximo={data:d, oque:String(oq.value||'').trim().slice(0,140), impedimento:imp.value};
+      }
+      escolha={resposta:resposta, obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300), proximo:proximo};
       j.close();
     };
     j.querySelector('[data-c]').onclick=function(){ j.close(); };
@@ -1513,13 +1650,28 @@ function janelaContatoWhats(cliente){
     j.addEventListener('close',function(){ j.remove(); resolve(escolha); });
     document.body.appendChild(j);
     j.showModal();
-    sel.focus();
+    (sel||j.querySelector('[data-o]')).focus();
   });
 }
-function registrarResultadoWhats(id, resposta, obs){
+// Contato feito por qualquer caminho (11/12/2026): WhatsApp ou "✓ Feito".
+// Baixa o retorno pendente e grava o proximo (um negocio tem um retorno so,
+// o campo `retorno`) e o impedimento. `contatoFeitoEm` e o mesmo nos dois.
+function darBaixaNoRetorno(alvo, proximo){
+  alvo.retorno=proximo.data||'';
+  alvo.retornoOQue=proximo.data?(proximo.oque||''):'';
+  alvo.impedimento=proximo.impedimento||'';
+  alvo.contatoFeitoEm=agoraISO(); alvo.contatoFeitoPor=usuario;
+  alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
+}
+function textoDoProximo(proximo){
+  if(!proximo) return '';
+  return ' · próximo contato: '+(proximo.data?fmtData(proximo.data):'sem data');
+}
+function registrarResultadoWhats(id, resposta, obs, proximo){
   const o=ativos().find(function(x){ return x.id===id; });
   if(!o || !resposta) return;
   const quando=agoraISO();
+  const baixa=!!(resposta.baixa && proximo);
   alterar(function(base){
     const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
     if(!alvo) return false;
@@ -1527,7 +1679,8 @@ function registrarResultadoWhats(id, resposta, obs){
     alvo.whatsObs=obs||'';
     if(resposta.conversa){ alvo.ultimaConversaEm=quando; alvo.ultimaConversaPor=usuario; }
     if(!Array.isArray(alvo.notas)) alvo.notas=[];
-    alvo.notas.push({id:novoId(), ts:quando, por:usuario, texto:'WhatsApp: '+resposta.nome+(obs?' — '+obs:'')});
+    alvo.notas.push({id:novoId(), ts:quando, por:usuario, texto:'WhatsApp: '+resposta.nome+(obs?' — '+obs:'')+(baixa?textoDoProximo(proximo):'')});
+    if(baixa) darBaixaNoRetorno(alvo, proximo);
   // No Historico vai so "Outros" (o texto livre pode ter dado do cliente; ele
   // fica no negocio e na anotacao, que o "Apagar dados pessoais" limpa).
   },{acao:'contato pelo WhatsApp', alvo:alvoDoNegocio(o), detalhe:resposta.escreve?'Outros':resposta.nome});
@@ -1656,7 +1809,7 @@ function ativos(){ return (dados.oportunidades||[]).filter(function(o){ return !
 function filtrados(){
   const busca=normTexto((document.getElementById('busca')||{}).value||'').trim();
   const vend=(podeGerenciar()||ehOrcamentista())?((document.getElementById('f-vendedor')||{}).value||''):'';
-  const etapa=(view==='lista')?((document.getElementById('f-etapa')||{}).value||''):'';
+  const etapa=(view==='lista')?((document.getElementById('f-etapa')||{}).value||''):'__todas';
   // Quadro e Lista mostram um funil por vez; Retornos e Lixeira, os dois.
   const soDoFunil=(view==='funil'||view==='lista');
   const per=periodoDaTela();
@@ -1664,10 +1817,18 @@ function filtrados(){
     if(soDoFunil && funilDoNegocio(o)!==funilAtual) return false;
     if(vend && o.vendedor!==vend) return false;
     if(per){ const c=dataDoFiltroDePeriodo(o); if(!c || c<per.de || c>per.ate) return false; }
-    if(etapa && o.etapa!==etapa) return false;
+    if(!etapaPassaNoFiltro(o, etapa)) return false;
     if(!busca) return true;
     return normTexto([o.cliente,o.telefone,o.email,o.cidade,o.bairro,o.interesse,o.origem,o.vendedorNome].join(' ')).indexOf(busca)>=0;
   });
+}
+// Filtro de etapas da Lista (11/12/2026): '' = Em aberto (o padrao),
+// '__encerrados' = fechados e perdidos, '__todas' = tudo, ou o id da etapa.
+function etapaPassaNoFiltro(o, filtro){
+  if(filtro==='__todas') return true;
+  if(!filtro) return tipoDe(o)==='aberta';
+  if(filtro==='__encerrados') return tipoDe(o)!=='aberta';
+  return o.etapa===filtro;
 }
 // Retorno combinado e ainda aberto (negocio ganho ou perdido nao cobra).
 function retornoPendente(o){ return !!(o.retorno && tipoDe(o)==='aberta'); }
@@ -1691,8 +1852,19 @@ function setView(v){
     const b=document.getElementById('vb-'+x); if(b) b.classList.toggle('active',x===v);
   });
   document.getElementById('f-etapa').style.display=(v==='lista')?'':'none';
+  document.getElementById('f-ordem').style.display=(v==='lista')?'':'none';
   mostrarFiltroPeriodo();
   render();
+}
+// Com periodo escolhido (11/12/2026), o cartao abre a Lista nesse periodo.
+function abrirListaDoPeriodo(tipo, de, ate){
+  const etapaDoTipo=etapasDoFunil('vendas').find(function(e){ return e.tipo===tipo; });
+  _tela.periodo='pers'; _tela.de=de; _tela.ate=ate;
+  const selPeriodo=document.getElementById('f-periodo'); if(selPeriodo) selPeriodo.value='pers';
+  setFunil('vendas');
+  setView('lista');
+  const selEtapa=document.getElementById('f-etapa');
+  if(selEtapa && etapaDoTipo){ selEtapa.value=etapaDoTipo.id; render(); }
 }
 // Cartoes "Fechados no mes" e "Perdidos no mes" (10/12/2026): abrem a Lista
 // do funil de Vendas, so na etapa daquele tipo, no periodo "Este mes".
@@ -1738,28 +1910,40 @@ function renderNumeros(){
   const vend=(podeGerenciar()||ehOrcamentista())?((document.getElementById('f-vendedor')||{}).value||''):'';
   const lista=ativos().filter(function(o){ return !vend || o.vendedor===vend; });
   const hoje=hojeISO(), mes=hoje.slice(0,7);
-  const emOrcamento=lista.filter(function(o){ return funilDoNegocio(o)==='orcamentos'; });
+  // Periodo escolhido (11/12/2026): no Relatorio, o do Relatorio; nas outras
+  // telas, o filtro de data. Antes "Em orcamento" e "Em negociacao" ignoravam a
+  // data. Sem periodo ("Qualquer data"/"Tudo") os cartoes ficam como eram.
+  const pr=(view==='relatorio')?periodoDoRelatorio():periodoDaTela();
+  const per=(pr && !(pr.de<'2000' && pr.ate>'9000'))?pr:null;
+  const noPer=function(o){ if(!per) return true; const c=dataDoFiltroDePeriodo(o); return !!c && c>=per.de && c<=per.ate; };
+  const fechouNoPer=function(o){ const f=String(o.fechadoEm||'').slice(0,10); return per?(f>=per.de && f<=per.ate):f.slice(0,7)===mes; };
+  const emOrcamento=lista.filter(function(o){ return funilDoNegocio(o)==='orcamentos' && noPer(o); });
   const faltaInfo=emOrcamento.filter(function(o){ return vendedorCompletaNaEtapa(o.etapa); });
   // Quem orca via cartoes so de Orcamentos ate 16/10/2026; agora acompanha
   // tambem as vendas, entao ve os mesmos numeros da equipe.
-  const abertos=lista.filter(function(o){ return tipoDe(o)==='aberta' && funilDoNegocio(o)==='vendas'; });
+  const abertos=lista.filter(function(o){ return tipoDe(o)==='aberta' && funilDoNegocio(o)==='vendas' && noPer(o); });
   const somaAbertos=abertos.reduce(function(s,o){ return s+(Number(o.valor)||0); },0);
-  const ganhosMes=lista.filter(function(o){ return tipoDe(o)==='ganho' && String(o.fechadoEm||'').slice(0,7)===mes; });
+  const ganhosMes=lista.filter(function(o){ return tipoDe(o)==='ganho' && fechouNoPer(o); });
   const somaGanhos=ganhosMes.reduce(function(s,o){ return s+(Number(o.valor)||0); },0);
-  const perdidosMes=lista.filter(function(o){ return tipoDe(o)==='perdido' && String(o.fechadoEm||'').slice(0,7)===mes; });
+  const perdidosMes=lista.filter(function(o){ return tipoDe(o)==='perdido' && fechouNoPer(o); });
+  const somaPerdidos=perdidosMes.reduce(function(s,o){ return s+(Number(o.valor)||0); },0);
+  // Retornos: de proposito, o total de hoje e atrasados, de qualquer periodo.
   const venc=lista.filter(function(o){ return retornoPendente(o) && o.retorno<=hoje; });
-  // Taxa de conversao dos ultimos 90 dias: fechados / (fechados + perdidos).
+  // Conversao: no periodo escolhido; sem periodo, os ultimos 90 dias.
   const desde=somaDias(hoje,-90);
-  const g90=lista.filter(function(o){ return tipoDe(o)==='ganho' && String(o.fechadoEm||'')>=desde; }).length;
-  const p90=lista.filter(function(o){ return tipoDe(o)==='perdido' && String(o.fechadoEm||'')>=desde; }).length;
+  const conv90=function(o){ const f=String(o.fechadoEm||'').slice(0,10); return per?(f>=per.de && f<=per.ate):f>=desde; };
+  const g90=lista.filter(function(o){ return tipoDe(o)==='ganho' && conv90(o); }).length;
+  const p90=lista.filter(function(o){ return tipoDe(o)==='perdido' && conv90(o); }).length;
   const taxa=(g90+p90)?Math.round(100*g90/(g90+p90))+'%':'—';
+  const qual=per?'no período':'no mês';
+  const abrir=function(tipo){ return per?"abrirListaDoPeriodo('"+tipo+"','"+per.de+"','"+per.ate+"')":"abrirListaDoMes('"+tipo+"')"; };
   document.getElementById('numeros').innerHTML=
-    card('var(--blue)',emOrcamento.length,'Em orçamento',faltaInfo.length?faltaInfo.length+' com falta de informação':'',"setFunil('orcamentos')")+
-    card('var(--teal)',abertos.length,'Em negociação',fmtMoeda(somaAbertos)||'sem valor informado',"setFunil('vendas')")+
-    card(venc.length?'var(--red)':'var(--gray-3)',venc.length,'Retornos para hoje',venc.length?'incluindo atrasados':'nada pendente',"setView('retornos')")+
-    card('var(--green)',ganhosMes.length,'Fechados no mês',fmtMoeda(somaGanhos)||'—',"abrirListaDoMes('ganho')")+
-    card('var(--red)',perdidosMes.length,'Perdidos no mês','',"abrirListaDoMes('perdido')")+
-    card('var(--purple)',taxa,'Conversão (90 dias)',g90+' fechados · '+p90+' perdidos',"setView('relatorio')")+
+    card('var(--blue)',emOrcamento.length,'Em orçamento',(faltaInfo.length?faltaInfo.length+' com falta de informação':'')+(per?(faltaInfo.length?' · ':'')+'entraram no período':''),"setFunil('orcamentos')")+
+    card('var(--teal)',abertos.length,'Em negociação',(fmtMoeda(somaAbertos)||'sem valor informado')+(per?' · entraram no período':' · total em aberto'),"setFunil('vendas')")+
+    card(venc.length?'var(--red)':'var(--gray-3)',venc.length,'Retornos para hoje',(venc.length?'incluindo atrasados · ':'nada pendente · ')+'todos os períodos',"setView('retornos')")+
+    card('var(--green)',ganhosMes.length,'Fechados '+qual,fmtMoeda(somaGanhos)||'—',abrir('ganho'))+
+    card('var(--red)',perdidosMes.length,'Perdidos '+qual,somaPerdidos?fmtMoeda(somaPerdidos):'',abrir('perdido'))+
+    card('var(--purple)',taxa,per?'Conversão no período':'Conversão (90 dias)',g90+' fechados · '+p90+' perdidos',"setView('relatorio')")+
     cardAReceber(lista, hoje)+
     cardDaMeta(vend);
   const c=document.getElementById('conta-retornos');
@@ -2051,6 +2235,7 @@ function aplicarEtapa(alvo, etapaId){
   alvo.etapa=etapaId;
   if(etapaAntes!==etapaId){
     alvo.etapaDesde=agoraISO();
+    alvo.impedimento='';   // o impedimento era da etapa anterior (11/12/2026)
     if(etapaAntes){
       const a=etapaDe(etapaAntes);
       const fa=funilDe(etapaAntes), fb=funilDe(etapaId);
@@ -2070,37 +2255,48 @@ function htmlLista(){
   const sel=document.getElementById('f-etapa');
   if(sel){
     const atual=sel.value;
-    sel.innerHTML='<option value="">Todas as etapas</option>'+etapasDoFunil(funilAtual).map(function(e){ return '<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>'; }).join('');
+    // Abre em "Em aberto" (11/12/2026); "Encerrados" junta fechados e perdidos.
+    sel.innerHTML='<option value="">Em aberto</option><option value="__encerrados">Encerrados</option><option value="__todas">Todas as etapas</option>'+
+      etapasDoFunil(funilAtual).map(function(e){ return '<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>'; }).join('');
     sel.value=atual;
+    if(sel.value!==atual) sel.value='';
   }
-  const lista=filtrados().sort(function(a,b){ return String(b.atualizadoEm||'').localeCompare(String(a.atualizadoEm||'')); });
   const hojeLista=hojeISO();
+  const ordem=(document.getElementById('f-ordem')||{}).value||'contato';
+  const lista=filtrados().sort(function(a,b){ return compararDaLista(a, b, ordem, hojeLista); });
   if(!lista.length) return vazio('Nada encontrado', ativos().length?'Mude a busca ou os filtros.':'Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
+  const comVendedor=(podeGerenciar()||ehOrcamentista());
+  // Colunas de 11/12/2026: sairam Cidade (vai embaixo do nome), Pagamento (fica
+  // na ficha) e Ultima conversa; entraram Proximo contato e Impedimento.
   return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
-    // A coluna Retorno deu lugar a previsao de fechamento e pagamento (Vitor,
-    // 10/12/2026). Os retornos continuam na aba Retornos e no cartao do Quadro.
-    '<th>Cliente</th><th>Telefone</th><th></th><th>Cidade</th><th>Etapa</th><th>Valor</th><th>Pagamento</th><th>Última conversa</th>'+
-    ((podeGerenciar()||ehOrcamentista())?'<th>Vendedor</th>':'')+'<th title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
+    '<th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th><th>Próximo contato</th><th>Impedimento</th>'+
+    (comVendedor?'<th>Vendedor</th>':'')+'<th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
     lista.map(function(o){
-      const conversa=textoUltimaConversa(o, hojeLista);
+      const px=proximoContato(o, hojeLista);
+      const dias=diasNoCrm(o, hojeLista);
+      const sub=[o.origem?textoDaOrigem(o):'', String(o.cidade||'').trim()].filter(Boolean).join(' · ');
       return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+
-        '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(o.origem?'<div class="neg-linha">'+esc(textoDaOrigem(o))+'</div>':'')+'</td>'+
-        '<td style="white-space:nowrap">'+esc(o.telefone||'')+'</td>'+
-        '<td style="text-align:center;padding-left:0;padding-right:0">'+(numeroWhats(o.telefone)?'<button type="button" class="whats-ic" title="Abrir conversa no WhatsApp" aria-label="Abrir conversa no WhatsApp" onclick="whatsDaLista(event,\''+esc(o.id)+'\')">'+ICONE_WHATS+'</button>':'')+'</td>'+
-        '<td>'+esc([o.bairro,o.cidade].filter(Boolean).join(' · '))+'</td>'+
+        '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(sub?'<div class="neg-linha">'+esc(sub)+'</div>':'')+'</td>'+
+        '<td style="white-space:nowrap">'+(o.telefone?esc(o.telefone):'—')+
+          (numeroWhats(o.telefone)?' <button type="button" class="whats-ic" style="vertical-align:middle;margin-left:4px" title="Abrir conversa no WhatsApp" aria-label="Abrir conversa no WhatsApp" onclick="whatsDaLista(event,\''+esc(o.id)+'\')">'+ICONE_WHATS+'</button>':'')+'</td>'+
         '<td>'+pillDe(o.etapa)+(o.motivoPerda?'<div class="neg-linha">'+esc(o.motivoPerda)+'</div>':'')+'</td>'+
-        '<td style="white-space:nowrap">'+fmtMoeda(o.valor)+'</td>'+
-        '<td style="white-space:nowrap">'+(textoDoPagamento(o)?esc(textoDoPagamento(o))+
-          (dataDoRecebimento(o)?'<div class="neg-linha">recebe '+(parcelasDe(o)>1?'tudo ':'')+'até '+fmtData(dataDoRecebimento(o))+'</div>':''):'—')+'</td>'+
-        '<td style="white-space:nowrap"'+(o.ultimaConversaEm?' title="'+esc(fmtData(diaLocalDe(o.ultimaConversaEm)))+(o.ultimaConversaPor?' · '+esc(o.ultimaConversaPor):'')+'"':'')+'>'+
-          (conversa?esc(conversa):'—')+
-          (!conversa && o.whatsCliqueEm?'<div class="neg-linha">WhatsApp aberto '+fmtData(diaLocalDe(o.whatsCliqueEm))+'</div>':'')+'</td>'+
-        ((podeGerenciar()||ehOrcamentista())?'<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td>':'')+
-        // Dias no CRM desde a entrada (pedido de 11/12/2026: no lugar de
-        // Cadastrado e Atualizado). A data de entrada fica na dica.
-        '<td style="white-space:nowrap;text-align:right" title="'+(o.criadoEm?'Entrou no CRM em '+esc(fmtData(o.criadoEm)):'')+'">'+(diasDesdeData(o.criadoEm, hojeLista)===null?'—':Math.max(0,diasDesdeData(o.criadoEm, hojeLista)))+'</td></tr>';
+        '<td style="white-space:nowrap;text-align:right">'+(Number(o.valor)>0?esc(fmtMoeda(o.valor)):'—')+'</td>'+
+        '<td style="white-space:nowrap"><span class="'+px.classe+'">'+esc(px.texto)+'</span>'+
+          (px.grupo!==4 && o.retornoOQue?'<div class="neg-linha" style="white-space:normal;max-width:220px">'+esc(o.retornoOQue)+'</div>':'')+'</td>'+
+        '<td>'+(textoDoImpedimento(o)?esc(textoDoImpedimento(o)):'—')+'</td>'+
+        (comVendedor?'<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td>':'')+
+        '<td style="white-space:nowrap;text-align:right" title="'+(o.criadoEm?'Entrou no CRM em '+esc(fmtData(o.criadoEm)):'')+'">'+
+          '<b>'+(dias===null?'—':dias+(tipoDe(o)!=='aberta'?' dia'+(dias===1?'':'s'):''))+'</b>'+
+          '<div class="neg-linha">'+esc(textoDiasNaEtapa(o, hojeLista))+'</div></td></tr>';
     }).join('')+'</tbody></table></div>'+
     '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+lista.length+' negócio'+(lista.length>1?'s':'')+'.</div>';
+}
+function compararDaLista(a, b, ordem, hoje){
+  if(ordem==='recentes') return String(b.atualizadoEm||'').localeCompare(String(a.atualizadoEm||''));
+  if(ordem==='valor') return (Number(b.valor)||0)-(Number(a.valor)||0);
+  if(ordem==='dias') return (diasNoCrm(b, hoje)||0)-(diasNoCrm(a, hoje)||0);
+  if(ordem==='cliente') return String(a.cliente||'').localeCompare(String(b.cliente||''), 'pt-BR');
+  return compararProximoContato(a, b, hoje);
 }
 
 function htmlRetornos(){
@@ -2131,26 +2327,17 @@ function htmlRetornos(){
 async function retornoFeito(id){
   const o=ativos().find(function(x){ return x.id===id; });
   if(!o) return;
-  const como=await perguntarSistema('Retorno feito com '+(o.cliente||'o cliente')+'.\n\nO que ficou combinado? (opcional)','');
-  if(como===null) return;
-  const prox=await perguntarSistema('Marcar o próximo retorno?\n\nDigite a data (dd/mm/aaaa) ou deixe em branco para não marcar.','');
-  if(prox===null) return;
-  let proxISO='';
-  if(prox.trim()){
-    const m=prox.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-    if(!m){ aviso('Data não entendida','Use o formato dia/mês/ano, por exemplo 15/10/2026.'); return; }
-    const ano=m[3].length===2?'20'+m[3]:m[3];
-    proxISO=ano+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
-  }
+  // Mesma janela do WhatsApp (11/12/2026): baixa o retorno e pede o proximo.
+  const r=await janelaContatoWhats(o.cliente, {comResposta:false, impedimento:o.impedimento||''});
+  if(!r || !r.proximo) return;
   await alterar(function(base){
     const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
     if(!alvo) return false;
     if(!Array.isArray(alvo.notas)) alvo.notas=[];
     alvo.notas.push({id:novoId(), ts:agoraISO(), por:usuario,
-      texto:'Retorno feito'+(alvo.retornoOQue?' ('+alvo.retornoOQue+')':'')+(como.trim()?': '+como.trim():'.')});
-    alvo.retorno=proxISO; alvo.retornoOQue='';
-    alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
-  },{acao:'fez o retorno', alvo:alvoDoNegocio(o), detalhe:proxISO?'próximo: '+fmtData(proxISO):''});
+      texto:'Retorno feito'+(alvo.retornoOQue?' ('+alvo.retornoOQue+')':'')+(r.obs?': '+r.obs:'')+textoDoProximo(r.proximo)});
+    darBaixaNoRetorno(alvo, r.proximo);
+  },{acao:'fez o retorno', alvo:alvoDoNegocio(o), detalhe:r.proximo.data?'próximo: '+fmtData(r.proximo.data):''});
 }
 
 function htmlLixeira(){
@@ -2279,33 +2466,112 @@ function htmlRelatorio(){
     (podeGerenciar()?'<button class="btn btn-outline btn-sm" onclick="exportarPlanilha()" title="Baixa a lista de negócios do relatório (sem telefone e e-mail)">⬇ Baixar planilha</button>':'')+
   '</div></div>';
 
+  // Cartoes do Relatorio (11/12/2026): todos seguem o periodo e o vendedor.
+  // "Em negociacao" = em aberto que entraram no periodo (antes ignorava a data).
+  const valorPerdido=soma(perdidos,function(x){ return Number(x.o.valor); });
+  const abertosRel=r.base.filter(function(o){
+    if(tipoDe(o)!=='aberta') return false;
+    const c=String(o.criadoEm||'').slice(0,10);
+    return c>=p.de && c<=p.ate;
+  });
+  const valorAberto=soma(abertosRel,function(o){ return Number(o.valor); });
   h+='<div class="cards">'+
     card('var(--blue)',entraram.length,'Entraram','negócios novos no período','')+
+    card('var(--teal)',abertosRel.length,'Em negociação',(valorAberto?fmtMoeda(valorAberto)+' · ':'')+'em aberto, entraram no período','')+
     card('var(--green)',ganhos.length,'Fechados',fmtMoeda(valorGanho)||'—','')+
-    card('var(--red)',perdidos.length,'Perdidos','','')+
+    card('var(--red)',perdidos.length,'Perdidos',valorPerdido?fmtMoeda(valorPerdido):'—','')+
     card('var(--purple)',conv(ganhos.length,perdidos.length),'Conversão','fechados ÷ (fechados + perdidos)','')+
     card('var(--teal)',ganhos.length?fmtMoeda(valorGanho/ganhos.length):'—','Ticket médio','valor médio do fechado','')+
     (comissao?card('var(--amber)',fmtMoeda(comissao),'Comissão de indicação','dos fechados no período',''):'')+
   '</div>';
 
-  // Dados faltando (pedido do Ander, 10/12/2026): avisa ANTES das tabelas o
-  // que deixaria um numero errado. So conta; o nome aparece ao passar o mouse.
-  const faltaValorPerdido=perdidos.filter(function(x){ return !(Number(x.o.valor)>0); });
-  const semTemperatura=np.filter(function(x){ return !temperaturaParaRelatorio(x.o, hojeISO()); });
-  const avisosRel=[];
-  if(faltaValorPerdido.length) avisosRel.push([faltaValorPerdido, ' perdido(s) sem valor: o “Valor perdido” fica menor do que foi.']);
-  if(semTemperatura.length) avisosRel.push([semTemperatura, ' negócio(s) sem temperatura: entram em “(sem temperatura)”.']);
-  const semContexto=np.filter(function(x){ return !x.o.contexto; });
-  if(semContexto.length) avisosRel.push([semContexto, ' negócio(s) sem contextualização: em “Situação dos leads” aparecem com sugestão do sistema, para revisar.']);
-  const semAnotacao=np.filter(function(x){ return !x.o.contexto && !sugerirContexto(x.o); });
-  if(semAnotacao.length) avisosRel.push([semAnotacao, ' negócio(s) sem anotações nem interesse anotado: a contextualização fica “Sem informação suficiente no CRM”.']);
-  if(avisosRel.length){
-    h+='<div class="aviso" style="margin:0 0 12px">⚠ <b>Dados faltando neste período</b>'+
-      avisosRel.map(function(a){
-        return '<div style="margin-top:4px" title="'+esc(a[0].map(function(x){ return x.o.cliente||'—'; }).join(', '))+'">'+a[0].length+esc(a[1])+'</div>';
-      }).join('')+'</div>';
+  // Tabela unica por etapa (pedido de 11/12/2026). O filtro "situacao" vale
+  // para ela e para os encerrados.
+  const sit=_rel.situacao||'';
+  const hojeRel=hojeISO();
+  const abertosTab=(!sit || sit==='aberta')?abertosRel:[];
+  const valorInteiro=function(v){ return Number(v)>0?'R$ '+Math.round(Number(v)).toLocaleString('pt-BR'):'—'; };
+  // Na tela e no papel so o icone de temperatura vai junto do nome (sem legenda).
+  const celCliente=function(o){
+    const t=temperaturaDe(temperaturaParaRelatorio(o, hojeRel));
+    return '<td class="c-cli"><b>'+(t?'<span title="'+esc(t.nome)+'">'+t.icone+'</span> ':'')+esc(o.cliente||'—')+'</b>'+
+      (o.origem?'<div class="neg-linha"><i>'+esc(textoDaOrigem(o))+'</i></div>':'')+'</td>';
+  };
+  const nomeVend=function(o){ return esc(o.vendedorNome||nomeDoVendedor(o.vendedor)); };
+
+  // Dados faltando (pedido do Ander, 10/12/2026; regras de 11/12/2026): so para
+  // quem edita o CRM, e nunca sai no papel (classe so-tela). So conta; o nome
+  // aparece ao passar o mouse.
+  if(podeEditarCrm()){
+    const avisosRel=[];
+    const faltaValorPerdido=perdidos.filter(function(x){ return !(Number(x.o.valor)>0); }).map(function(x){ return x.o; });
+    if(faltaValorPerdido.length) avisosRel.push([faltaValorPerdido, ' perdido(s) sem valor: o valor dos perdidos fica menor do que foi.']);
+    const semContexto=abertosTab.filter(function(o){ return !o.contexto && !o.interesse; });
+    if(semContexto.length) avisosRel.push([semContexto, ' em aberto sem contextualização.']);
+    const semData=abertosTab.filter(function(o){ return !o.retorno; });
+    if(semData.length) avisosRel.push([semData, ' em aberto sem data de próximo contato.']);
+    const semImpedimento=abertosTab.filter(function(o){ return !impedimentoDe(o.impedimento); });
+    if(semImpedimento.length) avisosRel.push([semImpedimento, ' em aberto sem impedimento marcado.']);
+    if(avisosRel.length){
+      h+='<div class="aviso so-tela" style="margin:0 0 12px">⚠ <b>Dados faltando neste período</b>'+
+        avisosRel.map(function(a){
+          return '<div style="margin-top:4px" title="'+esc(a[0].map(function(o){ return o.cliente||'—'; }).join(', '))+'">'+a[0].length+esc(a[1])+'</div>';
+        }).join('')+'</div>';
+    }
   }
 
+  const grupos={};
+  abertosTab.forEach(function(o){ const k=o.etapa||''; (grupos[k]=grupos[k]||[]).push(o); });
+  Object.keys(grupos).sort(function(a,b){ return posicaoNoRelatorio(a)-posicaoNoRelatorio(b); }).forEach(function(k){
+    const l=grupos[k].sort(function(a,b){ return (Number(b.valor)||0)-(Number(a.valor)||0); });
+    const e=etapaDe(k);
+    const total=l.reduce(function(t,o){ return t+(Number(o.valor)||0); },0);
+    h+='<div class="bloco rel-grupo"><div class="bloco-head"><span><b>'+esc(e?e.nome:'Sem etapa')+'</b> · '+l.length+' negócio'+(l.length>1?'s':'')+(total?' · '+valorInteiro(total):'')+'</span></div>'+
+      '<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
+      '<th class="c-cli">Cliente</th><th class="c-ctx">Contextualização</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th class="c-px">Próximo contato</th><th class="c-imp">Impedimento</th></tr></thead><tbody>'+
+      l.map(function(o){
+        const rc=resumoDoContexto(o), px=proximoContato(o, hojeRel);
+        const oque=String(o.retornoOQue||'').trim();
+        return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o)+
+          '<td class="rel-ctx">'+((rc.quer||rc.pendente)
+            ?(rc.quer?'<b>Quer:</b> '+esc(rc.quer)+' ':'')+(rc.pendente?'<b>Pendente:</b> '+esc(rc.pendente):'')
+            :'<span class="rel-vazio">Sem contextualização</span>')+'</td>'+
+          '<td>'+nomeVend(o)+'</td>'+
+          '<td style="white-space:nowrap;text-align:right"><b>'+valorInteiro(o.valor)+'</b></td>'+
+          '<td><span class="'+px.classe+'">'+esc(px.texto)+'</span>'+(px.grupo===3 && oque?' ('+esc(oque.length>40?oque.slice(0,39)+'…':oque)+')':'')+'</td>'+
+          '<td>'+(textoDoImpedimento(o)?esc(textoDoImpedimento(o)):'—')+'</td></tr>';
+      }).join('')+'</tbody></table></div></div>';
+  });
+  if((!sit || sit==='aberta') && !abertosTab.length){
+    h+='<div class="bloco rel-grupo"><div class="bloco-body" style="color:var(--gray-4);font-size:13px">Nenhum negócio em aberto entrou neste período.</div></div>';
+  }
+
+  // Negocios encerrados (11/12/2026): fechados e perdidos do periodo.
+  if(sit!=='aberta'){
+    const enc=np.filter(function(x){ return (x.s.ganhou && (!sit || sit==='ganho')) || (x.s.perdeu && (!sit || sit==='perdido')); })
+      .map(function(x){ return x.o; })
+      .sort(function(a,b){
+        if(tipoDe(a)!==tipoDe(b)) return tipoDe(a)==='ganho'?-1:1;
+        return String(b.fechadoEm||'').localeCompare(String(a.fechadoEm||''));
+      });
+    const nG=enc.filter(function(o){ return tipoDe(o)==='ganho'; }).length, nP=enc.length-nG;
+    h+='<div class="bloco rel-grupo"><div class="bloco-head"><span><b>Negócios encerrados</b> · '+nG+' fechado'+(nG!==1?'s':'')+' · '+nP+' perdido'+(nP!==1?'s':'')+'</span></div>'+
+      (enc.length?'<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
+        '<th class="c-cli">Cliente</th><th>Resultado</th><th class="c-mot">Motivo</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th>Entrou</th><th>Encerrou</th></tr></thead><tbody>'+
+        enc.map(function(o){
+          return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o)+
+            '<td>'+(tipoDe(o)==='ganho'?'Fechado':'Perdido')+'</td>'+
+            '<td>'+(o.motivoPerda?esc(o.motivoPerda):'—')+'</td>'+
+            '<td>'+nomeVend(o)+'</td>'+
+            '<td style="white-space:nowrap;text-align:right"><b>'+valorInteiro(o.valor)+'</b></td>'+
+            '<td style="white-space:nowrap">'+esc(diaMesCurto(diaLocalDe(o.criadoEm), hojeRel))+'</td>'+
+            '<td style="white-space:nowrap">'+esc(diaMesCurto(o.fechadoEm, hojeRel))+'</td></tr>';
+        }).join('')+'</tbody></table></div>'
+      :'<div class="bloco-body" style="color:var(--gray-4);font-size:13px">Nenhum negócio fechado ou perdido neste período.</div>')+'</div>';
+  }
+
+  /* SAIU DO RELATORIO em 11/12/2026 (pedido do Ander): quadros "Por vendedor"
+  e "Ultima conversa pelo WhatsApp". Fica aqui comentado para voltar se pedirem.
   // Por vendedor
   const porV={};
   r.base.forEach(function(o){ const k=o.vendedor||''; if(!porV[k]) porV[k]={abertos:0,valorAberto:0,entrou:0,ganhos:0,valor:0,perdidos:0}; });
@@ -2342,18 +2608,21 @@ function htmlRelatorio(){
       '<div style="font-size:11.5px;color:var(--gray-4);padding:6px 14px 10px">Conta a partir das respostas “Conversamos…” marcadas depois de clicar no WhatsApp. O sistema não lê as conversas.</div></div>';
   }
 
+  FIM DO TRECHO QUE SAIU */
+
   // O quadro "Por prazo" (curto/medio/longo) saiu em 10/12/2026, a pedido do Vitor.
 
   // Recebimentos por mes (Vitor, 10/12/2026): quando o dinheiro entra, pela
   // forma de pagamento e parcelas. Separa o que ja e venda fechada do que ainda
   // e previsao. Do mes atual em diante; nao depende do periodo escolhido.
+  // So na tela (11/12/2026): o papel segue o modelo da chefe, sem este quadro.
   const rec=resumoRecebimentos(r.base, hojeISO());
   const meses=Object.keys(rec.porMes).sort();
   if(meses.length || rec.recebido){
     const nomeMes=function(m){ return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5,7)-1]+'/'+m.slice(0,4); };
     const din=function(v){ return v?fmtMoeda(v):'—'; };
     const comFechadas=RECEBIDO_PELO_FINANCEIRO;
-    h+='<div class="bloco"><div class="bloco-head">Previsão de recebimentos (pela forma de pagamento)</div>'+
+    h+='<div class="bloco so-tela"><div class="bloco-head">Previsão de recebimentos (pela forma de pagamento)</div>'+
       '<div style="display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 14px;font-size:13px">'+
         (comFechadas?'<div>💰 <b>A receber de vendas fechadas:</b> '+din(rec.aReceber)+(rec.vendasAReceber?' <span style="color:var(--gray-5)">('+rec.vendasAReceber+' venda'+(rec.vendasAReceber>1?'s':'')+')</span>':'')+'</div>':'')+
         '<div>📈 <b>Previsto de vendas em aberto:</b> '+din(rec.previsto)+'</div>'+
@@ -2371,6 +2640,10 @@ function htmlRelatorio(){
         (comFechadas?'Parcela de venda fechada com data até hoje conta como recebida.':'O que já entrou das vendas fechadas fica no Financeiro.')+'</div></div>';
   }
 
+  /* SAIU DO RELATORIO em 11/12/2026 (pedido do Ander): "Por origem", "Por
+  temperatura", "Situacao dos leads" e "Negocios do periodo". A tabela por
+  etapa e "Negocios encerrados" (acima) ficam no lugar. Comentado para voltar
+  se pedirem.
   // Por origem e por temperatura (pedido do Ander, 10/12/2026): mesmas colunas,
   // com valor perdido e linha de TOTAL. A "Conversao" saiu desta tabela.
   // As tabelas "Indicacoes" e "Por que perdemos" sairam do Relatorio no mesmo dia.
@@ -2445,7 +2718,23 @@ function htmlRelatorio(){
           '<td style="white-space:nowrap">'+(tipoDe(o)!=='aberta'?fmtData(o.fechadoEm):'')+'</td></tr>';
       }).join('')+'</tbody></table></div>'
     :'<div class="bloco-body" style="color:var(--gray-4);font-size:13px">Nenhum negócio entrou, fechou ou foi perdido neste período.</div>')+'</div>';
+  FIM DO TRECHO QUE SAIU */
   return h;
+}
+// Ordem dos grupos do Relatorio (11/12/2026): da etapa mais perto do
+// fechamento para a mais inicial. Compara pelo nome (as etapas sao
+// cadastraveis). As que nao estao na lista vem depois: Vendas antes de
+// Orcamentos, a mais avancada do funil primeiro.
+const ORDEM_ETAPAS_RELATORIO=['pertodefechar','negociacao','orcamentoenviado','fechamentodistante',
+  'semresposta','visitamedicao','enviarorcamento','faltainformacao','primeirocontato'];
+function posicaoNoRelatorio(etapaId){
+  const e=etapaDe(etapaId);
+  if(!e) return 9999;
+  const i=ORDEM_ETAPAS_RELATORIO.indexOf(normTexto(e.nome).replace(/[^a-z]/g,''));
+  if(i>=0) return i;
+  const f=e.funil||'vendas';
+  const pos=etapasDoFunil(f).map(function(x){ return x.id; }).indexOf(etapaId);
+  return (f==='vendas'?100:200)+(99-pos);
 }
 function listaDoRelatorio(np){
   return np.map(function(x){ return x.o; })
@@ -2485,6 +2774,9 @@ function exportarPlanilha(){
 // tela, senao o papel poderia contar uma historia diferente da que o gestor
 // acabou de ver. Telefone e e-mail nao saem porque a tela do relatorio nao
 // mostra nenhum dos dois — a mesma regra da planilha.
+// Logo da Daluminium (tirada do modelo do relatorio, 11/12/2026). Embutida
+// para sair no papel sem depender de outro arquivo.
+const LOGO_DALUMINIUM='data:image/png;base64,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';
 function imprimirRelatorio(){
   if(!podeGerenciar()){ aviso('Só gerente','O relatório em PDF é emitido só pelo gerente ou pelo administrador.'); return; }
   if(view!=='relatorio') setView('relatorio');
@@ -2501,6 +2793,10 @@ function imprimirRelatorio(){
   copia.querySelectorAll('button,select,input').forEach(function(x){ x.remove(); });
   copia.querySelectorAll('[onclick]').forEach(function(x){ x.removeAttribute('onclick'); });
 
+  // Avisos e quadros so de tela (Dados faltando, Previsao de recebimentos)
+  // nunca vao para o papel (11/12/2026).
+  copia.querySelectorAll('.so-tela').forEach(function(x){ x.remove(); });
+
   // De que recorte este papel saiu. Sem isso, dois relatorios de periodos
   // diferentes viram duas folhas iguais em cima da mesa.
   const p=periodoDoRelatorio();
@@ -2513,60 +2809,57 @@ function imprimirRelatorio(){
   if(_rel.origem) filtros.push('origem: '+_rel.origem);
   if(_rel.situacao) filtros.push('situação: '+({aberta:'em aberto',ganho:'fechados',perdido:'perdidos'}[_rel.situacao]||_rel.situacao));
 
-  // Folha propria, com o CSS escrito aqui dentro: a janela nova nao herda nada
-  // da tela. As cores sao as mesmas do sistema, em numero, porque o var() do
-  // :root abaixo e que alimenta os cartoes e as barrinhas copiados da tela.
-  const css='@page{size:A4 portrait;margin:12mm}'+
-    ':root{--teal:#1FB6CF;--teal-dark:#0E8FA6;--teal-light:#E6F8FB;--red:#C0392B;--red-light:#FDF0EE;'+
-    '--amber:#B9770E;--amber-light:#FEF7E6;--green:#1A7A45;--green-light:#EDFAF3;--purple:#7B2D8B;'+
-    '--purple-light:#F3E8FF;--blue:#1F5FA8;--blue-light:#E8F1FB;--gray-1:#F7F8F9;--gray-2:#EEF0F2;'+
-    '--gray-3:#DEE1E5;--gray-4:#9AA1AB;--gray-5:#5A6370;--gray-6:#23282F}'+
+  // Papel (modelo da chefe, 11/12/2026): A4 deitado. Cor SO no cabecalho e nos
+  // cartoes (pagina 1), cobre da logo #B75B1C. Tabelas em preto e branco; o
+  // unico emoji e o da temperatura ao lado do cliente. Sem legenda.
+  const COBRE='#B75B1C';
+  const css='@page{size:A4 landscape;margin:10mm 11mm}'+
     '*{box-sizing:border-box;margin:0;padding:0}'+
-    'body{font-family:Arial,Helvetica,sans-serif;color:#23282F;font-size:10px;'+
+    'body{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:9.5px;'+
       '-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
-    'h1{font-size:15px;margin:0 0 3px}'+
-    '.sub{font-size:9px;color:#5A6370;line-height:1.55;margin-bottom:10px;'+
-      'border-bottom:1px solid #DEE1E5;padding-bottom:7px}'+
-    '.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}'+
-    '.card{border:1px solid #DEE1E5;border-left:4px solid #DEE1E5;border-radius:6px;'+
-      'padding:7px 9px;page-break-inside:avoid}'+
-    '.card-n{font-size:16px;font-weight:700;line-height:1.1}'+
-    '.card-t{font-size:8px;text-transform:uppercase;letter-spacing:.05em;color:#5A6370;font-weight:700;margin-top:2px}'+
-    '.card-s{font-size:8.5px;color:#5A6370;margin-top:1px}'+
-    '.bloco{border:1px solid #DEE1E5;border-radius:6px;margin-bottom:9px;overflow:visible}'+
-    '.bloco-head{padding:5px 9px;font-size:9px;font-weight:700;text-transform:uppercase;'+
-      'letter-spacing:.05em;background:#F7F8F9;border-bottom:1px solid #EEF0F2;'+
-      'display:flex;justify-content:space-between;gap:8px}'+
-    '.bloco-body{padding:6px 9px}'+
-    '.tabela-cx{overflow:visible}'+
-    'table.tab{border-collapse:collapse;width:100%;font-size:9px}'+
-    'table.tab th{background:#F7F8F9;text-align:left;padding:4px 6px;font-size:8px;'+
-      'text-transform:uppercase;letter-spacing:.04em;color:#5A6370;font-weight:700;'+
-      'border-bottom:1.5px solid #DEE1E5}'+
-    'table.tab td{padding:4px 6px;border-bottom:1px solid #EEF0F2;vertical-align:top}'+
+    '.topo{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1.5px solid '+COBRE+';margin-bottom:10px}'+
+    '.topo img{width:26px;height:26px}'+
+    '.topo .marca{font-size:15px;font-weight:700;letter-spacing:.04em}'+
+    '.topo .tit{font-size:10px;color:#555}'+
+    '.topo .dir{margin-left:auto;text-align:right;font-size:9.5px;color:#555;line-height:1.45}'+
+    '.cards{display:flex;gap:7px;margin-bottom:12px}'+
+    '.card{flex:1 1 0;background:#FBF5F0;border:0;border-left:3px solid '+COBRE+' !important;border-radius:2px;padding:7px 9px;page-break-inside:avoid}'+
+    '.card-t{order:-1;font-size:7.5px;text-transform:uppercase;letter-spacing:.06em;color:#7A4A2A;font-weight:700}'+
+    '.card-n{font-size:16px;font-weight:700;color:'+COBRE+';line-height:1.15;margin-top:2px}'+
+    '.card-s{font-size:8.5px;color:#333;margin-top:2px}'+
+    '.card{display:flex;flex-direction:column}'+
+    '.bloco{margin-bottom:12px;border:0}'+
+    '.bloco-head{font-size:11px;padding:0 0 4px;text-transform:none;letter-spacing:0;color:#000}'+
+    '.bloco-head b{text-transform:uppercase}'+
+    '.bloco-body{padding:4px 0;color:#000 !important}'+
+    'table.tab{border-collapse:collapse;width:100%;font-size:9.5px;table-layout:auto}'+
+    'table.tab th{text-align:left;padding:5px 6px;font-size:7.5px;text-transform:uppercase;letter-spacing:.03em;'+
+      'font-weight:700;color:#000;border-top:1.5px solid #000;border-bottom:1.5px solid #000}'+
+    'table.tab td{padding:5px 6px;border-bottom:1px solid #999;vertical-align:top;color:#000;word-wrap:break-word;overflow-wrap:anywhere}'+
     'table.tab tr{page-break-inside:avoid}'+
     'table.tab thead{display:table-header-group}'+
-    '.neg-linha{color:#5A6370;font-size:8.5px;margin-top:1px}'+
-    '.pill{display:inline-block;padding:1px 6px;border-radius:20px;font-size:8px;font-weight:700;white-space:nowrap}'+
-    '.pill-cinza{background:#EEF0F2;color:#5A6370}'+
-    '.pill-vermelho{background:#FDF0EE;color:#C0392B}'+
-    '.pill-ambar{background:#FEF7E6;color:#B9770E}'+
-    '.pill-verde{background:#EDFAF3;color:#1A7A45}'+
-    '.pill-azul{background:#E8F1FB;color:#1F5FA8}'+
-    '.pill-roxo{background:#F3E8FF;color:#7B2D8B}'+
-    '.pill-teal{background:#E6F8FB;color:#0E8FA6}';
+    '.c-cli{width:19%}.c-ctx{width:37%}.c-vend{width:11%}.c-val{width:9%}.c-px{width:13%}.c-imp{width:11%}.c-mot{width:22%}'+
+    '.neg-linha{color:#444;font-size:8.5px;margin-top:1px}'+
+    '.rel-ctx{max-width:none;min-width:0;line-height:1.4}'+
+    '.rel-vazio{font-style:italic;color:#444}'+
+    '.px-atrasado,.px-semdata,.px-hoje{color:#000;font-weight:600}'+
+    '.tabela-cx{overflow:visible}';
+  const nomeMes=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const tituloPeriodo=(_rel.periodo==='mes'||_rel.periodo==='mespassado')
+    ? nomeMes[+p.de.slice(5,7)-1]+'/'+p.de.slice(0,4)
+    : (_rel.periodo==='ano'?'Ano de '+p.de.slice(0,4):(periodo==='todo o período'?'Todo o período':periodo));
 
   w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">'+
-    '<title>CRM · Relatório comercial</title><style>'+css+'</style></head><body>'+
-    '<h1>D\'Aluminium · CRM — Relatório comercial</h1>'+
-    '<div class="sub"><b>Período:</b> '+esc(periodo)+' · '+(filtros.length?esc(filtros.join(' · ')):'sem filtros')+
-      '<br>Emitido por '+esc(usuario||'—')+' em '+esc(new Date().toLocaleString('pt-BR'))+
-      ' · sem telefone e sem e-mail</div>'+
+    '<title>Daluminium · Relatório comercial</title><style>'+css+'</style></head><body>'+
+    '<div class="topo"><img src="'+LOGO_DALUMINIUM+'" alt=""><div><div class="marca">DALUMINIUM</div><div class="tit">Relatório comercial</div></div>'+
+      '<div class="dir">'+esc(tituloPeriodo)+'<br>impresso em '+esc(new Date().toLocaleDateString('pt-BR'))+
+        (filtros.length?'<br>'+esc(filtros.join(' · ')):'')+'</div></div>'+
     copia.innerHTML+
     '</body></html>');
   w.document.close();
   w.focus();
-  setTimeout(function(){ w.print(); },300);
+  // Espera a logo carregar antes de abrir a impressao.
+  setTimeout(function(){ w.print(); },500);
   anotarAcesso('emitiu o relatório em PDF', 'CRM · '+periodo);
 }
 
@@ -2632,6 +2925,11 @@ function ehOrigemOutro(origem){ return /^outros?$/i.test(String(origem||'').trim
 function textoDaOrigem(o){
   if(!o || !o.origem) return '';
   return (ehOrigemOutro(o.origem) && o.origemOutro)?o.origem+': '+o.origemOutro:o.origem;
+}
+function preencherImpedimentoDaFicha(atual){
+  const sel=document.getElementById('o-impedimento'); if(!sel) return;
+  sel.innerHTML='<option value="">—</option>'+IMPEDIMENTOS.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.nome)+'</option>'; }).join('');
+  sel.value=impedimentoDe(atual)?atual:'';
 }
 function mostrarOrigemOutro(){
   const campo=document.getElementById('o-origem-outro');
@@ -3213,6 +3511,7 @@ function novoNegocio(){
   // CRM quer criar. Quem nao quiser apaga.
   p('o-retorno',somaDias(hojeISO(),2));
   p('o-retorno-oque','Primeiro retorno ao cliente');
+  preencherImpedimentoDaFicha('');
   document.getElementById('o-vendedor').value=usuarioLogin;
   if(!document.getElementById('o-vendedor').value && document.getElementById('o-vendedor').options.length)
     document.getElementById('o-vendedor').selectedIndex=0;
@@ -3245,7 +3544,7 @@ function abrirFicha(id){
   p('o-cidade',o.cidade); p('o-bairro',o.bairro); p('o-origem',o.origem||''); p('o-origem-outro',o.origemOutro||''); mostrarOrigemOutro();
   p('o-interesse',o.interesse); p('o-valor',fmtValorCampo(o.valor));
   p('o-etapa',etapaDe(o.etapa)?o.etapa:etapaInicialDoFunil(funilDoNegocio(o))); p('o-motivo',o.motivoPerda||'');
-  p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); p('o-obs',o.obs); p('o-nota','');
+  p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); preencherImpedimentoDaFicha(o.impedimento); p('o-obs',o.obs); p('o-nota','');
   mostrarContatoWhatsNaFicha(o);
   document.getElementById("o-contexto").value=o.contexto||"";
   mostrarTemperaturaAutomatica(o);
@@ -3340,7 +3639,7 @@ function lerFicha(){
     cidade:v('o-cidade'), bairro:v('o-bairro'), origem:v('o-origem'), origemOutro:ehOrigemOutro(v('o-origem'))?v('o-origem-outro').slice(0,80):'',
     interesse:document.getElementById('o-interesse').value.trim(),
     valor:lerValor(v('o-valor')), etapa:v('o-etapa'), motivoPerda:v('o-motivo'),
-    retorno:v('o-retorno'), retornoOQue:v('o-retorno-oque'),
+    retorno:v('o-retorno'), retornoOQue:v('o-retorno-oque'), impedimento:(impedimentoDe(v('o-impedimento'))?v('o-impedimento'):''),
     obs:document.getElementById('o-obs').value.trim(),
     contexto:document.getElementById('o-contexto').value.trim().slice(0,300),
     vendedor:(podeGerenciar()||ehOrcamentista())?v('o-vendedor'):usuarioLogin,
@@ -3452,6 +3751,9 @@ async function salvarFicha(){
     Object.assign(alvo,f2);
     alvo.vendedorNome=nomeVend;
     aplicarEtapa(alvo, etapaNova);
+    // A etapa mudou e zerou o impedimento; se a pessoa escolheu um novo nesta
+    // mesma tela, vale o novo.
+    if((f.impedimento||'')!==((antes&&antes.impedimento)||'')) alvo.impedimento=f.impedimento||'';
     if(etapaDe(etapaNova) && etapaDe(etapaNova).tipo==='perdido') alvo.motivoPerda=motivo;
     // Notas por juncao: as do servidor + as novas desta tela, sem repetir.
     if(!Array.isArray(alvo.notas)) alvo.notas=[];
@@ -3574,7 +3876,7 @@ function anonimizar(alvo){
   alvo.cliente='(dados apagados a pedido)';
   alvo.telefone=''; alvo.email=''; alvo.bairro='';
   alvo.interesse=''; alvo.obs=''; alvo.retornoOQue=''; alvo.retorno='';
-  alvo.notas=[]; alvo.whatsObs=''; alvo.contexto=''; alvo.origemOutro='';
+  alvo.notas=[]; alvo.whatsObs=''; alvo.contexto=''; alvo.origemOutro=''; alvo.impedimento='';
   if(alvo.whatsResultado==='outros') alvo.whatsResultadoNome='Outros';
   alvo.autorizaContato=false; alvo.autorizaEm=''; alvo.autorizaPor='';
   alvo.anonimizadoEm=agoraISO(); alvo.anonimizadoPor=usuario;
