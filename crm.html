@@ -285,7 +285,8 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg span2"><label for="o-cliente">Nome do cliente ou da obra *</label><input id="o-cliente" maxlength="120"></div>
         <div class="fg"><label for="o-telefone">Telefone / WhatsApp</label>
           <div style="display:flex;gap:6px"><input id="o-telefone" type="tel" placeholder="69 99999-9999" style="flex:1;min-width:0">
-          <button type="button" class="btn btn-whats btn-sm" onclick="whatsDaFicha()" title="Abrir conversa no WhatsApp">WhatsApp</button></div></div>
+          <button type="button" class="btn btn-whats btn-sm" onclick="whatsDaFicha()" title="Abrir conversa no WhatsApp">WhatsApp</button></div>
+          <div id="o-whats-info" style="display:none;font-size:11.5px;color:var(--gray-5);margin-top:4px"></div></div>
         <div class="fg"><label for="o-email">E-mail</label><input id="o-email" type="email" maxlength="120"></div>
         <div class="fg"><label for="o-cidade">Cidade</label><input id="o-cidade" list="lista-cidade" maxlength="80"></div>
         <div class="fg"><label for="o-bairro">Bairro / condomínio</label><input id="o-bairro" maxlength="80"></div>
@@ -1328,7 +1329,7 @@ function mostrarBotaoWhats(){
   cx.style.display='flex';
   cx.onclick=function(e){ if(e.target===cx) fecharAvisoWhats(); };
 }
-function fecharAvisoWhats(){ var cx=document.getElementById('whats-fallback'); if(cx) cx.remove(); }
+function fecharAvisoWhats(){ var cx=document.getElementById('whats-fallback'); if(cx) cx.remove(); setTimeout(talvezPerguntarContatoWhats, 600); }
 function abrirWhatsAgora(){
   fecharAvisoWhats();
   var w=null;
@@ -1341,6 +1342,93 @@ function whatsDoNegocio(o){
   const primeiro=String(o.cliente||'').trim().split(' ')[0];
   const msg='Olá'+(primeiro?', '+primeiro:'')+'! Aqui é '+(String(usuario||'').split(' ')[0]||'')+", da D'Aluminium.";
   abrirWhats('https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(msg));
+  registrarCliqueWhats(o);
+}
+// ---- CONTATO PELO WHATSAPP (pedido do Ander, 10/12/2026) ----
+// O sistema NAO ve a conversa (ela acontece dentro do WhatsApp). Ele grava
+// QUANDO e QUEM clicou e, quando a pessoa volta para o CRM, pergunta como foi.
+// "Conversamos" vira a data da ultima conversa, que alimenta a Lista e o
+// Relatorio. Campos novos e opcionais no negocio: whatsCliqueEm/Por,
+// whatsResultado/Em, ultimaConversaEm/Por.
+const RESULTADOS_WHATS=[
+  {id:'conversou',   rotulo:'💬 Conversamos',          nota:'WhatsApp: conversou com o cliente.'},
+  {id:'semresposta', rotulo:'📤 Mandei, sem resposta', nota:'WhatsApp: mensagem enviada, sem resposta ainda.'},
+  {id:'naoenviou',   rotulo:'✖ Não enviei',            nota:''}
+];
+let _contatoWhatsPendente=null;   // {id, cliente} enquanto a pergunta nao foi feita
+let _perguntandoContatoWhats=false;
+function emModoEspelho(){ try{ return !!sessionStorage.getItem('dalum-espelho'); }catch(e){ return false; } }
+function registrarCliqueWhats(o){
+  // Ficha de negocio novo (ainda sem id) ou "Ver como": nao grava nada.
+  if(!o || !o.id || emModoEspelho()) return;
+  _contatoWhatsPendente={id:o.id, cliente:o.cliente||''};
+  const quando=agoraISO();
+  alterar(function(base){
+    const alvo=(base.oportunidades||[]).find(function(x){ return x.id===o.id; });
+    if(!alvo) return false;
+    alvo.whatsCliqueEm=quando; alvo.whatsCliquePor=usuario;
+  },{acao:'abriu o WhatsApp', alvo:alvoDoNegocio(o)});
+  setTimeout(talvezPerguntarContatoWhats, 1700);
+}
+// Pergunta so com a tela do CRM a vista e sem o aviso "Abrir o WhatsApp" na
+// frente (a janela da pergunta bloquearia o botao dele).
+function talvezPerguntarContatoWhats(){
+  if(!_contatoWhatsPendente || _perguntandoContatoWhats) return;
+  if(document.visibilityState!=='visible' || document.getElementById('whats-fallback')) return;
+  perguntarContatoWhats();
+}
+document.addEventListener('visibilitychange', function(){ setTimeout(talvezPerguntarContatoWhats, 400); });
+async function perguntarContatoWhats(){
+  const p=_contatoWhatsPendente;
+  _perguntandoContatoWhats=true;
+  let r=null;
+  try{
+    r=await janelaSistemaGeral({titulo:'Como foi o contato?',
+      mensagem:'WhatsApp com '+(p.cliente||'o cliente')+'.\n\nIsso guarda a data da última conversa com o cliente.',
+      botoes:RESULTADOS_WHATS.slice().reverse().map(function(x,i){ return {rotulo:x.rotulo, valor:x.id, principal:i===RESULTADOS_WHATS.length-1}; })});
+  } finally { _perguntandoContatoWhats=false; _contatoWhatsPendente=null; }
+  const res=RESULTADOS_WHATS.find(function(x){ return x.id===(r&&r.botao); });
+  if(res) registrarResultadoWhats(p.id, res);
+}
+function registrarResultadoWhats(id, res){
+  const o=ativos().find(function(x){ return x.id===id; });
+  if(!o) return;
+  const quando=agoraISO();
+  alterar(function(base){
+    const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
+    if(!alvo) return false;
+    alvo.whatsResultado=res.id; alvo.whatsResultadoEm=quando;
+    if(res.id==='conversou'){ alvo.ultimaConversaEm=quando; alvo.ultimaConversaPor=usuario; }
+    if(res.nota){
+      if(!Array.isArray(alvo.notas)) alvo.notas=[];
+      alvo.notas.push({id:novoId(), ts:quando, por:usuario, texto:res.nota});
+    }
+  },{acao:'contato pelo WhatsApp', alvo:alvoDoNegocio(o), detalhe:res.rotulo.replace(/^\S+\s/,'')});
+}
+// Regras da metrica (puras): dias desde a ultima conversa e a faixa.
+// Data/hora gravada em UTC (agoraISO) -> dia do calendario daqui. Sem isso, a
+// conversa das 21h de Porto Velho cai no dia seguinte.
+function diaLocalDe(iso){
+  const s=String(iso||'');
+  if(s.length<=10) return s;
+  const t=new Date(s);
+  if(isNaN(t)) return s.slice(0,10);
+  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+}
+function diasDesdeData(iso, hoje){
+  const d=diaLocalDe(iso);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+  return Math.round((Date.parse(hoje+'T12:00:00')-Date.parse(d+'T12:00:00'))/86400000);
+}
+function faixaDaConversa(o, hoje){
+  const n=diasDesdeData(o&&o.ultimaConversaEm, hoje);
+  if(n===null) return 'nunca';
+  return n<=7?'ate7':(n<=30?'ate30':'mais30');
+}
+function textoUltimaConversa(o, hoje){
+  const n=diasDesdeData(o&&o.ultimaConversaEm, hoje);
+  if(n===null) return '';
+  return n<=0?'hoje':(n===1?'ontem':'há '+n+' dias');
 }
 // Icone do WhatsApp na Lista, entre Telefone e Cidade (pedido do Ander,
 // 10/12/2026). O clique no icone nao abre a ficha da linha.
@@ -1353,7 +1441,18 @@ function whatsDaLista(ev, id){
   if(o) whatsDoNegocio(o);
 }
 function whatsDaFicha(){
-  whatsDoNegocio({telefone:document.getElementById('o-telefone').value, cliente:document.getElementById('o-cliente').value});
+  whatsDoNegocio({id:fichaId||'', telefone:document.getElementById('o-telefone').value, cliente:document.getElementById('o-cliente').value});
+}
+// Linha "Ultima conversa" da ficha, embaixo do telefone.
+function mostrarContatoWhatsNaFicha(o){
+  const el=document.getElementById('o-whats-info');
+  if(!el) return;
+  const hoje=hojeISO(), partes=[];
+  if(o && o.ultimaConversaEm) partes.push('Última conversa: '+fmtData(diaLocalDe(o.ultimaConversaEm))+' ('+textoUltimaConversa(o,hoje)+')'+(o.ultimaConversaPor?' · '+o.ultimaConversaPor:''));
+  // A tentativa so aparece se for depois da ultima conversa.
+  if(o && o.whatsCliqueEm && (!o.ultimaConversaEm || String(o.whatsCliqueEm)>String(o.ultimaConversaEm))) partes.push('WhatsApp aberto em '+fmtData(diaLocalDe(o.whatsCliqueEm))+(o.whatsCliquePor?' · '+o.whatsCliquePor:''));
+  el.textContent=partes.join('  —  ');
+  el.style.display=partes.length?'':'none';
 }
 
 // ---- VENDEDORES ----
@@ -1847,13 +1946,15 @@ function htmlLista(){
     sel.value=atual;
   }
   const lista=filtrados().sort(function(a,b){ return String(b.atualizadoEm||'').localeCompare(String(a.atualizadoEm||'')); });
+  const hojeLista=hojeISO();
   if(!lista.length) return vazio('Nada encontrado', ativos().length?'Mude a busca ou os filtros.':'Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
   return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
     // A coluna Retorno deu lugar a previsao de fechamento e pagamento (Vitor,
     // 10/12/2026). Os retornos continuam na aba Retornos e no cartao do Quadro.
-    '<th>Cliente</th><th>Telefone</th><th></th><th>Cidade</th><th>Etapa</th><th>Valor</th><th>Previsão de fechamento</th><th>Pagamento</th>'+
+    '<th>Cliente</th><th>Telefone</th><th></th><th>Cidade</th><th>Etapa</th><th>Valor</th><th>Previsão de fechamento</th><th>Pagamento</th><th>Última conversa</th>'+
     ((podeGerenciar()||ehOrcamentista())?'<th>Vendedor</th>':'')+'<th>Atualizado</th></tr></thead><tbody>'+
     lista.map(function(o){
+      const conversa=textoUltimaConversa(o, hojeLista);
       return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+
         '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(o.origem?'<div class="neg-linha">'+esc(o.origem)+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap">'+esc(o.telefone||'')+'</td>'+
@@ -1864,6 +1965,9 @@ function htmlLista(){
         '<td style="white-space:nowrap">'+(fmtData(o.previsaoFechamento)||'—')+'</td>'+
         '<td style="white-space:nowrap">'+(textoDoPagamento(o)?esc(textoDoPagamento(o))+
           (dataDoRecebimento(o)?'<div class="neg-linha">recebe '+(parcelasDe(o)>1?'tudo ':'')+'até '+fmtData(dataDoRecebimento(o))+'</div>':''):'—')+'</td>'+
+        '<td style="white-space:nowrap"'+(o.ultimaConversaEm?' title="'+esc(fmtData(diaLocalDe(o.ultimaConversaEm)))+(o.ultimaConversaPor?' · '+esc(o.ultimaConversaPor):'')+'"':'')+'>'+
+          (conversa?esc(conversa):'—')+
+          (!conversa && o.whatsCliqueEm?'<div class="neg-linha">WhatsApp aberto '+fmtData(diaLocalDe(o.whatsCliqueEm))+'</div>':'')+'</td>'+
         ((podeGerenciar()||ehOrcamentista())?'<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td>':'')+
         '<td style="white-space:nowrap">'+fmtData(o.atualizadoEm)+'</td></tr>';
     }).join('')+'</tbody></table></div>'+
@@ -2069,6 +2173,27 @@ function htmlRelatorio(){
         '<td>'+v.ganhos+'</td><td style="white-space:nowrap">'+(fmtMoeda(v.valor)||'—')+'</td><td>'+v.perdidos+'</td><td>'+conv(v.ganhos,v.perdidos)+'</td>'+
         (temMeta?'<td style="white-space:nowrap">'+(meta?fmtMoeda(meta):'—')+'</td><td>'+(meta?pc(v.valor,meta):'—')+'</td>':'')+'</tr>';
     }).join('')+'</tbody></table></div></div>';
+
+  // Ultima conversa pelo WhatsApp (pedido do Ander, 10/12/2026): negocios em
+  // aberto no funil de Vendas, pela data em que a vendedora marcou
+  // "Conversamos". Retrato de hoje; nao depende do periodo escolhido.
+  const porConversa={};
+  r.base.forEach(function(o){
+    if(tipoDe(o)!=='aberta' || funilDoNegocio(o)!=='vendas') return;
+    const k=o.vendedor||'';
+    if(!porConversa[k]) porConversa[k]={ate7:0,ate30:0,mais30:0,nunca:0,total:0};
+    porConversa[k][faixaDaConversa(o, hojeISO())]++; porConversa[k].total++;
+  });
+  if(Object.keys(porConversa).length){
+    h+='<div class="bloco"><div class="bloco-head">Última conversa pelo WhatsApp (em negociação agora)</div><div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
+      '<th>Vendedor</th><th>Até 7 dias</th><th>8 a 30 dias</th><th>Mais de 30 dias</th><th>Sem conversa marcada</th><th>Total</th></tr></thead><tbody>'+
+      Object.keys(porConversa).sort(function(a,b){ return porConversa[b].total-porConversa[a].total; }).map(function(k){
+        const v=porConversa[k];
+        return '<tr style="cursor:default"><td><b>'+esc(nomeDoVendedor(k))+'</b></td><td>'+v.ate7+'</td><td>'+v.ate30+'</td>'+
+          '<td'+(v.mais30?' style="color:var(--red);font-weight:600"':'')+'>'+v.mais30+'</td><td>'+v.nunca+'</td><td>'+v.total+'</td></tr>';
+      }).join('')+'</tbody></table></div>'+
+      '<div style="font-size:11.5px;color:var(--gray-4);padding:6px 14px 10px">Conta a partir do “Conversamos” marcado depois de clicar no WhatsApp. O sistema não lê as conversas.</div></div>';
+  }
 
   // O quadro "Por prazo" (curto/medio/longo) saiu em 10/12/2026, a pedido do Vitor.
 
@@ -2893,6 +3018,7 @@ function novoNegocio(){
    'o-temperatura','o-previsao','o-pagamento','o-parcelas','o-ind-nome','o-ind-contato','o-ind-comissao']
     .forEach(function(id){ p(id,''); });
   mostrarTemperaturaAutomatica(null);   // negocio novo entra na automatica (quente)
+  mostrarContatoWhatsNaFicha(null);
   p('o-origem',''); p('o-motivo','');
   // O negocio novo comeca no funil de Orcamentos (a demanda que o vendedor
   // cadastra). Quem esta olhando o funil de Vendas comeca la.
@@ -2934,6 +3060,7 @@ function abrirFicha(id){
   p('o-interesse',o.interesse); p('o-valor',fmtValorCampo(o.valor));
   p('o-etapa',etapaDe(o.etapa)?o.etapa:etapaInicialDoFunil(funilDoNegocio(o))); p('o-motivo',o.motivoPerda||'');
   p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); p('o-obs',o.obs); p('o-nota','');
+  mostrarContatoWhatsNaFicha(o);
   mostrarTemperaturaAutomatica(o);
   p('o-temperatura',(o.temperaturaManual && o.temperaturaManual!=='fervendo' && temperaturaDe(o.temperaturaManual))?o.temperaturaManual:'');
   p('o-previsao',/^\d{4}-\d{2}-\d{2}/.test(String(o.previsaoFechamento||''))?String(o.previsaoFechamento).slice(0,10):'');
