@@ -179,6 +179,20 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 .painel{flex-wrap:nowrap}
 .painel>.view-switch,.painel>.campo{flex-shrink:0}
 .painel>.campo-busca{flex-shrink:1}
+/* Central de Feedback (11/12/2026) */
+.fb-abas{display:flex;gap:4px;border-bottom:2px solid var(--gray-2);margin-bottom:12px}
+.fb-abas button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:8px 14px;font:600 13.5px inherit;font-family:inherit;color:var(--gray-5);cursor:pointer}
+.fb-abas button.active{color:var(--teal-dark);border-bottom-color:var(--teal-dark)}
+.fb-intro{font-size:13px;color:var(--gray-5);margin-bottom:12px;line-height:1.45}
+.fb-tipos{display:flex;gap:6px;flex-wrap:wrap}
+.fb-tipo{border:1.5px solid var(--gray-3);background:#fff;color:var(--gray-6);border-radius:20px;padding:6px 13px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}
+.fb-tipo:hover{border-color:var(--teal)}
+.fb-tipo.on{background:var(--teal-dark);border-color:var(--teal-dark);color:#fff}
+.fb-vazio{padding:24px 8px;text-align:center;color:var(--gray-5);font-size:13px}
+.fb-cartao{border:1px solid var(--gray-2);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.fb-cartao-topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.fb-resposta{margin-top:7px;background:var(--teal-light);border-radius:8px;padding:7px 10px;font-size:12.5px}
+.fb-texto{white-space:pre-wrap;font-size:13.5px;line-height:1.5;background:var(--gray-1);border-radius:8px;padding:10px 12px}
 @media(max-width:1100px){.painel{flex-wrap:wrap}}
 .painel .view-switch{background:var(--gray-1);box-shadow:none;padding:4px}
 .painel .view-btn{padding:7px 11px;font-size:13px;font-weight:600;color:var(--gray-6)}
@@ -271,6 +285,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <button class="btn btn-ghost btn-sm" data-so-gestor onclick="abrirCadastros()" title="Etapas do funil, de onde vem o cliente, motivos de perda e limpeza de dados antigos">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/></svg>Cadastros
       </button>
+      <button class="btn btn-ghost btn-sm" onclick="abrirFeedback()" title="Avisar um erro, dar uma ideia ou contar uma dificuldade com o sistema">💬 Feedback</button>
       <button class="btn btn-ghost btn-sm" id="btn-hist" onclick="abrirHistorico()" style="display:none" title="Quem fez o quê no CRM">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Histórico
       </button>
@@ -296,6 +311,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <button class="view-btn" id="vb-retornos" onclick="setView('retornos')">Retornos<span id="conta-retornos"></span></button>
         <button class="view-btn" id="vb-relatorio" onclick="setView('relatorio')">Relatório</button>
         <button class="view-btn" id="vb-lixeira" data-so-gestor onclick="setView('lixeira')">Lixeira</button>
+        <button class="view-btn" id="vb-solicitacoes" style="display:none" onclick="setView('solicitacoes')">Solicitações<span id="conta-solicitacoes"></span></button>
       </div>
       <div class="campo campo-busca"><label for="busca">Buscar</label>
         <div class="busca-cx"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
@@ -306,7 +322,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <select class="filtro" id="f-etapa" onchange="render()"></select></div>
       <div class="campo" id="cx-ordem" style="display:none"><label for="f-ordem">Ordenar</label>
         <select class="filtro" id="f-ordem" onchange="render()" title="Ordem da lista">
-        <option value="entrada">Entrada (mais recente)</option><option value="contato">Próx. contato</option><option value="recentes">Mais recentes</option>
+        <option value="">Escolha opção</option><option value="contato">Próx. contato</option><option value="recentes">Mais recentes</option>
         <option value="valor">Maior valor</option><option value="dias">Mais dias no CRM</option><option value="cliente">Cliente (A–Z)</option>
       </select></div>
       <div class="campo" id="cx-periodo"><label for="f-periodo">Período</label>
@@ -321,6 +337,50 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
     </div>
 
     <div id="conteudo"></div>
+  </div>
+</div>
+
+<!-- CENTRAL DE FEEDBACK (11/12/2026) -->
+<div class="overlay" id="fb-ov">
+  <div class="modal" style="width:min(680px,100%)">
+    <div class="modal-head">
+      <div class="modal-title">💬 Feedback e Suporte</div>
+      <button class="x" onclick="fecharFeedback()" title="Fechar">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="fb-abas"><button type="button" id="fb-aba-nova" class="active" onclick="fbAba('nova')">Nova solicitação</button><button type="button" id="fb-aba-minhas" onclick="fbAba('minhas')">Minhas solicitações</button></div>
+      <div id="fb-nova">
+        <p class="fb-intro">Encontrou um erro, tem uma ideia ou uma dificuldade? Conte aqui: vai para o administrador do sistema.</p>
+        <div class="fg"><label>Tipo de solicitação *</label><div class="fb-tipos" id="fb-tipos"></div></div>
+        <div class="form-grid" style="margin-top:12px">
+          <div class="fg span2"><label for="fb-titulo">Assunto *</label><input id="fb-titulo" maxlength="120" placeholder="Ex.: Não consigo achar os retornos pendentes"></div>
+          <div class="fg"><label for="fb-prioridade">Prioridade</label><select id="fb-prioridade"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select></div>
+          <div class="fg"><label for="fb-arquivo">Print da tela (opcional)</label><input type="file" id="fb-arquivo" accept="image/png,image/jpeg,image/webp" onchange="fbEscolheuImagem(this)"></div>
+          <div class="fg span2" id="fb-previa"></div>
+          <div class="fg span2"><label for="fb-descricao">O que aconteceu? *</label><textarea id="fb-descricao" maxlength="2000" rows="4" placeholder="O que você estava tentando fazer, o que aconteceu e o que esperava que acontecesse."></textarea>
+            <div class="dica">Não precisa colocar nome, telefone ou CPF de cliente: descreva a situação.</div></div>
+        </div>
+        <div class="dica" style="margin-top:10px">Vai junto, sozinho: quem enviou, a data e a hora, e a tela do CRM em que você estava.</div>
+      </div>
+      <div id="fb-minhas" style="display:none"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="fecharFeedback()">Fechar</button>
+      <button class="btn btn-teal" id="fb-enviar" onclick="enviarFeedback()">Enviar solicitação</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="fbd-ov">
+  <div class="modal" style="width:min(640px,100%)">
+    <div class="modal-head">
+      <div class="modal-title" id="fbd-titulo">Solicitação</div>
+      <button class="x" onclick="fecharSolicitacao()" title="Fechar">×</button>
+    </div>
+    <div class="modal-body" id="fbd-corpo"></div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="fecharSolicitacao()">Cancelar</button>
+      <button class="btn btn-teal" id="fbd-salvar" onclick="salvarSolicitacao()">Salvar andamento</button>
+    </div>
   </div>
 </div>
 
@@ -1899,9 +1959,10 @@ function setFunil(f){
 }
 function setView(v){
   if(v==='lixeira' && !podeGerenciar()) v='funil';
+  if(v==='solicitacoes' && String(papel||'').toLowerCase()!=='admin') v='funil';
   view=v;
   try{ localStorage.setItem('dalum-crm-view',v); }catch(e){}
-  ['funil','lista','retornos','relatorio','lixeira'].forEach(function(x){
+  ['funil','lista','retornos','relatorio','lixeira','solicitacoes'].forEach(function(x){
     const b=document.getElementById('vb-'+x); if(b) b.classList.toggle('active',x===v);
   });
   document.getElementById('cx-etapa').style.display=(v==='lista')?'':'none';
@@ -1931,6 +1992,254 @@ function abrirListaDoMes(tipo){
   if(selEtapa && etapaDoTipo){ selEtapa.value=etapaDoTipo.id; render(); }
 }
 
+// ================= CENTRAL DE FEEDBACK (11/12/2026) =================
+// Esboco do Vitor, aprovado pelo Ander. Quem decide o que cada um ve e o
+// Worker (feedback-listar devolve so as proprias, menos para o admin); a tela
+// so mostra. Regras puras primeiro, depois o acesso ao Worker, depois a tela.
+const FB_TIPOS=[['erro','Erro no sistema'],['melhoria','Sugestão de melhoria'],['funcao','Nova função'],['dificuldade','Dificuldade de uso'],['outro','Outro']];
+const FB_PRIORIDADES=[['baixa','Baixa'],['media','Média'],['alta','Alta'],['urgente','Urgente']];
+const FB_STATUS=[['recebido','Recebido'],['analise','Em análise'],['aprovado','Aprovado'],['desenvolvimento','Em desenvolvimento'],['implementado','Implementado'],['descartado','Descartado']];
+const FB_COR_STATUS={recebido:'pill-cinza',analise:'pill-azul',aprovado:'pill-roxo',desenvolvimento:'pill-ambar',implementado:'pill-verde',descartado:'pill-vermelho'};
+const FB_COR_PRIORIDADE={baixa:'pill-verde',media:'pill-ambar',alta:'pill-vermelho',urgente:'pill-vermelho'};
+const FB_TELA_NOME={funil:'Quadro',lista:'Lista',retornos:'Retornos',relatorio:'Relatório',lixeira:'Lixeira',solicitacoes:'Solicitações'};
+let _fb={itens:[],carregado:false,carregando:false,admin:false,desligada:false,erro:'',tipo:'',imagem:null,
+  filtroStatus:'__abertas',filtroTipo:'',filtroPrioridade:'',filtroQuem:''};
+
+// ---- regras (puras) ----
+function fbRotulo(lista,id){ const x=lista.find(function(a){ return a[0]===id; }); return x?x[1]:(id||'—'); }
+function fbEstaAberta(it){ return it.status!=='implementado' && it.status!=='descartado'; }
+function fbResumo(itens){
+  const r={total:itens.length,aguardando:0,desenvolvimento:0,implementadas:0,novas:0};
+  itens.forEach(function(it){
+    if(it.status==='recebido'||it.status==='analise') r.aguardando++;
+    if(it.status==='aprovado'||it.status==='desenvolvimento') r.desenvolvimento++;
+    if(it.status==='implementado') r.implementadas++;
+    if(it.status==='recebido') r.novas++;
+  });
+  return r;
+}
+function fbFiltrar(itens,f,busca){
+  const b=String(busca||'').toLowerCase().trim();
+  const peso={urgente:0,alta:1,media:2,baixa:3};
+  return itens.filter(function(it){
+    if(f.filtroStatus==='__abertas' && !fbEstaAberta(it)) return false;
+    if(f.filtroStatus && f.filtroStatus!=='__abertas' && it.status!==f.filtroStatus) return false;
+    if(f.filtroTipo && it.tipo!==f.filtroTipo) return false;
+    if(f.filtroPrioridade && it.prioridade!==f.filtroPrioridade) return false;
+    if(f.filtroQuem && it.por!==f.filtroQuem) return false;
+    if(b && [it.titulo,it.descricao,it.oQue,it.porNome].join(' ').toLowerCase().indexOf(b)<0) return false;
+    return true;
+  }).sort(function(a,c){
+    const pa=fbEstaAberta(a)?0:1, pc=fbEstaAberta(c)?0:1; if(pa!==pc) return pa-pc;
+    const qa=peso[a.prioridade]==null?9:peso[a.prioridade], qc=peso[c.prioridade]==null?9:peso[c.prioridade]; if(qa!==qc) return qa-qc;
+    return String(c.criadoEm||'').localeCompare(String(a.criadoEm||''));
+  });
+}
+function fbValidar(f){
+  if(!f.tipo) return 'Escolha o tipo da solicitação.';
+  if(String(f.titulo||'').trim().length<3) return 'Escreva o assunto.';
+  if(String(f.descricao||'').trim().length<5) return 'Explique o que aconteceu, nem que seja em poucas palavras.';
+  return '';
+}
+function fbDataHora(ts){
+  if(!ts) return '—';
+  const d=new Date(ts); if(isNaN(d)) return '—';
+  return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ---- acesso ao Worker ----
+async function pedirFeedback(acao,corpo){
+  const ctl=new AbortController(); const t=setTimeout(function(){ ctl.abort(); },20000);
+  try{
+    const r=await fetch(WORKER,{method:'POST',cache:'no-store',signal:ctl.signal,
+      headers:cabecalhos({'Content-Type':'application/json','X-Action':acao}),body:JSON.stringify(corpo||{})});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    if(!r.ok) throw new Error((j&&j.erro)||('erro '+r.status+' no servidor'));
+    return j||{};
+  }catch(e){
+    if(e&&e.name==='AbortError') throw new Error('o servidor demorou demais para responder');
+    throw e;
+  }finally{ clearTimeout(t); }
+}
+async function carregarFeedback(){
+  if(_fb.carregando) return;
+  _fb.carregando=true; _fb.erro='';
+  try{
+    const j=await pedirFeedback('feedback-listar',{});
+    _fb.itens=Array.isArray(j.itens)?j.itens:[]; _fb.admin=!!j.admin; _fb.desligada=!!j.desligada; _fb.carregado=true;
+  }catch(e){ _fb.erro=e.message||String(e); }
+  _fb.carregando=false;
+  mostrarAbaSolicitacoes();
+  if(view==='solicitacoes') render();
+  if(document.getElementById('fb-ov').classList.contains('open') && document.getElementById('fb-minhas').style.display!=='none') desenharMinhas();
+}
+
+// ---- janela: nova solicitacao e minhas solicitacoes ----
+function abrirFeedback(){
+  _fb.tipo=''; _fb.imagem=null;
+  document.getElementById('fb-titulo').value='';
+  document.getElementById('fb-descricao').value='';
+  document.getElementById('fb-prioridade').value='media';
+  document.getElementById('fb-arquivo').value='';
+  document.getElementById('fb-previa').innerHTML='';
+  desenharTiposFeedback();
+  fbAba('nova');
+  document.getElementById('fb-ov').classList.add('open');
+  setTimeout(function(){ const t=document.getElementById('fb-titulo'); if(t) t.focus(); },50);
+}
+function fecharFeedback(){ document.getElementById('fb-ov').classList.remove('open'); }
+function fbAba(qual){
+  document.getElementById('fb-aba-nova').classList.toggle('active',qual==='nova');
+  document.getElementById('fb-aba-minhas').classList.toggle('active',qual==='minhas');
+  document.getElementById('fb-nova').style.display=qual==='nova'?'':'none';
+  document.getElementById('fb-minhas').style.display=qual==='minhas'?'':'none';
+  document.getElementById('fb-enviar').style.display=qual==='nova'?'':'none';
+  if(qual==='minhas'){ desenharMinhas(); carregarFeedback(); }
+}
+function desenharTiposFeedback(){
+  document.getElementById('fb-tipos').innerHTML=FB_TIPOS.map(function(t){
+    return '<button type="button" class="fb-tipo'+(_fb.tipo===t[0]?' on':'')+'" onclick="escolherTipoFeedback(\''+t[0]+'\')">'+esc(t[1])+'</button>';
+  }).join('');
+}
+function escolherTipoFeedback(id){ _fb.tipo=id; desenharTiposFeedback(); }
+// Print: so imagem, ate 8 MB; reduzida aqui (1600 px) para subir rapido.
+function fbEscolheuImagem(input){
+  const f=input.files&&input.files[0];
+  _fb.imagem=null; document.getElementById('fb-previa').innerHTML='';
+  if(!f) return;
+  if(!/^image\/(png|jpeg|webp)$/.test(f.type)){ input.value=''; avisoSistema('Use uma imagem PNG, JPG ou WEBP.'); return; }
+  if(f.size>8*1024*1024){ input.value=''; avisoSistema('Imagem grande demais (máximo 8 MB).'); return; }
+  const url=URL.createObjectURL(f); const img=new Image();
+  img.onload=function(){
+    const MAX=1600, k=Math.min(1,MAX/Math.max(img.width,img.height));
+    const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    c.toBlob(function(b){
+      if(!b){ avisoSistema('Não consegui ler esta imagem. Tente outra.'); return; }
+      _fb.imagem=new File([b],'print.jpg',{type:'image/jpeg'});
+      document.getElementById('fb-previa').innerHTML='<img src="'+c.toDataURL('image/jpeg',0.7)+'" alt="Prévia do print" style="max-width:100%;max-height:150px;border-radius:8px;border:1px solid var(--gray-3);margin-top:6px;display:block">'+
+        '<button type="button" class="btn btn-outline btn-sm" style="margin-top:6px" onclick="fbTirarImagem()">Remover imagem</button>';
+    },'image/jpeg',0.85);
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); input.value=''; avisoSistema('Não consegui ler esta imagem. Tente outra.'); };
+  img.src=url;
+}
+function fbTirarImagem(){ _fb.imagem=null; document.getElementById('fb-arquivo').value=''; document.getElementById('fb-previa').innerHTML=''; }
+async function enviarFeedback(){
+  const f={tipo:_fb.tipo,titulo:document.getElementById('fb-titulo').value,
+    descricao:document.getElementById('fb-descricao').value,prioridade:document.getElementById('fb-prioridade').value,
+    tela:FB_TELA_NOME[view]||view};
+  const erro=fbValidar(f); if(erro){ avisoSistema(erro); return; }
+  const bt=document.getElementById('fb-enviar'); bt.disabled=true; const txt=bt.textContent; bt.textContent='Enviando...';
+  try{
+    if(_fb.imagem){
+      const up=await enviarArquivoPrivado(_fb.imagem,'daluminium_crm','image');
+      f.anexo={url:up.secure_url||up.url,nome:'print.jpg'};
+    }
+    const j=await pedirFeedback('feedback-enviar',f);
+    if(j.item){ _fb.itens.unshift(j.item); mostrarAbaSolicitacoes(); }
+    fecharFeedback();
+    aviso('Solicitação enviada','Obrigado! Você acompanha o andamento em 💬 Feedback → Minhas solicitações.');
+  }catch(e){ avisoSistema('Não consegui enviar a solicitação.\n\n'+(e.message||e)); }
+  finally{ bt.disabled=false; bt.textContent=txt; }
+}
+function desenharMinhas(){
+  const el=document.getElementById('fb-minhas');
+  if(_fb.erro){ el.innerHTML='<div class="fb-vazio">Não consegui carregar: '+esc(_fb.erro)+'</div>'; return; }
+  if(!_fb.carregado){ el.innerHTML='<div class="fb-vazio">Carregando...</div>'; return; }
+  if(_fb.desligada){ el.innerHTML='<div class="fb-vazio">A Central ainda está sendo ligada. Tente mais tarde.</div>'; return; }
+  const eu=String(usuarioLogin||'').toLowerCase();
+  const minhas=_fb.itens.filter(function(it){ return it.por===eu; });
+  if(!minhas.length){ el.innerHTML='<div class="fb-vazio">Você ainda não enviou nenhuma solicitação.</div>'; return; }
+  el.innerHTML=minhas.map(function(it){
+    return '<div class="fb-cartao">'+
+      '<div class="fb-cartao-topo"><b>'+esc(it.titulo)+'</b><span class="pill '+(FB_COR_STATUS[it.status]||'pill-cinza')+'">'+esc(fbRotulo(FB_STATUS,it.status))+'</span></div>'+
+      '<div class="neg-linha">'+esc(fbRotulo(FB_TIPOS,it.tipo))+' · enviada em '+esc(fbDataHora(it.criadoEm))+'</div>'+
+      (it.resposta?'<div class="fb-resposta"><b>Resposta:</b> '+esc(it.resposta)+'</div>':'')+
+    '</div>';
+  }).join('');
+}
+
+// ---- aba Solicitacoes (so o administrador) ----
+function mostrarAbaSolicitacoes(){
+  const b=document.getElementById('vb-solicitacoes'); if(!b) return;
+  const adm=String(papel||'').toLowerCase()==='admin';
+  b.style.display=adm?'':'none';
+  const r=fbResumo(_fb.itens);
+  document.getElementById('conta-solicitacoes').innerHTML=(adm&&r.novas)?'<span class="conta">'+r.novas+'</span>':'';
+}
+function mudarFiltroFeedback(campo,valor){ _fb[campo]=valor; render(); }
+function htmlSolicitacoes(){
+  if(_fb.erro) return vazio('Não consegui carregar as solicitações',esc(_fb.erro));
+  if(!_fb.carregado){ carregarFeedback(); return vazio('Carregando...',''); }
+  if(_fb.desligada) return vazio('Central ainda não ligada','Falta criar o registro da Central no banco (arquivo criar-central-feedback).');
+  const r=fbResumo(_fb.itens);
+  const quem={}; _fb.itens.forEach(function(it){ if(it.por) quem[it.por]=it.porNome||it.por; });
+  const sel=function(campo,lista,primeiro){
+    return '<select class="filtro" onchange="mudarFiltroFeedback(\''+campo+'\',this.value)">'+primeiro+
+      lista.map(function(o){ return '<option value="'+esc(o[0])+'"'+(_fb[campo]===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select>';
+  };
+  const lista=fbFiltrar(_fb.itens,_fb,(document.getElementById('busca')||{}).value);
+  return '<div class="cards" style="margin-bottom:12px">'+
+      card('var(--teal-dark)',r.total,'Total recebido','todas as solicitações','')+
+      card('var(--teal-dark)',r.aguardando,'Aguardando análise','recebidas ou em análise','')+
+      card('var(--teal-dark)',r.desenvolvimento,'Em desenvolvimento','aprovadas ou em andamento','')+
+      card('var(--teal-dark)',r.implementadas,'Implementadas','já estão no sistema','')+
+    '</div>'+
+    '<div class="painel toolbar" style="flex-wrap:wrap;margin-bottom:12px">'+
+      '<div class="campo"><label>Andamento</label>'+sel('filtroStatus',FB_STATUS,'<option value="__abertas"'+(_fb.filtroStatus==='__abertas'?' selected':'')+'>Em aberto</option><option value=""'+(_fb.filtroStatus===''?' selected':'')+'>Todas</option>')+'</div>'+
+      '<div class="campo"><label>Tipo</label>'+sel('filtroTipo',FB_TIPOS,'<option value="">Todos</option>')+'</div>'+
+      '<div class="campo"><label>Prioridade</label>'+sel('filtroPrioridade',FB_PRIORIDADES,'<option value="">Todas</option>')+'</div>'+
+      '<div class="campo"><label>Quem enviou</label>'+sel('filtroQuem',Object.keys(quem).map(function(k){ return [k,quem[k]]; }),'<option value="">Todos</option>')+'</div>'+
+      '<div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn btn-outline" onclick="carregarFeedback()">⟳ Atualizar</button></div>'+
+    '</div>'+
+    (!lista.length?vazio('Nenhuma solicitação aqui','Mude os filtros ou espere chegar a primeira.'):
+    '<div class="tabela-cx"><table class="tab"><thead><tr><th>Solicitação</th><th>Quem enviou</th><th>Tipo</th><th>Prioridade</th><th>Andamento</th><th></th></tr></thead><tbody>'+
+    lista.map(function(it){
+      return '<tr onclick="abrirSolicitacao(\''+esc(it.id)+'\')">'+
+        '<td><b>'+esc(it.titulo)+'</b>'+(it.anexo?' 📎':'')+'<div class="neg-linha">'+esc(fbDataHora(it.criadoEm))+(it.tela?' · tela: '+esc(it.tela):'')+'</div></td>'+
+        '<td>'+esc(it.porNome||it.por)+'</td>'+
+        '<td>'+esc(fbRotulo(FB_TIPOS,it.tipo))+'</td>'+
+        '<td><span class="pill '+(FB_COR_PRIORIDADE[it.prioridade]||'pill-cinza')+'">'+esc(fbRotulo(FB_PRIORIDADES,it.prioridade))+'</span></td>'+
+        '<td><span class="pill '+(FB_COR_STATUS[it.status]||'pill-cinza')+'">'+esc(fbRotulo(FB_STATUS,it.status))+'</span></td>'+
+        '<td style="white-space:nowrap;color:var(--teal-dark);font-weight:600">Abrir →</td></tr>';
+    }).join('')+'</tbody></table></div>');
+}
+let _fbAberta=null;
+function abrirSolicitacao(id){
+  const it=_fb.itens.find(function(x){ return x.id===id; }); if(!it) return;
+  _fbAberta=id;
+  document.getElementById('fbd-titulo').textContent=it.titulo||'Solicitação';
+  document.getElementById('fbd-corpo').innerHTML=
+    '<div class="neg-linha" style="margin-bottom:10px">'+esc(fbRotulo(FB_TIPOS,it.tipo))+' · prioridade '+esc(fbRotulo(FB_PRIORIDADES,it.prioridade))+
+      ' · enviada por <b>'+esc(it.porNome||it.por)+'</b> em '+esc(fbDataHora(it.criadoEm))+(it.tela?' · tela: '+esc(it.tela):'')+'</div>'+
+    '<div class="fb-texto">'+esc(it.descricao)+'</div>'+
+    (it.oQue?'<div class="neg-linha" style="margin-top:6px">Resumo: '+esc(it.oQue)+'</div>':'')+
+    (it.anexo&&it.anexo.url?'<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px" onclick="abrirAnexoFeedback()">📎 Ver print</button>':'')+
+    '<div class="form-grid" style="margin-top:14px">'+
+      '<div class="fg"><label for="fbd-status">Andamento</label><select id="fbd-status">'+FB_STATUS.map(function(s){ return '<option value="'+s[0]+'"'+(it.status===s[0]?' selected':'')+'>'+esc(s[1])+'</option>'; }).join('')+'</select></div>'+
+      '<div class="fg span2"><label for="fbd-resposta">Resposta para quem enviou</label><textarea id="fbd-resposta" maxlength="500" rows="3" placeholder="Ex.: Corrigido, já está no ar.">'+esc(it.resposta||'')+'</textarea></div>'+
+    '</div>'+
+    (it.historico&&it.historico.length?'<div class="neg-linha" style="margin-top:10px">'+it.historico.map(function(h){ return esc(fbDataHora(h.em))+' · '+esc(fbRotulo(FB_STATUS,h.status)); }).join('<br>')+'</div>':'');
+  document.getElementById('fbd-ov').classList.add('open');
+}
+function fecharSolicitacao(){ document.getElementById('fbd-ov').classList.remove('open'); _fbAberta=null; }
+function abrirAnexoFeedback(){
+  const it=_fb.itens.find(function(x){ return x.id===_fbAberta; });
+  if(it&&it.anexo&&it.anexo.url) abrirAnexo(it.anexo.url,it.anexo.nome||'print.jpg');
+}
+async function salvarSolicitacao(){
+  if(!_fbAberta) return;
+  const bt=document.getElementById('fbd-salvar'); bt.disabled=true;
+  try{
+    const j=await pedirFeedback('feedback-status',{id:_fbAberta,status:document.getElementById('fbd-status').value,
+      resposta:document.getElementById('fbd-resposta').value});
+    if(j.item){ const i=_fb.itens.findIndex(function(x){ return x.id===j.item.id; }); if(i>=0) _fb.itens[i]=j.item; }
+    fecharSolicitacao(); mostrarAbaSolicitacoes(); render();
+  }catch(e){ avisoSistema('Não consegui salvar.\n\n'+(e.message||e)); }
+  finally{ bt.disabled=false; }
+}
+
 // Quantos negocios em aberto cada funil tem (para as abas do funil).
 function contarAbertosPorFunil(lista){
   const conta={};
@@ -1950,6 +2259,7 @@ function render(){
   else if(view==='retornos') el.innerHTML=htmlRetornos();
   else if(view==='lixeira') el.innerHTML=htmlLixeira();
   else if(view==='relatorio') el.innerHTML=htmlRelatorio();
+  else if(view==='solicitacoes') el.innerHTML=htmlSolicitacoes();
   else { el.innerHTML=htmlFunil(); ligarArrastar(); }
   preencherListaCidades();
 }
@@ -2319,12 +2629,13 @@ function htmlLista(){
   if(sel){
     const atual=sel.value;
     // Abre em "Em aberto" (11/12/2026); "Encerrados" junta fechados e perdidos.
-    sel.innerHTML='<option value="">Em aberto</option><option value="__encerrados">Encerrados</option><option value="__todas">Todas as etapas</option>'+
+    sel.innerHTML='<option value="">Escolha opção</option><option value="__encerrados">Encerrados</option><option value="__todas">Todas as etapas</option>'+
       etapasDoFunil(funilAtual).map(function(e){ return '<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>'; }).join('');
     sel.value=atual;
     if(sel.value!==atual) sel.value='';
   }
   const hojeLista=hojeISO();
+  // Sem escolha ("Escolha opção"): pela data de entrada, do mais recente ao mais antigo (Vitor, 11/12/2026).
   const ordem=(document.getElementById('f-ordem')||{}).value||'entrada';
   const lista=filtrados().sort(function(a,b){ return compararDaLista(a, b, ordem, hojeLista); });
   if(!lista.length) return vazio('Nada encontrado', ativos().length?'Mude a busca ou os filtros.':'Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
@@ -2460,7 +2771,7 @@ function mudarPeriodoTela(campo, valor){
 function mostrarFiltroPeriodo(){
   const sel=document.getElementById('f-periodo'), box=document.getElementById('f-periodo-datas');
   if(!sel||!box) return;
-  const vale=(view!=='relatorio' && view!=='lixeira');
+  const vale=(view!=='relatorio' && view!=='lixeira' && view!=='solicitacoes');
   document.getElementById('cx-periodo').style.display=vale?'':'none';
   box.style.display=(vale && _tela.periodo==='pers')?'inline-flex':'none';
   document.getElementById('f-periodo-de').value=_tela.de||'';
@@ -4331,6 +4642,8 @@ function fecharHistorico(){ document.getElementById('hist-ov').classList.remove(
 function aplicarPermissoes(){
   const gestor=podeGerenciar();
   document.querySelectorAll('[data-so-gestor]').forEach(function(el){ el.style.display=gestor?'':'none'; });
+  mostrarAbaSolicitacoes();
+  if(String(papel||'').toLowerCase()==='admin') carregarFeedback();
   const h=document.getElementById('btn-hist'); if(h) h.style.display=soAdmin()?'':'none';
   // Quem orca ve as demandas de todos os vendedores: o filtro serve para ele tambem.
   const fv=document.getElementById('f-vendedor'); if(fv) fv.style.display=(gestor||ehOrcamentista())?'':'none';
