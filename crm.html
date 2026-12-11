@@ -168,6 +168,18 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 .campo{display:flex;flex-direction:column;gap:4px}
 .campo>label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-5)}
 .campo-busca{flex:1;min-width:140px}
+/* Exemplo B escolhido pelo Vitor (11/12/2026): funil em abas grandes, com a
+   quantidade de negocios em aberto de cada um. */
+.abas-funil{display:flex;gap:4px;border-bottom:2px solid var(--gray-3);margin:0 0 12px}
+.aba-funil{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:9px 20px;font:700 15px/1.2 inherit;font-family:inherit;color:var(--gray-5);cursor:pointer}
+.aba-funil:hover{color:var(--gray-6)}
+.aba-funil.active{color:var(--teal-dark);border-bottom-color:var(--teal-dark)}
+.aba-funil em{font-style:normal;font-size:11.5px;background:var(--teal-light);color:var(--teal-dark);border-radius:10px;padding:1px 8px;margin-left:6px}
+.aba-funil em:empty{display:none}
+.painel{flex-wrap:nowrap}
+.painel>.view-switch,.painel>.campo{flex-shrink:0}
+.painel>.campo-busca{flex-shrink:1}
+@media(max-width:1100px){.painel{flex-wrap:wrap}}
 .painel .view-switch{background:var(--gray-1);box-shadow:none;padding:4px}
 .painel .view-btn{padding:7px 11px;font-size:13px;font-weight:600;color:var(--gray-6)}
 .painel .view-btn.active{background:var(--teal-dark);color:#fff}
@@ -273,11 +285,11 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
     <div id="lembrete-retornos"></div>
     <div class="cards" id="numeros"></div>
 
+    <div class="abas-funil" id="troca-funil" title="Qual funil mostrar">
+      <button class="aba-funil" id="fb-orcamentos" onclick="setFunil('orcamentos')">📐 Orçamentos <em id="qt-orcamentos"></em></button>
+      <button class="aba-funil" id="fb-vendas" onclick="setFunil('vendas')">🤝 Vendas <em id="qt-vendas"></em></button>
+    </div>
     <div class="toolbar painel">
-      <div class="view-switch" id="troca-funil" title="Qual funil mostrar">
-        <button class="view-btn" id="fb-orcamentos" onclick="setFunil('orcamentos')">📐 Orçamentos</button>
-        <button class="view-btn" id="fb-vendas" onclick="setFunil('vendas')">🤝 Vendas</button>
-      </div>
       <div class="view-switch">
         <button class="view-btn" id="vb-funil" onclick="setView('funil')">Quadro</button>
         <button class="view-btn" id="vb-lista" onclick="setView('lista')">Lista</button>
@@ -292,9 +304,9 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <select class="filtro" id="f-vendedor" onchange="render()" title="Mostrar só os negócios de um vendedor"></select></div>
       <div class="campo" id="cx-etapa" style="display:none"><label for="f-etapa">Etapa</label>
         <select class="filtro" id="f-etapa" onchange="render()"></select></div>
-      <div class="campo" id="cx-ordem" style="display:none"><label for="f-ordem">Ordenar por</label>
+      <div class="campo" id="cx-ordem" style="display:none"><label for="f-ordem">Ordenar</label>
         <select class="filtro" id="f-ordem" onchange="render()" title="Ordem da lista">
-        <option value="contato">Próximo contato</option><option value="recentes">Mais recentes</option>
+        <option value="contato">Próx. contato</option><option value="recentes">Mais recentes</option>
         <option value="valor">Maior valor</option><option value="dias">Mais dias no CRM</option><option value="cliente">Cliente (A–Z)</option>
       </select></div>
       <div class="campo" id="cx-periodo"><label for="f-periodo">Período</label>
@@ -1835,7 +1847,7 @@ function preencherFiltroVendedor(){
   const atual=sel.value;
   // Sem o grupo "Outros" (Ander nao gostou, 09/12/2026): so vendedores e
   // gerentes. Negocio no nome de outra pessoa segue em "Todos os vendedores".
-  sel.innerHTML='<option value="">Todos os vendedores</option>'+
+  sel.innerHTML='<option value="">Todos</option>'+
     vendedoresConhecidos().filter(function(v){ return !v.outro; }).map(function(v){
       return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>';
     }).join('');
@@ -1917,7 +1929,17 @@ function abrirListaDoMes(tipo){
   if(selEtapa && etapaDoTipo){ selEtapa.value=etapaDoTipo.id; render(); }
 }
 
+// Quantos negocios em aberto cada funil tem (para as abas do funil).
+function contarAbertosPorFunil(lista){
+  const conta={};
+  (lista||[]).forEach(function(o){ if(tipoDe(o)!=='aberta') return; const f=funilDoNegocio(o); conta[f]=(conta[f]||0)+1; });
+  return conta;
+}
 function render(){
+  try{
+    const conta=contarAbertosPorFunil(ativos());
+    FUNIS.forEach(function(x){ const e=document.getElementById('qt-'+x.id); if(e) e.textContent=conta[x.id]?String(conta[x.id]):''; });
+  }catch(e){}
   renderNumeros();
   renderLembrete();
   const el=document.getElementById('conteudo');
