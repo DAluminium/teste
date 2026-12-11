@@ -151,6 +151,32 @@ table.tab tbody tr:hover{background:var(--teal-light)}
   .btn-sm{padding:7px 11px}
   .coluna{max-height:none}
 }
+
+/* ===== LAYOUT ESCOLHIDO (11/12/2026, PDF "Lista vendedoras - layout escolhido"),
+   nas cores da marca nova: topo claro com a logo, cartoes numa fileira, painel
+   de filtros com rotulos e tabela com cabecalho escuro. ===== */
+.topbar{background:#fff;color:var(--gray-6);border-bottom:3px solid var(--teal-dark);box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.topbar-logo span{color:var(--gray-5);opacity:1}
+.topbar .btn-ghost{background:#fff;color:var(--gray-6);border-color:var(--gray-3)}
+.topbar .btn-ghost:hover{background:var(--gray-1)}
+.topbar .btn-novo{background:var(--teal-dark);color:#fff;border-color:var(--teal-dark);font-weight:600}
+.topbar .btn-novo:hover{background:var(--teal)}
+.topbar .sync{color:var(--gray-5)}
+.cards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{border-left:0;border-top:3px solid var(--gray-3);border-radius:8px}
+.painel{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;align-items:flex-end;gap:10px}
+.campo{display:flex;flex-direction:column;gap:4px}
+.campo>label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-5)}
+.campo-busca{flex:1;min-width:140px}
+.painel .view-switch{background:var(--gray-1);box-shadow:none;padding:4px}
+.painel .view-btn{padding:7px 11px;font-size:13px;font-weight:600;color:var(--gray-6)}
+.painel .view-btn.active{background:var(--teal-dark);color:#fff}
+.busca-cx{position:relative}
+.busca-cx svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--gray-4);fill:none;stroke-width:2;pointer-events:none}
+.busca-cx .busca{width:100%;padding-left:32px}
+.painel .filtro{font-weight:600}
+table.tab th{background:#3B2416;color:#fff;border-bottom:0}
+#conteudo table.tab .pill{background:transparent;border:1.5px solid currentColor}
 </style>
 <script>
 // ---- MODO ESPELHO ("Ver como", pedido do Ander, 16/10/2026) ----
@@ -188,7 +214,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
     letter-spacing:.08em;text-align:center;text-transform:uppercase;
     box-shadow:0 1px 6px rgba(0,0,0,.3);pointer-events:none}
   body{padding-top:30px}
-  .topbar{top:30px !important;background:#B9770E !important}
+  .topbar{top:30px !important;border-bottom-color:#B9770E !important}
   .bloqueio{padding-top:30px}
   html.dentro-do-portal #faixa-teste{display:none}
   html.dentro-do-portal body{padding-top:0}
@@ -224,7 +250,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
 <!-- APP -->
 <div id="app" style="display:none">
   <div class="topbar">
-    <div class="topbar-logo"><img src="marca/logo-horizontal-branca.png" alt="D'Aluminium"> <span>CRM Comercial</span></div>
+    <div class="topbar-logo"><img src="marca/logo-horizontal.png" alt="D'Aluminium"> <span>CRM Comercial</span></div>
     <div class="topbar-actions">
       <span class="sync" id="sync"></span>
       <button class="btn btn-ghost btn-sm" onclick="atualizarDoBanco(true)" title="Buscar alterações de outras pessoas agora">
@@ -236,7 +262,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <button class="btn btn-ghost btn-sm" id="btn-hist" onclick="abrirHistorico()" style="display:none" title="Quem fez o quê no CRM">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Histórico
       </button>
-      <button class="btn btn-ghost btn-sm" onclick="novoNegocio()">
+      <button class="btn btn-ghost btn-novo btn-sm" onclick="novoNegocio()">
         <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Novo negócio
       </button>
       <button class="btn btn-ghost btn-sm" id="btn-sair" onclick="sairDoCrm()" style="display:none">Sair</button>
@@ -247,7 +273,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
     <div id="lembrete-retornos"></div>
     <div class="cards" id="numeros"></div>
 
-    <div class="toolbar">
+    <div class="toolbar painel">
       <div class="view-switch" id="troca-funil" title="Qual funil mostrar">
         <button class="view-btn" id="fb-orcamentos" onclick="setFunil('orcamentos')">📐 Orçamentos</button>
         <button class="view-btn" id="fb-vendas" onclick="setFunil('vendas')">🤝 Vendas</button>
@@ -259,17 +285,23 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <button class="view-btn" id="vb-relatorio" onclick="setView('relatorio')">Relatório</button>
         <button class="view-btn" id="vb-lixeira" data-so-gestor onclick="setView('lixeira')">Lixeira</button>
       </div>
-      <input class="busca" id="busca" placeholder="Buscar por cliente, telefone, cidade..." oninput="render()">
-      <select class="filtro" id="f-vendedor" data-so-gestor onchange="render()" title="Mostrar só os negócios de um vendedor"></select>
-      <select class="filtro" id="f-etapa" onchange="render()" style="display:none"></select>
-      <select class="filtro" id="f-ordem" onchange="render()" style="display:none" title="Ordem da lista">
-        <option value="contato">Ordenar: Próximo contato</option><option value="recentes">Ordenar: Mais recentes</option>
-        <option value="valor">Ordenar: Maior valor</option><option value="dias">Ordenar: Mais dias no CRM</option><option value="cliente">Ordenar: Cliente (A–Z)</option>
-      </select>
+      <div class="campo campo-busca"><label for="busca">Buscar</label>
+        <div class="busca-cx"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        <input class="busca" id="busca" placeholder="Cliente, telefone ou cidade..." oninput="render()"></div></div>
+      <div class="campo" data-so-gestor><label for="f-vendedor">Vendedor</label>
+        <select class="filtro" id="f-vendedor" onchange="render()" title="Mostrar só os negócios de um vendedor"></select></div>
+      <div class="campo" id="cx-etapa" style="display:none"><label for="f-etapa">Etapa</label>
+        <select class="filtro" id="f-etapa" onchange="render()"></select></div>
+      <div class="campo" id="cx-ordem" style="display:none"><label for="f-ordem">Ordenar por</label>
+        <select class="filtro" id="f-ordem" onchange="render()" title="Ordem da lista">
+        <option value="contato">Próximo contato</option><option value="recentes">Mais recentes</option>
+        <option value="valor">Maior valor</option><option value="dias">Mais dias no CRM</option><option value="cliente">Cliente (A–Z)</option>
+      </select></div>
+      <div class="campo" id="cx-periodo"><label for="f-periodo">Período</label>
       <select class="filtro" id="f-periodo" onchange="mudarPeriodoTela('periodo',this.value)" title="Em aberto: pela data em que entrou. Fechado ou perdido: pela data em que fechou ou foi perdido.">
         <option value="tudo">Qualquer data</option><option value="mes">Este mês</option><option value="mespassado">Mês passado</option>
         <option value="90">Últimos 90 dias</option><option value="ano">Este ano</option><option value="pers">Escolher datas…</option>
-      </select>
+      </select></div>
       <span id="f-periodo-datas" style="display:none;align-items:center;gap:6px">
         <input type="date" class="filtro" id="f-periodo-de" onchange="mudarPeriodoTela('de',this.value)"> até
         <input type="date" class="filtro" id="f-periodo-ate" onchange="mudarPeriodoTela('ate',this.value)">
@@ -1855,8 +1887,8 @@ function setView(v){
   ['funil','lista','retornos','relatorio','lixeira'].forEach(function(x){
     const b=document.getElementById('vb-'+x); if(b) b.classList.toggle('active',x===v);
   });
-  document.getElementById('f-etapa').style.display=(v==='lista')?'':'none';
-  document.getElementById('f-ordem').style.display=(v==='lista')?'':'none';
+  document.getElementById('cx-etapa').style.display=(v==='lista')?'':'none';
+  document.getElementById('cx-ordem').style.display=(v==='lista')?'':'none';
   mostrarFiltroPeriodo();
   render();
 }
@@ -1963,13 +1995,13 @@ function cardDaMeta(vendFiltro){
   const feito=vendidoNoMes(mes,login);
   const pct=Math.round(100*feito/meta);
   const cor=pct>=100?'var(--green)':(pct>=60?'var(--amber)':'var(--red)');
-  return '<div class="card" style="border-left-color:'+cor+'"><div class="card-n">'+pct+'%</div>'+
+  return '<div class="card" style="border-top-color:'+cor+'"><div class="card-n">'+pct+'%</div>'+
     '<div class="card-t">Meta de '+esc(nomeDoMes(mes))+(login&&podeGerenciar()?' · '+esc(nomeDoVendedor(login)):'')+'</div>'+
     '<div class="card-s">'+esc(fmtMoeda(feito)||'R$ 0,00')+' de '+esc(fmtMoeda(meta))+'</div>'+
     '<div style="height:6px;background:var(--gray-2);border-radius:3px;margin-top:6px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,pct)+'%;background:'+cor+'"></div></div></div>';
 }
 function card(cor,n,t,s,clique){
-  return '<div class="card'+(clique?' clica':'')+'" style="border-left-color:'+cor+'"'+(clique?' onclick="'+clique+'"':'')+'>'+
+  return '<div class="card'+(clique?' clica':'')+'" style="border-top-color:'+cor+'"'+(clique?' onclick="'+clique+'"':'')+'>'+
     '<div class="card-n">'+esc(n)+'</div><div class="card-t">'+esc(t)+'</div>'+(s?'<div class="card-s">'+esc(s)+'</div>':'')+'</div>';
 }
 
@@ -2399,7 +2431,7 @@ function mostrarFiltroPeriodo(){
   const sel=document.getElementById('f-periodo'), box=document.getElementById('f-periodo-datas');
   if(!sel||!box) return;
   const vale=(view!=='relatorio' && view!=='lixeira');
-  sel.style.display=vale?'':'none';
+  document.getElementById('cx-periodo').style.display=vale?'':'none';
   box.style.display=(vale && _tela.periodo==='pers')?'inline-flex':'none';
   document.getElementById('f-periodo-de').value=_tela.de||'';
   document.getElementById('f-periodo-ate').value=_tela.ate||'';
