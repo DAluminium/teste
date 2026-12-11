@@ -283,7 +283,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div class="secao">Cliente</div>
       <div class="form-grid">
         <div class="fg span2"><label for="o-cliente">Nome do cliente ou da obra *</label><input id="o-cliente" maxlength="120"></div>
-        <div class="fg"><label for="o-telefone">Telefone / WhatsApp</label>
+        <div class="fg"><label for="o-telefone">Telefone / WhatsApp *</label>
           <div style="display:flex;gap:6px"><input id="o-telefone" type="tel" placeholder="69 99999-9999" style="flex:1;min-width:0">
           <button type="button" class="btn btn-whats btn-sm" onclick="whatsDaFicha()" title="Abrir conversa no WhatsApp">WhatsApp</button></div>
           <div id="o-whats-info" style="display:none;font-size:11.5px;color:var(--gray-5);margin-top:4px"></div></div>
@@ -3339,6 +3339,10 @@ async function salvarFicha(){
   if(document.getElementById('o-nota').value.trim()) anotar();
   if(!f.cliente){ aviso('Falta o cliente','Preencha o nome do cliente ou da obra.'); document.getElementById('o-cliente').focus(); return; }
   if(!f.vendedor){ aviso('Falta o vendedor','Escolha de quem é este negócio.'); return; }
+  // WhatsApp obrigatorio (pedido do Ander, 10/12/2026). Negocio com dados
+  // pessoais apagados (LGPD) nao tem telefone e continua podendo ser salvo.
+  const jaAnonimizado=!!(fichaId && (dados.oportunidades||[]).some(function(o){ return o.id===fichaId && o.anonimizadoEm; }));
+  if(!jaAnonimizado && !numeroWhats(f.telefone)){ aviso('Falta o WhatsApp','Preencha o número de WhatsApp do cliente com DDD (ex.: 69 99999-9999).'); document.getElementById('o-telefone').focus(); return; }
   if(f.telefone && !numeroWhats(f.telefone)){
     if(!await confirmarSistema('O telefone "'+f.telefone+'" parece incompleto (falta o DDD?).\n\nSalvar assim mesmo?')) return;
   }
