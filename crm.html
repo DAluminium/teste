@@ -19,6 +19,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .btn-teal{background:var(--teal);color:white;border-color:var(--teal-dark)}.btn-teal:hover{background:var(--teal-dark)}
 .btn-red{background:var(--red);color:white;border-color:var(--red)}.btn-red:hover{opacity:.9}
 .btn-whats{background:#25D366;color:white;border-color:#25D366}.btn-whats:hover{opacity:.9}
+.whats-ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:none;border-radius:50%;background:#25D366;cursor:pointer;vertical-align:middle}
+.whats-ic:hover{background:#1ebe57}.whats-ic svg{width:18px;height:18px;display:block}
 .btn-sm{padding:4px 10px;font-size:12px}
 .btn-block{width:100%}
 .icon{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
@@ -1340,6 +1342,16 @@ function whatsDoNegocio(o){
   const msg='Olá'+(primeiro?', '+primeiro:'')+'! Aqui é '+(String(usuario||'').split(' ')[0]||'')+", da D'Aluminium.";
   abrirWhats('https://api.whatsapp.com/send?phone='+num+'&text='+encodeURIComponent(msg));
 }
+// Icone do WhatsApp na Lista, entre Telefone e Cidade (pedido do Ander,
+// 10/12/2026). O clique no icone nao abre a ficha da linha.
+const ICONE_WHATS='<svg viewBox="0 0 24 24" aria-hidden="true">'+
+  '<path d="M12 3.6a8.4 8.4 0 0 0-7.2 12.7L3.6 20.4l4.2-1.1A8.4 8.4 0 1 0 12 3.6z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>'+
+  '<path transform="translate(7.3 7.3) scale(.4)" fill="#fff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
+function whatsDaLista(ev, id){
+  if(ev) ev.stopPropagation();
+  const o=ativos().find(function(x){ return x.id===id; });
+  if(o) whatsDoNegocio(o);
+}
 function whatsDaFicha(){
   whatsDoNegocio({telefone:document.getElementById('o-telefone').value, cliente:document.getElementById('o-cliente').value});
 }
@@ -1839,12 +1851,13 @@ function htmlLista(){
   return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
     // A coluna Retorno deu lugar a previsao de fechamento e pagamento (Vitor,
     // 10/12/2026). Os retornos continuam na aba Retornos e no cartao do Quadro.
-    '<th>Cliente</th><th>Telefone</th><th>Cidade</th><th>Etapa</th><th>Valor</th><th>Previsão de fechamento</th><th>Pagamento</th>'+
+    '<th>Cliente</th><th>Telefone</th><th></th><th>Cidade</th><th>Etapa</th><th>Valor</th><th>Previsão de fechamento</th><th>Pagamento</th>'+
     ((podeGerenciar()||ehOrcamentista())?'<th>Vendedor</th>':'')+'<th>Atualizado</th></tr></thead><tbody>'+
     lista.map(function(o){
       return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+
         '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(o.origem?'<div class="neg-linha">'+esc(o.origem)+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap">'+esc(o.telefone||'')+'</td>'+
+        '<td style="text-align:center;padding-left:0;padding-right:0">'+(numeroWhats(o.telefone)?'<button type="button" class="whats-ic" title="Abrir conversa no WhatsApp" aria-label="Abrir conversa no WhatsApp" onclick="whatsDaLista(event,\''+esc(o.id)+'\')">'+ICONE_WHATS+'</button>':'')+'</td>'+
         '<td>'+esc([o.bairro,o.cidade].filter(Boolean).join(' · '))+'</td>'+
         '<td>'+pillDe(o.etapa)+(o.motivoPerda?'<div class="neg-linha">'+esc(o.motivoPerda)+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap">'+fmtMoeda(o.valor)+'</td>'+
