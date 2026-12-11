@@ -111,7 +111,10 @@
     var st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st);
     var bt=document.createElement('button'); bt.id='fbd-botao'; bt.type='button'; bt.style.display='none';
     bt.title='Avisar um erro, dar uma ideia ou contar uma dificuldade com o sistema';
-    bt.textContent='💬 Feedback'; bt.addEventListener('click',abrir);
+    bt.textContent=painelAdmin()?'📋 Feedbacks':'💬 Feedback';
+    bt.setAttribute('data-rotulo',bt.textContent);
+    if(painelAdmin()) bt.title='Ver e responder as solicitações de todos os módulos';
+    bt.addEventListener('click',function(){ if(painelAdmin()) abrirPainel(); else abrir(); });
     // No topo, logo antes do "Sair" do módulo e com o mesmo visual (pedido do
     // Ander, 11/12/2026). Sem "Sair" achado, fica no canto da tela.
     var sair=botaoSairDoTopo();
@@ -156,7 +159,11 @@
       var alvo=ev.target.closest('[data-fbd]'); if(!alvo) return;
       var o=alvo.getAttribute('data-fbd');
       if(o==='fechar-aviso') aviso.style.display='none';
-      else if(o==='ver-solicitacoes'){ aviso.style.display='none'; try{ setView('solicitacoes'); }catch(e){} }
+      else if(o==='ver-solicitacoes'){
+        aviso.style.display='none';
+        if(typeof setView==='function' && document.getElementById('vb-solicitacoes')){ try{ setView('solicitacoes'); }catch(e){} }
+        else abrirPainel();
+      }
     });
     mostrarBotao(); setInterval(mostrarBotao,5000);
     setTimeout(verificarNovas,3000); setInterval(verificarNovas,5*60*1000);
@@ -169,7 +176,7 @@
       if(!j || !j.admin || !Array.isArray(j.itens)) return;
       var novas=j.itens.filter(function(it){ return it.status==='recebido'; });
       var b=document.getElementById('fbd-botao');
-      if(b) b.innerHTML='💬 Feedback'+(novas.length?'<span class="fbd-num">'+novas.length+'</span>':'');
+      if(b) b.innerHTML=escapar(b.getAttribute('data-rotulo')||'💬 Feedback')+(novas.length?'<span class="fbd-num">'+novas.length+'</span>':'');
       if(!novas.length) return;
       var chave=novas.map(function(it){ return it.id; }).sort().join(',');
       var jaVi=''; try{ jaVi=sessionStorage.getItem('fbd-avisadas')||''; }catch(e){}
@@ -180,12 +187,10 @@
       var partes=[];
       if(outras) partes.push(outras+(outras===1?' pedido ou reclamação':' pedidos ou reclamações'));
       if(elogios) partes.push(elogios+(elogios===1?' elogio':' elogios'));
-      var noCrm=(typeof setView==='function') && document.getElementById('vb-solicitacoes');
       var av=document.getElementById('fbd-aviso');
       av.innerHTML='<button type="button" class="fbd-x" data-fbd="fechar-aviso" title="Fechar">×</button>'+
         '🔔 <b>Você tem '+novas.length+(novas.length===1?' solicitação nova':' solicitações novas')+'</b> no Feedback: '+escapar(partes.join(' e '))+'.'+
-        (noCrm?'<br><button type="button" class="fbd-bt forte" data-fbd="ver-solicitacoes">Ver solicitações</button>'
-              :'<div style="margin-top:6px;color:#6B7280;font-size:12.5px">Veja no CRM, na aba <b style="color:inherit">Solicitações</b>.</div>');
+        '<br><button type="button" class="fbd-bt forte" data-fbd="ver-solicitacoes">Ver solicitações</button>';
       av.style.display='block';
     }).catch(function(){});
   }
@@ -195,7 +200,11 @@
     return lista[0]||null;
   }
   // O botão só aparece com crachá válido (some na tela de entrada).
-  function mostrarBotao(){ var b=document.getElementById('fbd-botao'); if(b) b.style.display=(cracha()&&registroDaPagina()&&!soAviso())?(b.className==='fbd-flutuante'?'block':''):'none'; }
+  function mostrarBotao(){
+    var b=document.getElementById('fbd-botao'); if(!b) return;
+    var pode=cracha()&&registroDaPagina()&&!soAviso()&&(!painelAdmin()||souAdmin());
+    b.style.display=pode?(b.className==='fbd-flutuante'?'block':''):'none';
+  }
   function desenharTipos(){
     document.getElementById('fbd-tipos').innerHTML=TIPOS.map(function(t){
       return '<button type="button" class="fbd-tipo'+(estado.tipo===t[0]?' on':'')+'" data-fbd="tipo:'+t[0]+'">'+escapar(t[1])+'</button>';
@@ -253,6 +262,145 @@
     }).catch(function(e){ el.innerHTML='<div class="fbd-vazio">Não consegui carregar: '+escapar((e&&e.message)||e)+'</div>'; });
   }
 
-  window.FeedbackDal={abrir:abrir};
+  // ---- painel do Admin: todas as solicitações (Portal e "Ver solicitações") ----
+  // Quem pode ver todas e mudar o andamento é o Worker que decide (crachá de
+  // admin); aqui é só a tela.
+  var MODULOS={crm:'CRM',compras:'Compras',financeiro:'Financeiro',fabrica:'Fábrica',obra:'Obra',acompanhamento:'Acompanhamento',estoque:'Estoque'};
+  var PRIORIDADES={baixa:'Baixa',media:'Média',alta:'Alta',urgente:'Urgente'};
+  var painel={itens:[],filtroAndamento:'__abertas',filtroModulo:'',filtroTipo:'',aberta:''};
+  function painelAdmin(){ try{ return (typeof FEEDBACK_PAINEL_ADMIN!=='undefined') && !!FEEDBACK_PAINEL_ADMIN; }catch(e){ return false; } }
+  function encerrada(it){ return it.status==='implementado'||it.status==='descartado'||it.status==='lido'; }
+  function filtrarPainel(itens){
+    var peso={urgente:0,alta:1,media:2,baixa:3};
+    return itens.filter(function(it){
+      if(painel.filtroAndamento==='__abertas' && encerrada(it)) return false;
+      if(painel.filtroAndamento && painel.filtroAndamento!=='__abertas' && it.status!==painel.filtroAndamento) return false;
+      if(painel.filtroModulo && it.modulo!==painel.filtroModulo) return false;
+      if(painel.filtroTipo && it.tipo!==painel.filtroTipo) return false;
+      return true;
+    }).sort(function(a,b){
+      var na=a.status==='recebido'?0:1, nb=b.status==='recebido'?0:1; if(na!==nb) return na-nb;
+      var pa=peso[a.prioridade]==null?9:peso[a.prioridade], pb=peso[b.prioridade]==null?9:peso[b.prioridade]; if(pa!==pb) return pa-pb;
+      return String(b.criadoEm||'').localeCompare(String(a.criadoEm||''));
+    });
+  }
+  function montarPainel(){
+    if(document.getElementById('fbp-fundo')) return;
+    var st=document.createElement('style'); st.textContent=''+
+      '#fbp-fundo{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:none;align-items:center;justify-content:center;padding:16px}'+
+      '#fbp-fundo.aberto{display:flex}'+
+      '#fbp-janela{background:#fff;color:#1F2937;border-radius:14px;width:min(900px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px;text-align:left}'+
+      '#fbp-janela *{box-sizing:border-box}'+
+      '.fbp-cartoes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}'+
+      '.fbp-cartao{border:1px solid #E5E7EB;border-top:3px solid #994B22;border-radius:10px;padding:8px 10px}'+
+      '.fbp-cartao b{display:block;font-size:20px;color:#1F2937}'+
+      '.fbp-cartao span{font-size:11.5px;color:#6B7280;text-transform:uppercase;font-weight:700;letter-spacing:.03em}'+
+      '.fbp-filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}'+
+      '.fbp-filtros label{font-size:11px;font-weight:700;text-transform:uppercase;color:#4B5563;display:block;margin-bottom:3px}'+
+      '.fbp-item{border:1px solid #E5E7EB;border-radius:10px;padding:9px 12px;margin-bottom:7px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}'+
+      '.fbp-item:hover{border-color:#994B22;background:#FBF6F2}'+
+      '.fbp-item.nova{border-left:4px solid #DC2626}'+
+      '.fbp-pills{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}'+
+      '.fbp-texto{white-space:pre-wrap;background:#F9FAFB;border-radius:8px;padding:10px 12px;line-height:1.5}'+
+      '@media(max-width:640px){.fbp-cartoes{grid-template-columns:repeat(2,1fr)}}';
+    document.head.appendChild(st);
+    var fundo=document.createElement('div'); fundo.id='fbp-fundo';
+    fundo.innerHTML='<div id="fbp-janela" role="dialog" aria-modal="true" aria-labelledby="fbp-titulo">'+
+      '<div class="fbd-topo"><span id="fbp-titulo">📋 Solicitações do Feedback</span><button type="button" class="fbd-x" data-fbp="fechar" title="Fechar">×</button></div>'+
+      '<div class="fbd-corpo" id="fbp-corpo"></div>'+
+      '<div class="fbd-pe" id="fbp-pe"></div></div>';
+    document.body.appendChild(fundo);
+    fundo.addEventListener('click',function(ev){
+      if(ev.target===fundo){ fecharPainel(); return; }
+      var alvo=ev.target.closest('[data-fbp]'); if(!alvo) return;
+      var o=alvo.getAttribute('data-fbp');
+      if(o==='fechar') fecharPainel();
+      else if(o==='voltar'){ painel.aberta=''; desenharPainel(); }
+      else if(o==='atualizar') carregarPainel();
+      else if(o==='salvar') salvarAndamento();
+      else if(o.indexOf('abrir:')===0){ painel.aberta=o.slice(6); desenharPainel(); }
+    });
+    fundo.addEventListener('change',function(ev){
+      var f=ev.target.getAttribute('data-fbp-filtro'); if(!f) return;
+      painel[f]=ev.target.value; desenharPainel();
+    });
+    document.addEventListener('keydown',function(ev){ if(ev.key==='Escape' && fundo.classList.contains('aberto')) fecharPainel(); });
+  }
+  function abrirPainel(){
+    montarPainel(); painel.aberta='';
+    var av=document.getElementById('fbd-aviso'); if(av) av.style.display='none';
+    document.getElementById('fbp-fundo').classList.add('aberto');
+    carregarPainel();
+  }
+  function fecharPainel(){ var f=document.getElementById('fbp-fundo'); if(f) f.classList.remove('aberto'); }
+  function carregarPainel(){
+    document.getElementById('fbp-corpo').innerHTML='<div class="fbd-vazio">Carregando...</div>';
+    document.getElementById('fbp-pe').innerHTML='';
+    pedir('feedback-listar',{}).then(function(j){
+      if(j.desligada){ document.getElementById('fbp-corpo').innerHTML='<div class="fbd-vazio">A Central ainda não foi ligada no banco.</div>'; return; }
+      if(!j.admin){ document.getElementById('fbp-corpo').innerHTML='<div class="fbd-vazio">Só o administrador vê todas as solicitações.</div>'; return; }
+      painel.itens=Array.isArray(j.itens)?j.itens:[];
+      desenharPainel(); verificarNovas();
+    }).catch(function(e){ document.getElementById('fbp-corpo').innerHTML='<div class="fbd-vazio">Não consegui carregar: '+escapar((e&&e.message)||e)+'</div>'; });
+  }
+  function pill(texto,cor){ return '<span class="fbd-pill" style="color:'+cor+';border-color:'+cor+'">'+escapar(texto)+'</span>'; }
+  function opcoes(lista,atual,primeiras){
+    return primeiras+lista.map(function(o){ return '<option value="'+escapar(o[0])+'"'+(atual===o[0]?' selected':'')+'>'+escapar(o[1])+'</option>'; }).join('');
+  }
+  function desenharPainel(){
+    var corpo=document.getElementById('fbp-corpo'), pe=document.getElementById('fbp-pe');
+    if(painel.aberta){ desenharDetalhe(); return; }
+    var it=painel.itens;
+    var novas=it.filter(function(x){ return x.status==='recebido'; }).length;
+    var andamento=it.filter(function(x){ return x.status==='analise'||x.status==='aprovado'||x.status==='desenvolvimento'; }).length;
+    var elogios=it.filter(function(x){ return x.tipo==='elogio'; }).length;
+    var lista=filtrarPainel(it);
+    var mods=Object.keys(MODULOS).map(function(k){ return [k,MODULOS[k]]; });
+    corpo.innerHTML='<div class="fbp-cartoes">'+
+        '<div class="fbp-cartao"><b>'+novas+'</b><span>Novas</span></div>'+
+        '<div class="fbp-cartao"><b>'+andamento+'</b><span>Em andamento</span></div>'+
+        '<div class="fbp-cartao"><b>'+elogios+'</b><span>Elogios</span></div>'+
+        '<div class="fbp-cartao"><b>'+it.length+'</b><span>Total</span></div></div>'+
+      '<div class="fbp-filtros">'+
+        '<div><label for="fbp-f1">Andamento</label><select class="fbd-campo" id="fbp-f1" data-fbp-filtro="filtroAndamento">'+opcoes(STATUS,painel.filtroAndamento,'<option value="__abertas"'+(painel.filtroAndamento==='__abertas'?' selected':'')+'>Em aberto</option><option value=""'+(painel.filtroAndamento===''?' selected':'')+'>Todas</option>')+'</select></div>'+
+        '<div><label for="fbp-f2">Módulo</label><select class="fbd-campo" id="fbp-f2" data-fbp-filtro="filtroModulo">'+opcoes(mods,painel.filtroModulo,'<option value="">Todos</option>')+'</select></div>'+
+        '<div><label for="fbp-f3">Tipo</label><select class="fbd-campo" id="fbp-f3" data-fbp-filtro="filtroTipo">'+opcoes(TIPOS,painel.filtroTipo,'<option value="">Todos</option>')+'</select></div>'+
+      '</div>'+
+      (!lista.length?'<div class="fbd-vazio">Nenhuma solicitação aqui. Mude os filtros para ver as encerradas.</div>':
+      lista.map(function(x){
+        var cor=COR_STATUS[x.status]||'#6B7280';
+        return '<div class="fbp-item'+(x.status==='recebido'?' nova':'')+'" data-fbp="abrir:'+escapar(x.id)+'">'+
+          '<div><b>'+escapar(x.titulo)+'</b>'+(x.anexo?' 📎':'')+
+          '<div class="fbd-linha">'+escapar(MODULOS[x.modulo]||x.modulo||'—')+' · '+escapar(rotulo(TIPOS,x.tipo))+' · '+escapar(x.porNome||x.por||'')+' · '+escapar(dataHora(x.criadoEm))+'</div></div>'+
+          '<div class="fbp-pills">'+(x.tipo!=='elogio'?pill(PRIORIDADES[x.prioridade]||x.prioridade||'—','#6B7280'):'')+pill(rotulo(STATUS,x.status),cor)+'</div></div>';
+      }).join(''));
+    pe.innerHTML='<button type="button" class="fbd-bt" data-fbp="atualizar">⟳ Atualizar</button><button type="button" class="fbd-bt forte" data-fbp="fechar">Fechar</button>';
+  }
+  function desenharDetalhe(){
+    var x=null; for(var i=0;i<painel.itens.length;i++){ if(painel.itens[i].id===painel.aberta) x=painel.itens[i]; }
+    if(!x){ painel.aberta=''; desenharPainel(); return; }
+    document.getElementById('fbp-corpo').innerHTML=
+      '<div style="font-weight:700;font-size:15px;margin-bottom:4px">'+escapar(x.titulo)+'</div>'+
+      '<div class="fbd-linha" style="margin-bottom:10px">'+escapar(MODULOS[x.modulo]||x.modulo||'—')+' · '+escapar(rotulo(TIPOS,x.tipo))+
+        (x.tipo!=='elogio'?' · prioridade '+escapar(PRIORIDADES[x.prioridade]||x.prioridade||'—'):'')+
+        ' · enviada por <b>'+escapar(x.porNome||x.por||'')+'</b> em '+escapar(dataHora(x.criadoEm))+(x.tela?' · tela: '+escapar(x.tela):'')+'</div>'+
+      '<div class="fbp-texto">'+escapar(x.descricao)+'</div>'+
+      (x.anexo?'<div class="fbd-dica">📎 Tem print anexado: abra pelo CRM, na aba Solicitações.</div>':'')+
+      '<label class="fbd-rot" for="fbp-andamento">Andamento</label><select class="fbd-campo" id="fbp-andamento" style="max-width:260px">'+opcoes(STATUS,x.status,'')+'</select>'+
+      '<label class="fbd-rot" for="fbp-resposta">Resposta para quem enviou</label><textarea class="fbd-campo" id="fbp-resposta" maxlength="500" placeholder="Ex.: Corrigido, já está no ar. Obrigado!">'+escapar(x.resposta||'')+'</textarea>'+
+      '<div class="fbd-dica">Quem enviou vê a resposta em 💬 Feedback → Minhas solicitações.</div>'+
+      '<div class="fbd-msg" id="fbp-msg" role="alert"></div>';
+    document.getElementById('fbp-pe').innerHTML='<button type="button" class="fbd-bt" data-fbp="voltar">← Voltar</button><button type="button" class="fbd-bt forte" id="fbp-salvar" data-fbp="salvar">Salvar</button>';
+  }
+  function salvarAndamento(){
+    var bt=document.getElementById('fbp-salvar'); bt.disabled=true;
+    pedir('feedback-status',{id:painel.aberta,status:document.getElementById('fbp-andamento').value,resposta:document.getElementById('fbp-resposta').value})
+    .then(function(j){
+      if(j.item){ for(var i=0;i<painel.itens.length;i++){ if(painel.itens[i].id===j.item.id) painel.itens[i]=j.item; } }
+      painel.aberta=''; desenharPainel(); verificarNovas();
+    }).catch(function(e){ document.getElementById('fbp-msg').textContent='Não consegui salvar: '+((e&&e.message)||e); bt.disabled=false; });
+  }
+
+  window.FeedbackDal={abrir:abrir,abrirPainel:abrirPainel};
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',montar); else montar();
 })();
