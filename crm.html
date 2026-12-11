@@ -306,7 +306,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <select class="filtro" id="f-etapa" onchange="render()"></select></div>
       <div class="campo" id="cx-ordem" style="display:none"><label for="f-ordem">Ordenar</label>
         <select class="filtro" id="f-ordem" onchange="render()" title="Ordem da lista">
-        <option value="contato">Próx. contato</option><option value="recentes">Mais recentes</option>
+        <option value="entrada">Entrada (mais recente)</option><option value="contato">Próx. contato</option><option value="recentes">Mais recentes</option>
         <option value="valor">Maior valor</option><option value="dias">Mais dias no CRM</option><option value="cliente">Cliente (A–Z)</option>
       </select></div>
       <div class="campo" id="cx-periodo"><label for="f-periodo">Período</label>
@@ -1476,12 +1476,14 @@ function podeEnviarParaOutroFunil(o){ return podeMoverNoFunil(o); }
 function pillDe(id){
   const e=etapaDe(id);
   const c=e?CORES.find(function(x){ return x.id===e.cor; }):null;
-  return '<span class="pill '+(c?c.pill:'pill-cinza')+'">'+esc(e?e.nome:'Sem etapa')+'</span>';
+  // Cor da marca em todas as etapas (11/12/2026, pedido do Vitor). A cor
+  // escolhida em Cadastros continua gravada, mas nao pinta mais a tela.
+  return '<span class="pill pill-teal'+(c?'':' pill-sem-etapa')+'">'+esc(e?e.nome:'Sem etapa')+'</span>';
 }
 function corDe(id){
   const e=etapaDe(id);
   const c=e?CORES.find(function(x){ return x.id===e.cor; }):null;
-  return c?c.cor:'var(--gray-3)';
+  return c?'var(--teal-dark)':'var(--gray-3)';
 }
 
 // ---- WHATSAPP ----
@@ -1959,11 +1961,11 @@ function cardAReceber(lista, hoje){
   if(!RECEBIDO_PELO_FINANCEIRO){
     if(!rec.previsto) return '';
     const n=(lista||[]).filter(function(o){ return tipoDe(o)==='aberta' && parcelasDoRecebimento(o).length; }).length;
-    return card('var(--amber)', fmtMoeda(rec.previsto), 'Previsão de recebimento',
+    return card('var(--teal-dark)', fmtMoeda(rec.previsto), 'Previsão de recebimento',
       n+' negócio'+(n>1?'s':'')+' em aberto', "setView('relatorio')");
   }
   if(!rec.aReceber && !rec.previsto) return '';
-  return card('var(--amber)', fmtMoeda(rec.aReceber)||'R$ 0,00', 'A receber',
+  return card('var(--teal-dark)', fmtMoeda(rec.aReceber)||'R$ 0,00', 'A receber',
     (rec.vendasAReceber?rec.vendasAReceber+' venda'+(rec.vendasAReceber>1?'s':'')+' fechada'+(rec.vendasAReceber>1?'s':'')+' · ':'')+
     (rec.previsto?'+ '+fmtMoeda(rec.previsto)+' previsto':'nada previsto'), "setView('relatorio')");
 }
@@ -1999,12 +2001,12 @@ function renderNumeros(){
   const qual=per?'no período':'no mês';
   const abrir=function(tipo){ return per?"abrirListaDoPeriodo('"+tipo+"','"+per.de+"','"+per.ate+"')":"abrirListaDoMes('"+tipo+"')"; };
   document.getElementById('numeros').innerHTML=
-    card('var(--blue)',emOrcamento.length,'Em orçamento',(faltaInfo.length?faltaInfo.length+' com falta de informação':'')+(per?(faltaInfo.length?' · ':'')+'entraram no período':''),"setFunil('orcamentos')")+
-    card('var(--teal)',abertos.length,'Em negociação',(fmtMoeda(somaAbertos)||'sem valor informado')+(per?' · entraram no período':' · total em aberto'),"setFunil('vendas')")+
+    card('var(--teal-dark)',emOrcamento.length,'Em orçamento',(faltaInfo.length?faltaInfo.length+' com falta de informação':'')+(per?(faltaInfo.length?' · ':'')+'entraram no período':''),"setFunil('orcamentos')")+
+    card('var(--teal-dark)',abertos.length,'Em negociação',(fmtMoeda(somaAbertos)||'sem valor informado')+(per?' · entraram no período':' · total em aberto'),"setFunil('vendas')")+
     card(venc.length?'var(--red)':'var(--gray-3)',venc.length,'Retornos para hoje',(venc.length?'incluindo atrasados · ':'nada pendente · ')+'todos os períodos',"setView('retornos')")+
-    card('var(--green)',ganhosMes.length,'Fechados '+qual,fmtMoeda(somaGanhos)||'—',abrir('ganho'))+
-    card('var(--red)',perdidosMes.length,'Perdidos '+qual,somaPerdidos?fmtMoeda(somaPerdidos):'',abrir('perdido'))+
-    card('var(--purple)',taxa,per?'Conversão no período':'Conversão (90 dias)',g90+' fechados · '+p90+' perdidos',"setView('relatorio')")+
+    card('var(--teal-dark)',ganhosMes.length,'Fechados '+qual,fmtMoeda(somaGanhos)||'—',abrir('ganho'))+
+    card('var(--teal-dark)',perdidosMes.length,'Perdidos '+qual,somaPerdidos?fmtMoeda(somaPerdidos):'',abrir('perdido'))+
+    card('var(--teal-dark)',taxa,per?'Conversão no período':'Conversão (90 dias)',g90+' fechados · '+p90+' perdidos',"setView('relatorio')")+
     cardAReceber(lista, hoje)+
     cardDaMeta(vend);
   const c=document.getElementById('conta-retornos');
@@ -2019,7 +2021,7 @@ function cardDaMeta(vendFiltro){
   if(!meta) return '';
   const feito=vendidoNoMes(mes,login);
   const pct=Math.round(100*feito/meta);
-  const cor=pct>=100?'var(--green)':(pct>=60?'var(--amber)':'var(--red)');
+  const cor='var(--teal-dark)'; // cor da marca (11/12/2026); o % mostra o andamento
   return '<div class="card" style="border-top-color:'+cor+'"><div class="card-n">'+pct+'%</div>'+
     '<div class="card-t">Meta de '+esc(nomeDoMes(mes))+(login&&podeGerenciar()?' · '+esc(nomeDoVendedor(login)):'')+'</div>'+
     '<div class="card-s">'+esc(fmtMoeda(feito)||'R$ 0,00')+' de '+esc(fmtMoeda(meta))+'</div>'+
@@ -2323,7 +2325,7 @@ function htmlLista(){
     if(sel.value!==atual) sel.value='';
   }
   const hojeLista=hojeISO();
-  const ordem=(document.getElementById('f-ordem')||{}).value||'contato';
+  const ordem=(document.getElementById('f-ordem')||{}).value||'entrada';
   const lista=filtrados().sort(function(a,b){ return compararDaLista(a, b, ordem, hojeLista); });
   if(!lista.length) return vazio('Nada encontrado', ativos().length?'Mude a busca ou os filtros.':'Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
   const comVendedor=(podeGerenciar()||ehOrcamentista());
@@ -2331,7 +2333,7 @@ function htmlLista(){
   // na ficha) e Ultima conversa; entraram Proximo contato e Impedimento.
   return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
     '<th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th><th>Próximo contato</th><th>Impedimento</th>'+
-    (comVendedor?'<th>Vendedor</th>':'')+'<th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
+    (comVendedor?'<th>Vendedor</th>':'')+'<th>Entrada</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
     lista.map(function(o){
       const px=proximoContato(o, hojeLista);
       const dias=diasNoCrm(o, hojeLista);
@@ -2346,6 +2348,7 @@ function htmlLista(){
           (px.grupo!==4 && o.retornoOQue?'<div class="neg-linha" style="white-space:normal;max-width:220px">'+esc(o.retornoOQue)+'</div>':'')+'</td>'+
         '<td>'+(textoDoImpedimento(o)?esc(textoDoImpedimento(o)):'—')+'</td>'+
         (comVendedor?'<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td>':'')+
+        '<td style="white-space:nowrap">'+(o.criadoEm?esc(fmtData(o.criadoEm)):'—')+'</td>'+
         '<td style="white-space:nowrap;text-align:right" title="'+(o.criadoEm?'Entrou no CRM em '+esc(fmtData(o.criadoEm)):'')+'">'+
           '<b>'+(dias===null?'—':dias+(tipoDe(o)!=='aberta'?' dia'+(dias===1?'':'s'):''))+'</b>'+
           '<div class="neg-linha">'+esc(textoDiasNaEtapa(o, hojeLista))+'</div></td></tr>';
@@ -2353,6 +2356,8 @@ function htmlLista(){
     '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+lista.length+' negócio'+(lista.length>1?'s':'')+'.</div>';
 }
 function compararDaLista(a, b, ordem, hoje){
+  // Padrao desde 11/12/2026 (pedido do Vitor): quem entrou por ultimo vem primeiro.
+  if(ordem==='entrada') return String(b.criadoEm||'').localeCompare(String(a.criadoEm||''));
   if(ordem==='recentes') return String(b.atualizadoEm||'').localeCompare(String(a.atualizadoEm||''));
   if(ordem==='valor') return (Number(b.valor)||0)-(Number(a.valor)||0);
   if(ordem==='dias') return (diasNoCrm(b, hoje)||0)-(diasNoCrm(a, hoje)||0);
@@ -2537,13 +2542,13 @@ function htmlRelatorio(){
   });
   const valorAberto=soma(abertosRel,function(o){ return Number(o.valor); });
   h+='<div class="cards">'+
-    card('var(--blue)',entraram.length,'Entraram','negócios novos no período','')+
-    card('var(--teal)',abertosRel.length,'Em negociação',(valorAberto?fmtMoeda(valorAberto)+' · ':'')+'em aberto, entraram no período','')+
-    card('var(--green)',ganhos.length,'Fechados',fmtMoeda(valorGanho)||'—','')+
-    card('var(--red)',perdidos.length,'Perdidos',valorPerdido?fmtMoeda(valorPerdido):'—','')+
-    card('var(--purple)',conv(ganhos.length,perdidos.length),'Conversão','fechados ÷ (fechados + perdidos)','')+
-    card('var(--teal)',ganhos.length?fmtMoeda(valorGanho/ganhos.length):'—','Ticket médio','valor médio do fechado','')+
-    (comissao?card('var(--amber)',fmtMoeda(comissao),'Comissão de indicação','dos fechados no período',''):'')+
+    card('var(--teal-dark)',entraram.length,'Entraram','negócios novos no período','')+
+    card('var(--teal-dark)',abertosRel.length,'Em negociação',(valorAberto?fmtMoeda(valorAberto)+' · ':'')+'em aberto, entraram no período','')+
+    card('var(--teal-dark)',ganhos.length,'Fechados',fmtMoeda(valorGanho)||'—','')+
+    card('var(--teal-dark)',perdidos.length,'Perdidos',valorPerdido?fmtMoeda(valorPerdido):'—','')+
+    card('var(--teal-dark)',conv(ganhos.length,perdidos.length),'Conversão','fechados ÷ (fechados + perdidos)','')+
+    card('var(--teal-dark)',ganhos.length?fmtMoeda(valorGanho/ganhos.length):'—','Ticket médio','valor médio do fechado','')+
+    (comissao?card('var(--teal-dark)',fmtMoeda(comissao),'Comissão de indicação','dos fechados no período',''):'')+
   '</div>';
 
   // Tabela unica por etapa (pedido de 11/12/2026). O filtro "situacao" vale
