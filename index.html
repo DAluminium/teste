@@ -4,9 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Portal · Daluminium</title>
+<link rel="icon" type="image/png" href="marca/simbolo.png">
 <style>
 :root{
-  --teal:#1FB6CF;--teal-dark:#0E8FA6;--teal-light:#E6F8FB;
+  /* Identidade visual nova (11/12/2026, pasta da agencia): terracota #994B22.
+     Os nomes --teal* ficaram para nao mexer no resto do arquivo. */
+  --teal:#B0633A;--teal-dark:#994B22;--teal-light:#F6ECE5;
+  --marca-verde:#426846;--marca-cinza:#E2E2E2;
   --red:#C0392B;--red-light:#FDF0EE;
   --green:#1A7A45;--green-light:#EDFAF3;
   --amber:#B9770E;--amber-light:#FEF7E6;
@@ -19,14 +23,15 @@
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--gray-1);color:var(--gray-6);min-height:100vh}
 
 /* LOGIN */
-.login-screen{display:none;position:fixed;inset:0;background:linear-gradient(135deg,var(--teal-dark) 0%,#0a6678 100%);z-index:9999;align-items:center;justify-content:center}
+.login-screen{display:none;position:fixed;inset:0;background:linear-gradient(135deg,var(--teal-dark) 0%,#6E3517 100%);z-index:9999;align-items:center;justify-content:center}
 .login-screen.active{display:flex}
 .login-box{background:white;border-radius:16px;padding:2.5rem;width:min(400px,90vw);box-shadow:0 20px 60px rgba(0,0,0,0.3);text-align:center}
-.login-logo{font-size:32px;font-weight:800;color:var(--teal-dark);letter-spacing:.04em;margin-bottom:4px}
+.login-logo{margin:0 auto 10px}
+.login-logo img{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}
 .login-tagline{font-size:13px;color:var(--gray-4);margin-bottom:2rem}
 .login-label{font-size:11px;font-weight:700;color:var(--gray-5);text-align:left;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
 .login-input{width:100%;padding:11px 14px;border-radius:var(--radius);border:1.5px solid var(--gray-3);font-size:14px;font-family:inherit;margin-bottom:12px;transition:border-color .15s}
-.login-input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(31,182,207,.12)}
+.login-input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(153,75,34,.14)}
 .login-btn{width:100%;padding:12px;border-radius:var(--radius);border:none;background:var(--teal-dark);color:white;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;margin-top:4px;transition:background .15s}
 .login-btn:hover{background:var(--teal)}
 .login-error{font-size:12px;color:var(--red);margin-top:10px;display:none;padding:8px 12px;background:var(--red-light);border-radius:6px}
@@ -35,7 +40,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .portal{display:none;min-height:100vh}
 .portal.active{display:block}
 .topbar{background:var(--teal-dark);color:white;padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,0.15)}
-.topbar-logo{font-size:16px;font-weight:700;letter-spacing:.04em}
+.topbar-logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;letter-spacing:.04em}
+.topbar-logo img{height:30px;width:auto;display:block}
 .topbar-logo span{opacity:.7;font-weight:400;font-size:12px;margin-left:8px}
 .topbar-user{display:flex;align-items:center;gap:12px;font-size:13px}
 .topbar-user strong{opacity:.9}
@@ -122,7 +128,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .form-group.span2{grid-column:1/-1}
 label{font-size:11px;font-weight:700;color:var(--gray-5);text-transform:uppercase;letter-spacing:.04em}
 input[type=text],input[type=password],select{padding:8px 10px;border-radius:8px;border:1.5px solid var(--gray-3);font-size:13px;font-family:inherit;color:var(--gray-6);width:100%}
-input:focus,select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(31,182,207,.12)}
+input:focus,select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(153,75,34,.14)}
 .btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:8px;border:1px solid transparent;font-size:13px;font-family:inherit;cursor:pointer;font-weight:500}
 .btn-teal{background:var(--teal-dark);color:white}.btn-teal:hover{background:var(--teal)}
 .btn-outline{background:white;color:var(--gray-6);border-color:var(--gray-3)}.btn-outline:hover{background:var(--gray-1)}
@@ -234,7 +240,7 @@ font-size:11.5px;padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.
 <!-- LOGIN -->
 <div class="login-screen active" id="login-screen">
   <div class="login-box">
-    <div class="login-logo">DALUMINIUM</div>
+    <div class="login-logo"><img src="marca/logo-horizontal.png" alt="D'Aluminium"></div>
     <div class="login-tagline">Portal de Acesso · Equipe</div>
     <label class="login-label">Usuário</label>
     <input class="login-input" id="login-user" type="text" placeholder="Digite seu usuário" autocomplete="username">
@@ -248,7 +254,7 @@ font-size:11.5px;padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.
 <!-- PORTAL -->
 <div class="portal" id="portal">
   <div class="topbar">
-    <div class="topbar-logo">DALUMINIUM <span>Portal</span></div>
+    <div class="topbar-logo"><img src="marca/logo-horizontal-branca.png" alt="D'Aluminium"> <span>Portal</span></div>
     <div class="topbar-user">
       <strong id="topbar-nome"></strong>
       <button class="btn-sair" onclick="abrirMeuPerfil()" title="Ver seu cargo, o que você pode fazer e trocar sua senha">👤 Meu perfil</button>
@@ -1796,7 +1802,7 @@ function renderFornecedores() {
       (cadastrados.length ? 'Nenhum fornecedor com esse filtro.' : 'Nenhum fornecedor cadastrado ainda.') + '</div>';
     return;
   }
-  const corUso = { compras: '#0E8FA6', financeiro: '#1e7d4f', ambos: '#7B2D8B' };
+  const corUso = { compras: '#994B22', financeiro: '#1e7d4f', ambos: '#7B2D8B' };
   el.innerHTML = lista.map(function (f) {
     const falta = faltandoNoForn(f);
     return '<div onclick="openFornecedor(\'' + escTexto(f.id) + '\')" style="cursor:pointer;border:1px solid var(--gray-2);border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap' + (f.inativo ? ';opacity:.6;background:var(--gray-1)' : '') + '">' +
@@ -3879,7 +3885,7 @@ function janelaSistemaGeral(op){
     botoes.forEach(function(b){
       const e=document.createElement('button');
       e.type='button'; e.textContent=b.rotulo;
-      e.style.cssText=btn+(b.principal?'#0E8FA6;background:#1FB6CF;color:#fff':'#DEE1E5;background:#fff;color:#23282F');
+      e.style.cssText=btn+(b.principal?'#7E3E1C;background:#994B22;color:#fff':'#DEE1E5;background:#fff;color:#23282F');
       e.onclick=function(){ fechar(b.valor); };
       j.querySelector('[data-b]').appendChild(e);
     });
