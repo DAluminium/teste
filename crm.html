@@ -1264,7 +1264,9 @@ function somaDias(iso,n){
 }
 function fmtData(iso){
   if(!iso||!/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
-  const p=iso.slice(0,10).split('-');
+  // Data com hora vem em UTC (agoraISO): depois das 20h de Porto Velho ja e o
+  // dia seguinte. Mostra sempre o dia local (defeito visto em 10/12/2026).
+  const p=diaLocalDe(iso).slice(0,10).split('-');
   return p[2]+'/'+p[1]+'/'+p[0];
 }
 function esc(s){
