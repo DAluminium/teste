@@ -355,7 +355,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label>Tipo de solicitação *</label><div class="fb-tipos" id="fb-tipos"></div></div>
         <div class="form-grid" style="margin-top:12px">
           <div class="fg span2"><label for="fb-titulo">Assunto *</label><input id="fb-titulo" maxlength="120" placeholder="Ex.: Não consigo achar os retornos pendentes"></div>
-          <div class="fg"><label for="fb-prioridade">Prioridade</label><select id="fb-prioridade"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select></div>
+          <div class="fg" id="fb-caixa-prioridade"><label for="fb-prioridade">Prioridade</label><select id="fb-prioridade"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select></div>
           <div class="fg"><label for="fb-arquivo">Print da tela (opcional)</label><input type="file" id="fb-arquivo" accept="image/png,image/jpeg,image/webp" onchange="fbEscolheuImagem(this)"></div>
           <div class="fg span2" id="fb-previa"></div>
           <div class="fg span2"><label for="fb-descricao">O que aconteceu? *</label><textarea id="fb-descricao" maxlength="2000" rows="4" placeholder="O que você estava tentando fazer, o que aconteceu e o que esperava que acontecesse."></textarea>
@@ -879,6 +879,9 @@ let _gravando=0, _versaoLocal=0;
 let usuario='';        // nome de quem entrou
 let usuarioLogin='';   // login (o campo `u` do cracha) — e o que fica no negocio
 let papel='';
+// O feedback.js aqui so mostra o aviso de solicitacoes novas ao admin: o CRM
+// tem o proprio botao e a aba Solicitacoes.
+const FEEDBACK_SO_AVISO=true;
 function podeGerenciar(){ return papel==='admin' || papel==='gerente'; }
 // Quem edita o CRM (11/12/2026: o aviso "Dados faltando" e so para estes).
 function podeEditarCrm(){ return podeGerenciar() || papel==='vendedor' || papel==='orcamentista'; }
@@ -2007,10 +2010,10 @@ function abrirListaDoMes(tipo){
 // Esboco do Vitor, aprovado pelo Ander. Quem decide o que cada um ve e o
 // Worker (feedback-listar devolve so as proprias, menos para o admin); a tela
 // so mostra. Regras puras primeiro, depois o acesso ao Worker, depois a tela.
-const FB_TIPOS=[['erro','Erro no sistema'],['melhoria','Sugestão de melhoria'],['funcao','Nova função'],['dificuldade','Dificuldade de uso'],['outro','Outro']];
+const FB_TIPOS=[['erro','Erro no sistema'],['melhoria','Sugestão de melhoria'],['funcao','Nova função'],['dificuldade','Dificuldade de uso'],['elogio','👏 Elogio'],['outro','Outro']];
 const FB_PRIORIDADES=[['baixa','Baixa'],['media','Média'],['alta','Alta'],['urgente','Urgente']];
-const FB_STATUS=[['recebido','Recebido'],['analise','Em análise'],['aprovado','Aprovado'],['desenvolvimento','Em desenvolvimento'],['implementado','Implementado'],['descartado','Descartado']];
-const FB_COR_STATUS={recebido:'pill-cinza',analise:'pill-azul',aprovado:'pill-roxo',desenvolvimento:'pill-ambar',implementado:'pill-verde',descartado:'pill-vermelho'};
+const FB_STATUS=[['recebido','Recebido'],['lido','Lido'],['analise','Em análise'],['aprovado','Aprovado'],['desenvolvimento','Em desenvolvimento'],['implementado','Implementado'],['descartado','Descartado']];
+const FB_COR_STATUS={recebido:'pill-cinza',lido:'pill-verde',analise:'pill-azul',aprovado:'pill-roxo',desenvolvimento:'pill-ambar',implementado:'pill-verde',descartado:'pill-vermelho'};
 const FB_COR_PRIORIDADE={baixa:'pill-verde',media:'pill-ambar',alta:'pill-vermelho',urgente:'pill-vermelho'};
 const FB_MODULO_NOME={crm:'CRM',compras:'Compras',financeiro:'Financeiro',fabrica:'Fábrica',obra:'Obra',acompanhamento:'Acompanhamento',estoque:'Estoque'};
 const FB_TELA_NOME={funil:'Quadro',lista:'Lista',retornos:'Retornos',relatorio:'Relatório',lixeira:'Lixeira',solicitacoes:'Solicitações'};
@@ -2019,14 +2022,16 @@ let _fb={itens:[],carregado:false,carregando:false,admin:false,desligada:false,e
 
 // ---- regras (puras) ----
 function fbRotulo(lista,id){ const x=lista.find(function(a){ return a[0]===id; }); return x?x[1]:(id||'—'); }
-function fbEstaAberta(it){ return it.status!=='implementado' && it.status!=='descartado'; }
+// "Lido" encerra (serve para elogio e aviso que nao pedem acao).
+function fbEstaAberta(it){ return it.status!=='implementado' && it.status!=='descartado' && it.status!=='lido'; }
 function fbResumo(itens){
-  const r={total:itens.length,aguardando:0,desenvolvimento:0,implementadas:0,novas:0};
+  const r={total:itens.length,aguardando:0,desenvolvimento:0,implementadas:0,novas:0,elogios:0};
   itens.forEach(function(it){
     if(it.status==='recebido'||it.status==='analise') r.aguardando++;
     if(it.status==='aprovado'||it.status==='desenvolvimento') r.desenvolvimento++;
     if(it.status==='implementado') r.implementadas++;
     if(it.status==='recebido') r.novas++;
+    if(it.tipo==='elogio') r.elogios++;
   });
   return r;
 }
@@ -2093,6 +2098,7 @@ function abrirFeedback(){
   document.getElementById('fb-titulo').value='';
   document.getElementById('fb-descricao').value='';
   document.getElementById('fb-prioridade').value='media';
+  document.getElementById('fb-caixa-prioridade').style.visibility='';
   document.getElementById('fb-arquivo').value='';
   document.getElementById('fb-previa').innerHTML='';
   desenharTiposFeedback();
@@ -2114,7 +2120,8 @@ function desenharTiposFeedback(){
     return '<button type="button" class="fb-tipo'+(_fb.tipo===t[0]?' on':'')+'" onclick="escolherTipoFeedback(\''+t[0]+'\')">'+esc(t[1])+'</button>';
   }).join('');
 }
-function escolherTipoFeedback(id){ _fb.tipo=id; desenharTiposFeedback(); }
+// Elogio nao tem prioridade: o campo some e vai "baixa" (11/12/2026).
+function escolherTipoFeedback(id){ _fb.tipo=id; desenharTiposFeedback(); document.getElementById('fb-caixa-prioridade').style.visibility=id==='elogio'?'hidden':''; }
 // Print: so imagem, ate 8 MB; reduzida aqui (1600 px) para subir rapido.
 function fbEscolheuImagem(input){
   const f=input.files&&input.files[0];
@@ -2140,7 +2147,7 @@ function fbEscolheuImagem(input){
 function fbTirarImagem(){ _fb.imagem=null; document.getElementById('fb-arquivo').value=''; document.getElementById('fb-previa').innerHTML=''; }
 async function enviarFeedback(){
   const f={tipo:_fb.tipo,titulo:document.getElementById('fb-titulo').value,
-    descricao:document.getElementById('fb-descricao').value,prioridade:document.getElementById('fb-prioridade').value,
+    descricao:document.getElementById('fb-descricao').value,prioridade:_fb.tipo==='elogio'?'baixa':document.getElementById('fb-prioridade').value,
     tela:FB_TELA_NOME[view]||view};
   const erro=fbValidar(f); if(erro){ avisoSistema(erro); return; }
   const bt=document.getElementById('fb-enviar'); bt.disabled=true; const txt=bt.textContent; bt.textContent='Enviando...';
@@ -2198,6 +2205,7 @@ function htmlSolicitacoes(){
       card('var(--teal-dark)',r.aguardando,'Aguardando análise','recebidas ou em análise','')+
       card('var(--teal-dark)',r.desenvolvimento,'Em desenvolvimento','aprovadas ou em andamento','')+
       card('var(--teal-dark)',r.implementadas,'Implementadas','já estão no sistema','')+
+      card('var(--green)',r.elogios,'Elogios','o que está agradando','')+
     '</div>'+
     '<div class="painel toolbar" style="flex-wrap:wrap;margin-bottom:12px">'+
       '<div class="campo"><label>Andamento</label>'+sel('filtroStatus',FB_STATUS,'<option value="__abertas"'+(_fb.filtroStatus==='__abertas'?' selected':'')+'>Em aberto</option><option value=""'+(_fb.filtroStatus===''?' selected':'')+'>Todas</option>')+'</div>'+
@@ -4847,5 +4855,7 @@ async function perguntarSistema(msg, valorInicial){
   return r.botao==='sim' ? r.texto : null;
 }
 </script>
+<!-- Central de Feedback: aviso de solicitações novas ao admin (feedback.js, 11/12/2026) -->
+<script src="feedback.js"></script>
 </body>
 </html>

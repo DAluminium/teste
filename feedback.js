@@ -18,9 +18,9 @@
 (function(){
   'use strict';
   var WORKER_DO_FEEDBACK='https://daluminium-api.daluminium2.workers.dev';
-  var TIPOS=[['erro','Erro no sistema'],['melhoria','Sugestão de melhoria'],['funcao','Nova função'],['dificuldade','Dificuldade de uso'],['outro','Outro']];
-  var STATUS=[['recebido','Recebido'],['analise','Em análise'],['aprovado','Aprovado'],['desenvolvimento','Em desenvolvimento'],['implementado','Implementado'],['descartado','Descartado']];
-  var COR_STATUS={recebido:'#6B7280',analise:'#2563EB',aprovado:'#7C3AED',desenvolvimento:'#B45309',implementado:'#15803D',descartado:'#B91C1C'};
+  var TIPOS=[['erro','Erro no sistema'],['melhoria','Sugestão de melhoria'],['funcao','Nova função'],['dificuldade','Dificuldade de uso'],['elogio','👏 Elogio'],['outro','Outro']];
+  var STATUS=[['recebido','Recebido'],['lido','Lido'],['analise','Em análise'],['aprovado','Aprovado'],['desenvolvimento','Em desenvolvimento'],['implementado','Implementado'],['descartado','Descartado']];
+  var COR_STATUS={recebido:'#6B7280',lido:'#15803D',analise:'#2563EB',aprovado:'#7C3AED',desenvolvimento:'#B45309',implementado:'#15803D',descartado:'#B91C1C'};
   var estado={tipo:'',itens:[],carregado:false,erro:''};
 
   // ---- regras (puras) ----
@@ -37,7 +37,19 @@
   // ---- crachá e registro (do próprio módulo) ----
   function cracha(){ try{ return (typeof lerToken==='function')?lerToken():null; }catch(e){ return null; } }
   function meuLogin(){ var t=cracha(); return String((t&&t.dados&&t.dados.u)||'').toLowerCase(); }
-  function registroDaPagina(){ try{ return (typeof SUPA_SISTEMA!=='undefined')?SUPA_SISTEMA:''; }catch(e){ return ''; } }
+  // O Portal nao tem SUPA_SISTEMA: la so serve para o aviso ao admin, e a
+  // lista e pedida pelo registro do CRM (o Worker devolve todas ao admin).
+  function registroDaPagina(){
+    try{
+      if(typeof SUPA_SISTEMA!=='undefined') return SUPA_SISTEMA;
+      if(typeof ambienteDeTeste==='function') return ambienteDeTeste()?'crm_teste':'crm';
+    }catch(e){}
+    return '';
+  }
+  // Pagina que so quer o aviso (CRM e Portal): sem o botao flutuante.
+  function soAviso(){ try{ return (typeof FEEDBACK_SO_AVISO!=='undefined') && !!FEEDBACK_SO_AVISO; }catch(e){ return false; } }
+  // Conforto de tela: quem e admin quem decide e o Worker (so ele devolve todas).
+  function souAdmin(){ var t=cracha(); return String((t&&t.dados&&t.dados.r)||'').toLowerCase()==='admin'; }
 
   // ---- acesso ao Worker ----
   function pedir(acao,corpo){
@@ -87,7 +99,12 @@
   '.fbd-linha{font-size:12px;color:#6B7280;margin-top:3px}'+
   '.fbd-resp{margin-top:7px;background:#F6ECE5;border-radius:8px;padding:7px 10px;font-size:12.5px}'+
   '.fbd-vazio{padding:24px 8px;text-align:center;color:#6B7280;font-size:13px}'+
-  '@media print{#fbd-botao,#fbd-fundo{display:none!important}}';
+  '.fbd-num{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;line-height:18px;text-align:center}'+
+  '#fbd-aviso{position:fixed;right:18px;bottom:66px;z-index:8500;background:#fff;color:#1F2937;border-left:5px solid #994B22;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:12px 38px 12px 14px;max-width:340px;font-size:13.5px;line-height:1.45;display:none}'+
+  '#fbd-aviso b{color:#994B22}'+
+  '#fbd-aviso .fbd-x{position:absolute;top:6px;right:8px;font-size:20px}'+
+  '#fbd-aviso .fbd-bt{margin-top:8px;padding:6px 12px}'+
+  '@media print{#fbd-botao,#fbd-fundo,#fbd-aviso{display:none!important}}';
 
   function montar(){
     if(document.getElementById('fbd-botao')) return;
@@ -105,7 +122,7 @@
             '<div class="fbd-dica" style="margin-top:0;font-size:13px">Encontrou um erro, tem uma ideia ou uma dificuldade? Conte aqui: vai para o administrador do sistema.</div>'+
             '<span class="fbd-rot">Tipo de solicitação *</span><div class="fbd-tipos" id="fbd-tipos"></div>'+
             '<label class="fbd-rot" for="fbd-assunto">Assunto *</label><input class="fbd-campo" id="fbd-assunto" maxlength="120" placeholder="Ex.: Não consigo achar o pedido que fiz ontem">'+
-            '<label class="fbd-rot" for="fbd-prioridade">Prioridade</label><select class="fbd-campo" id="fbd-prioridade" style="max-width:220px"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select>'+
+            '<div id="fbd-caixa-prioridade"><label class="fbd-rot" for="fbd-prioridade">Prioridade</label><select class="fbd-campo" id="fbd-prioridade" style="max-width:220px"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option><option value="urgente">Urgente</option></select></div>'+
             '<label class="fbd-rot" for="fbd-descricao">O que aconteceu? *</label><textarea class="fbd-campo" id="fbd-descricao" maxlength="2000" placeholder="O que você estava tentando fazer, o que aconteceu e o que esperava que acontecesse."></textarea>'+
             '<div class="fbd-dica">Não precisa colocar nome, telefone ou CPF de cliente: descreva a situação. Vai junto, sozinho: quem enviou, a data e a hora e o módulo.</div>'+
             '<div class="fbd-msg" id="fbd-msg" role="alert"></div>'+
@@ -124,12 +141,51 @@
       else if(o==='aba-minhas') aba('minhas');
       else if(o==='enviar') enviar();
       else if(o.indexOf('tipo:')===0){ estado.tipo=o.slice(5); desenharTipos(); }
+      // Elogio nao tem prioridade: o campo some e vai "baixa".
+      document.getElementById('fbd-caixa-prioridade').style.display=estado.tipo==='elogio'?'none':'';
     });
     document.addEventListener('keydown',function(ev){ if(ev.key==='Escape' && fundo.classList.contains('aberto')) fechar(); });
+    var aviso=document.createElement('div'); aviso.id='fbd-aviso'; aviso.setAttribute('role','status');
+    document.body.appendChild(aviso);
+    aviso.addEventListener('click',function(ev){
+      var alvo=ev.target.closest('[data-fbd]'); if(!alvo) return;
+      var o=alvo.getAttribute('data-fbd');
+      if(o==='fechar-aviso') aviso.style.display='none';
+      else if(o==='ver-solicitacoes'){ aviso.style.display='none'; try{ setView('solicitacoes'); }catch(e){} }
+    });
     mostrarBotao(); setInterval(mostrarBotao,5000);
+    setTimeout(verificarNovas,3000); setInterval(verificarNovas,5*60*1000);
+  }
+  // ---- aviso ao admin: solicitações novas (andamento "Recebido") ----
+  // Mostra uma vez cada leva nova (guarda só os ids na sessão desta aba).
+  function verificarNovas(){
+    if(!souAdmin() || !registroDaPagina() || document.hidden) return;
+    pedir('feedback-listar',{}).then(function(j){
+      if(!j || !j.admin || !Array.isArray(j.itens)) return;
+      var novas=j.itens.filter(function(it){ return it.status==='recebido'; });
+      var b=document.getElementById('fbd-botao');
+      if(b) b.innerHTML='💬 Feedback'+(novas.length?'<span class="fbd-num">'+novas.length+'</span>':'');
+      if(!novas.length) return;
+      var chave=novas.map(function(it){ return it.id; }).sort().join(',');
+      var jaVi=''; try{ jaVi=sessionStorage.getItem('fbd-avisadas')||''; }catch(e){}
+      if(chave===jaVi) return;
+      try{ sessionStorage.setItem('fbd-avisadas',chave); }catch(e){}
+      var elogios=novas.filter(function(it){ return it.tipo==='elogio'; }).length;
+      var outras=novas.length-elogios;
+      var partes=[];
+      if(outras) partes.push(outras+(outras===1?' pedido ou reclamação':' pedidos ou reclamações'));
+      if(elogios) partes.push(elogios+(elogios===1?' elogio':' elogios'));
+      var noCrm=(typeof setView==='function') && document.getElementById('vb-solicitacoes');
+      var av=document.getElementById('fbd-aviso');
+      av.innerHTML='<button type="button" class="fbd-x" data-fbd="fechar-aviso" title="Fechar">×</button>'+
+        '🔔 <b>Você tem '+novas.length+(novas.length===1?' solicitação nova':' solicitações novas')+'</b> no Feedback: '+escapar(partes.join(' e '))+'.'+
+        (noCrm?'<br><button type="button" class="fbd-bt forte" data-fbd="ver-solicitacoes">Ver solicitações</button>'
+              :'<div style="margin-top:6px;color:#6B7280;font-size:12.5px">Veja no CRM, na aba <b style="color:inherit">Solicitações</b>.</div>');
+      av.style.display='block';
+    }).catch(function(){});
   }
   // O botão só aparece com crachá válido (some na tela de entrada).
-  function mostrarBotao(){ var b=document.getElementById('fbd-botao'); if(b) b.style.display=(cracha()&&registroDaPagina())?'block':'none'; }
+  function mostrarBotao(){ var b=document.getElementById('fbd-botao'); if(b) b.style.display=(cracha()&&registroDaPagina()&&!soAviso())?'block':'none'; }
   function desenharTipos(){
     document.getElementById('fbd-tipos').innerHTML=TIPOS.map(function(t){
       return '<button type="button" class="fbd-tipo'+(estado.tipo===t[0]?' on':'')+'" data-fbd="tipo:'+t[0]+'">'+escapar(t[1])+'</button>';
@@ -142,6 +198,7 @@
     document.getElementById('fbd-prioridade').value='media';
     document.getElementById('fbd-msg').textContent='';
     document.getElementById('fbd-nova').querySelector('.fbd-dica').textContent='Encontrou um erro, tem uma ideia ou uma dificuldade? Conte aqui: vai para o administrador do sistema.';
+    document.getElementById('fbd-caixa-prioridade').style.display='';
     desenharTipos(); aba('nova');
     document.getElementById('fbd-fundo').classList.add('aberto');
     setTimeout(function(){ document.getElementById('fbd-assunto').focus(); },50);
@@ -157,7 +214,7 @@
   }
   function enviar(){
     var f={tipo:estado.tipo,titulo:document.getElementById('fbd-assunto').value,
-      descricao:document.getElementById('fbd-descricao').value,prioridade:document.getElementById('fbd-prioridade').value,
+      descricao:document.getElementById('fbd-descricao').value,prioridade:estado.tipo==='elogio'?'baixa':document.getElementById('fbd-prioridade').value,
       tela:String(document.title||'').slice(0,40)};
     var msg=document.getElementById('fbd-msg'); var erro=validar(f);
     if(erro){ msg.textContent=erro; return; }
