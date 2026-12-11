@@ -312,6 +312,10 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label for="o-parcelas">Parcelas</label><input id="o-parcelas" type="number" min="1" max="60" step="1" placeholder="1 (à vista)" oninput="mostrarRecebimentoNaFicha()"></div>
         <div class="fg span2" style="margin-top:-6px"><span id="o-recebimento-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
         <div class="fg span2" id="o-motivo-cx" style="display:none"><label for="o-motivo">Por que perdemos *</label><select id="o-motivo"></select></div>
+        <div class="fg"><label for="o-status">Status abreviado *</label><select id="o-status"></select>
+          <span id="o-status-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
+        <div class="fg span2"><label for="o-contexto">Contextualização *</label>
+          <textarea id="o-contexto" maxlength="300" placeholder="O que o cliente quer + o que já foi feito + o que está pendente e com quem. Ex.: Cliente quer 6 janelas pretas. Orçamento enviado em 05/12; aguardando retorno dele, que decide após o fim do mês."></textarea></div>
       </div>
 
       <!-- Indicacao (ideia do Evoluti, 14/10/2026): muitos negocios vem de
@@ -559,6 +563,72 @@ function temperaturaParaRelatorio(o, hoje){
 function iconeTemperatura(o){
   const t=temperaturaDe(temperaturaDoNegocio(o, hojeISO()));
   return t?'<span title="'+esc(t.nome)+'" style="margin-left:4px">'+t.icone+'</span>':'';
+}
+// ---- STATUS ABREVIADO E CONTEXTUALIZACAO (aprovado pelo Ander, 10/12/2026) ----
+// Dois campos obrigatorios no negocio: statusAbreviado (lista fechada abaixo) e
+// contexto (1-2 frases: o que o cliente quer + o que ja foi feito + o que esta
+// pendente e com quem). Fechado/Perdido acompanham a etapa sozinhos.
+const STATUS_ABREVIADO=[
+  {id:'aguardando', nome:'Aguardando orçamento', dica:'ainda em medição ou orçamento; nada enviado ao cliente'},
+  {id:'enviado',    nome:'Orçamento enviado',    dica:'proposta enviada, esperando a primeira resposta'},
+  {id:'negociando', nome:'Negociando',           dica:'conversa ativa sobre preço, prazo ou projeto, sem data para decidir'},
+  {id:'perto',      nome:'Perto de fechar',      dica:'cliente sinalizou decisão em até 30 dias'},
+  {id:'distante',   nome:'Fechamento distante',  dica:'decisão ou obra só daqui a mais de 30 dias'},
+  {id:'semresposta',nome:'Sem resposta',         dica:'cliente parou de responder'},
+  {id:'fechado',    nome:'Fechado',              dica:'venda fechada'},
+  {id:'perdido',    nome:'Perdido',              dica:'negócio perdido'}
+];
+function statusAbreviadoDe(id){ return STATUS_ABREVIADO.find(function(s){ return s.id===id; })||null; }
+// Etapa de Fechado/Perdido decide o status sozinha ('' nas abertas).
+function statusDaEtapa(etapaId){
+  const e=etapaDe(etapaId);
+  return !e?'':(e.tipo==='ganho'?'fechado':(e.tipo==='perdido'?'perdido':''));
+}
+// Regras da SUGESTAO (sem IA, so com o que o CRM ja tem). Devolve '' quando
+// nao ha base para sugerir: ai o relatorio diz "Sem informacao suficiente".
+function sugerirStatus(o, hoje){
+  if(!o) return '';
+  const st=statusDaEtapa(o.etapa); if(st) return st;
+  const semConversa=diasDesdeData(o.ultimaConversaEm, hoje);
+  if(o.whatsResultado==='semresposta' || o.whatsResultado==='numeroerrado' || (semConversa!==null && semConversa>30)) return 'semresposta';
+  const prev=String(o.previsaoFechamento||'').slice(0,10);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(prev)) return diasAteData(prev)>30?'distante':'perto';
+  if(funilDoNegocio(o)==='orcamentos') return 'aguardando';
+  return ({contato:'aguardando', visita:'aguardando', orcamento:'enviado', negociacao:'negociando'})[o.etapa]||'';
+}
+function sugerirContexto(o){
+  if(!o) return '';
+  const partes=[];
+  const quer=String(o.interesse||'').trim();
+  if(quer) partes.push('Cliente quer: '+quer.replace(/[.\s]+$/,'')+'.');
+  const nota=(o.notas||[]).filter(function(n){ return n && n.texto && n.tipo!=='etapa' && n.tipo!=='anexo'; })
+    .sort(function(a,b){ return String(b.ts||'').localeCompare(String(a.ts||'')); })[0];
+  if(nota){
+    const t=String(nota.texto).trim();
+    partes.push('Última anotação ('+fmtData(diaLocalDe(nota.ts))+'): '+(t.length>140?t.slice(0,140)+'…':t)+(/[.!?…]$/.test(t)?'':'.'));
+  }
+  if(o.retorno && tipoDe(o)==='aberta') partes.push('Pendente: '+(o.retornoOQue?String(o.retornoOQue).trim():'retorno ao cliente')+' em '+fmtData(o.retorno)+'.');
+  return partes.length?partes.join(' '):'';
+}
+// Ficha: lista do status, valor gravado e a sugestao como dica.
+function preencherStatusNaFicha(o){
+  const sel=document.getElementById('o-status');
+  sel.innerHTML='<option value="">Escolha…</option>'+STATUS_ABREVIADO.map(function(s){
+    return '<option value="'+esc(s.id)+'" title="'+esc(s.dica)+'">'+esc(s.nome)+'</option>'; }).join('');
+  sel.value=(o && statusAbreviadoDe(o.statusAbreviado))?o.statusAbreviado:'';
+  document.getElementById('o-contexto').value=(o && o.contexto)||'';
+  sel.dataset.sugestao=o?sugerirStatus(o, hojeISO()):'';
+  mostrarStatusNaFicha();
+}
+function mostrarStatusNaFicha(){
+  const sel=document.getElementById('o-status'), dica=document.getElementById('o-status-dica');
+  if(!sel||!dica) return;
+  const daEtapa=statusDaEtapa(document.getElementById('o-etapa').value);
+  if(daEtapa){ sel.value=daEtapa; sel.disabled=true; dica.textContent='Segue a etapa.'; return; }
+  sel.disabled=false;
+  if(sel.value==='fechado'||sel.value==='perdido') sel.value='';
+  const sug=statusAbreviadoDe(sel.dataset.sugestao);
+  dica.textContent=(!sel.value && sug && sug.id!=='fechado' && sug.id!=='perdido')?'Sugestão do sistema: '+sug.nome:'';
 }
 // ---- PRAZO DA VENDA: a classificacao curto/medio/longo (09/12/2026) saiu em
 // 10/12/2026, a pedido do Vitor. Fica so a data de previsao de fechamento.
@@ -2021,6 +2091,10 @@ function aplicarEtapa(alvo, etapaId){
   if(novo.tipo==='aberta'){ alvo.fechadoEm=''; alvo.motivoPerda=''; }
   else if(novo.tipo!==tipoAntes || !alvo.fechadoEm) alvo.fechadoEm=hojeISO();
   if(novo.tipo!=='perdido') alvo.motivoPerda='';
+  // Status abreviado acompanha Fechado/Perdido; voltar para aberto pede de novo.
+  const st=statusDaEtapa(etapaId);
+  if(st) alvo.statusAbreviado=st;
+  else if(alvo.statusAbreviado==='fechado' || alvo.statusAbreviado==='perdido') alvo.statusAbreviado='';
 }
 
 function htmlLista(){
@@ -2251,6 +2325,10 @@ function htmlRelatorio(){
   const avisosRel=[];
   if(faltaValorPerdido.length) avisosRel.push([faltaValorPerdido, ' perdido(s) sem valor: o “Valor perdido” fica menor do que foi.']);
   if(semTemperatura.length) avisosRel.push([semTemperatura, ' negócio(s) sem temperatura: entram em “(sem temperatura)”.']);
+  const semStatusOuContexto=np.filter(function(x){ return !statusAbreviadoDe(x.o.statusAbreviado) || !x.o.contexto; });
+  if(semStatusOuContexto.length) avisosRel.push([semStatusOuContexto, ' negócio(s) sem status abreviado ou sem contextualização: em “Situação dos leads” aparecem como sugestão do sistema, para revisar.']);
+  const semAnotacao=np.filter(function(x){ return !x.o.contexto && !sugerirContexto(x.o); });
+  if(semAnotacao.length) avisosRel.push([semAnotacao, ' negócio(s) sem anotações nem interesse anotado: a contextualização fica “Sem informação suficiente no CRM”.']);
   if(avisosRel.length){
     h+='<div class="aviso" style="margin:0 0 12px">⚠ <b>Dados faltando neste período</b>'+
       avisosRel.map(function(a){
@@ -2359,6 +2437,25 @@ function htmlRelatorio(){
   if(Object.keys(porT).length){
     h+=tabelaPorGrupo('Por temperatura do cliente', 'Temperatura', porT,
       ['Quente','Morno','Frio','(sem temperatura)'].filter(function(k){ return porT[k]; }));
+  }
+
+  // Situacao dos leads (pedido do Ander, 10/12/2026): uma linha por negocio do
+  // periodo. Campo vazio vira SUGESTAO por regra (marcada), nunca inventada.
+  const leads=listaDoRelatorio(np);
+  if(leads.length){
+    const sug='<div class="neg-linha" style="color:var(--amber);font-style:italic">sugerido pelo sistema — revisar</div>';
+    const semInfo='<span style="color:var(--gray-4);font-style:italic">Sem informação suficiente no CRM</span>';
+    h+='<div class="bloco"><div class="bloco-head"><span>Situação dos leads</span><span>'+leads.length+'</span></div><div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
+      '<th>Cliente</th><th>Temperatura</th><th>Status abreviado</th><th>Contextualização</th></tr></thead><tbody>'+
+      leads.map(function(o){
+        const t=temperaturaDe(temperaturaParaRelatorio(o, hojeRel));
+        const stGravado=statusAbreviadoDe(o.statusAbreviado), stSug=statusAbreviadoDe(sugerirStatus(o, hojeRel));
+        const ctxSug=o.contexto?'':sugerirContexto(o);
+        return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')"><td><b>'+esc(o.cliente||'—')+'</b></td>'+
+          '<td style="white-space:nowrap">'+(t?esc(t.nome):'—')+'</td>'+
+          '<td style="white-space:nowrap">'+(stGravado?esc(stGravado.nome):(stSug?esc(stSug.nome)+sug:semInfo))+'</td>'+
+          '<td style="min-width:260px">'+(o.contexto?esc(o.contexto):(ctxSug?esc(ctxSug)+sug:semInfo))+'</td></tr>';
+      }).join('')+'</tbody></table></div></div>';
   }
 
   // Lista
@@ -2555,6 +2652,7 @@ function preencherSelectsFicha(o){
 }
 function mostrarMotivo(){
   const e=etapaDe(document.getElementById('o-etapa').value);
+  mostrarStatusNaFicha();
   document.getElementById('o-motivo-cx').style.display=(e&&e.tipo==='perdido')?'':'none';
   const g=e&&e.tipo==='ganho';
   document.getElementById('ficha-btn-obra').style.display=(g && fichaId && podeLevarParaObra())?'':'none';
@@ -3117,6 +3215,7 @@ function novoNegocio(){
     .forEach(function(id){ p(id,''); });
   mostrarTemperaturaAutomatica(null);   // negocio novo entra na automatica (quente)
   mostrarContatoWhatsNaFicha(null);
+  preencherStatusNaFicha(null);
   p('o-origem',''); p('o-motivo','');
   // O negocio novo comeca no funil de Orcamentos (a demanda que o vendedor
   // cadastra). Quem esta olhando o funil de Vendas comeca la.
@@ -3159,6 +3258,7 @@ function abrirFicha(id){
   p('o-etapa',etapaDe(o.etapa)?o.etapa:etapaInicialDoFunil(funilDoNegocio(o))); p('o-motivo',o.motivoPerda||'');
   p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); p('o-obs',o.obs); p('o-nota','');
   mostrarContatoWhatsNaFicha(o);
+  preencherStatusNaFicha(o);
   mostrarTemperaturaAutomatica(o);
   p('o-temperatura',(o.temperaturaManual && o.temperaturaManual!=='fervendo' && temperaturaDe(o.temperaturaManual))?o.temperaturaManual:'');
   p('o-previsao',/^\d{4}-\d{2}-\d{2}/.test(String(o.previsaoFechamento||''))?String(o.previsaoFechamento).slice(0,10):'');
@@ -3253,6 +3353,8 @@ function lerFicha(){
     valor:lerValor(v('o-valor')), etapa:v('o-etapa'), motivoPerda:v('o-motivo'),
     retorno:v('o-retorno'), retornoOQue:v('o-retorno-oque'),
     obs:document.getElementById('o-obs').value.trim(),
+    statusAbreviado:statusDaEtapa(v('o-etapa'))||(statusAbreviadoDe(v('o-status'))?v('o-status'):''),
+    contexto:document.getElementById('o-contexto').value.trim().slice(0,300),
     vendedor:(podeGerenciar()||ehOrcamentista())?v('o-vendedor'):usuarioLogin,
     autorizaContato:document.getElementById('o-autoriza').checked,
     solutio:document.getElementById('o-solutio').checked,
@@ -3285,8 +3387,11 @@ async function salvarFicha(){
   if(f.indicacao && !f.indicacao.nome){ aviso('Falta quem indicou','Preencha o nome de quem indicou, ou apague o contato.'); document.getElementById('o-ind-nome').focus(); return; }
   const e=etapaDe(f.etapa);
   if(e && e.tipo==='perdido' && !f.motivoPerda){ aviso('Falta o motivo','Escolha por que o negócio foi perdido — é isso que mostra onde melhorar.'); document.getElementById('o-motivo').focus(); return; }
+  // Status abreviado e contextualizacao sao obrigatorios (pedido do Ander, 10/12/2026).
+  if(!statusAbreviadoDe(f.statusAbreviado)){ aviso('Falta o status','Escolha o status abreviado do negócio.'); document.getElementById('o-status').focus(); return; }
+  if(!f.contexto){ aviso('Falta a contextualização','Escreva em uma ou duas frases: o que o cliente quer, o que já foi feito e o que está pendente (e com quem).'); document.getElementById('o-contexto').focus(); return; }
   // Guarda contra CPF digitado por engano (LGPD: o CRM nao guarda documento).
-  const juntos=[f.obs,f.interesse,f.cliente].concat(_notasNovas.map(function(n){ return n.texto; })).join(' ');
+  const juntos=[f.obs,f.interesse,f.cliente,f.contexto].concat(_notasNovas.map(function(n){ return n.texto; })).join(' ');
   if(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(juntos)){
     if(!await confirmarSistema('Parece que há um CPF (ou outro documento) no texto.\n\nO CRM não deve guardar documento do cliente (LGPD) — o CPF entra só no contrato, na Obra.\n\nSalvar assim mesmo?')) return;
   }
@@ -3471,7 +3576,7 @@ function anonimizar(alvo){
   alvo.cliente='(dados apagados a pedido)';
   alvo.telefone=''; alvo.email=''; alvo.bairro='';
   alvo.interesse=''; alvo.obs=''; alvo.retornoOQue=''; alvo.retorno='';
-  alvo.notas=[]; alvo.whatsObs='';
+  alvo.notas=[]; alvo.whatsObs=''; alvo.contexto='';
   if(alvo.whatsResultado==='outros') alvo.whatsResultadoNome='Outros';
   alvo.autorizaContato=false; alvo.autorizaEm=''; alvo.autorizaPor='';
   alvo.anonimizadoEm=agoraISO(); alvo.anonimizadoPor=usuario;
