@@ -2080,7 +2080,7 @@ function htmlLista(){
     // A coluna Retorno deu lugar a previsao de fechamento e pagamento (Vitor,
     // 10/12/2026). Os retornos continuam na aba Retornos e no cartao do Quadro.
     '<th>Cliente</th><th>Telefone</th><th></th><th>Cidade</th><th>Etapa</th><th>Valor</th><th>Pagamento</th><th>Última conversa</th>'+
-    ((podeGerenciar()||ehOrcamentista())?'<th>Vendedor</th>':'')+'<th>Cadastrado</th><th>Atualizado</th></tr></thead><tbody>'+
+    ((podeGerenciar()||ehOrcamentista())?'<th>Vendedor</th>':'')+'<th title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
     lista.map(function(o){
       const conversa=textoUltimaConversa(o, hojeLista);
       return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+
@@ -2096,8 +2096,9 @@ function htmlLista(){
           (conversa?esc(conversa):'—')+
           (!conversa && o.whatsCliqueEm?'<div class="neg-linha">WhatsApp aberto '+fmtData(diaLocalDe(o.whatsCliqueEm))+'</div>':'')+'</td>'+
         ((podeGerenciar()||ehOrcamentista())?'<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td>':'')+
-        '<td style="white-space:nowrap">'+fmtData(o.criadoEm)+'</td>'+
-        '<td style="white-space:nowrap">'+fmtData(o.atualizadoEm)+'</td></tr>';
+        // Dias no CRM desde a entrada (pedido de 11/12/2026: no lugar de
+        // Cadastrado e Atualizado). A data de entrada fica na dica.
+        '<td style="white-space:nowrap;text-align:right" title="'+(o.criadoEm?'Entrou no CRM em '+esc(fmtData(o.criadoEm)):'')+'">'+(diasDesdeData(o.criadoEm, hojeLista)===null?'—':Math.max(0,diasDesdeData(o.criadoEm, hojeLista)))+'</td></tr>';
     }).join('')+'</tbody></table></div>'+
     '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+lista.length+' negócio'+(lista.length>1?'s':'')+'.</div>';
 }
