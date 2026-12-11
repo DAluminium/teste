@@ -225,6 +225,8 @@ try{ if(sessionStorage.getItem('dalum-espelho')){ (function(){
 try{ if(window.self!==window.top) document.documentElement.classList.add('dentro-do-portal'); }
 catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
 </script>
+<!-- Modo claro e escuro: comum a todos os modulos (tema.js, 11/12/2026) -->
+<script src="tema.js"></script>
 </head>
 <body>
 <!-- ================================================================
@@ -277,12 +279,9 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
 <!-- APP -->
 <div id="app" style="display:none">
   <div class="topbar">
-    <div class="topbar-logo"><img src="marca/logo-horizontal.png" alt="D'Aluminium"> <span>CRM Comercial</span></div>
+    <div class="topbar-logo"><img src="marca/logo-horizontal.png" alt="D'Aluminium"></div>
     <div class="topbar-actions">
       <span class="sync" id="sync"></span>
-      <button class="btn btn-ghost btn-sm" onclick="atualizarDoBanco(true)" title="Buscar alterações de outras pessoas agora">
-        <svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Atualizar
-      </button>
       <button class="btn btn-ghost btn-sm" data-so-gestor onclick="abrirCadastros()" title="Etapas do funil, de onde vem o cliente, motivos de perda e limpeza de dados antigos">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/></svg>Cadastros
       </button>

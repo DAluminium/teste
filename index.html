@@ -210,6 +210,8 @@ font-size:11.5px;padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.
   .man-intro,.man-box.man-alerta,.man-box.man-nota{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
+<!-- Modo claro e escuro: comum a todos os modulos (tema.js, 11/12/2026) -->
+<script src="tema.js"></script>
 </head>
 <body>
 <!-- ================================================================
@@ -2918,11 +2920,25 @@ function abrirMeuPerfil(){
     linha('Usuário',escTexto(eu))+
     linha('Cargo',escTexto(nomeDoCargo(role)))+
     (cad.vende?linha('CRM','💼 Aparece como vendedor'):'')+
+    '<div style="margin-top:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4);margin-bottom:6px">Aparência</div><div id="perfil-tema">'+htmlEscolhaDoTema()+'</div>'+
     '<div style="margin-top:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4)">Módulos que você acessa</div>'+mods+
     '<div style="margin-top:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4)">O que você pode fazer</div>'+lista(regras.pode,'✅','inherit')+
     (regras.nao.length?'<div style="margin-top:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4)">O que você não pode fazer</div>'+lista(regras.nao,'⛔','inherit'):'')+
     (String(role).toLowerCase()==='admin'?'':'<div style="margin-top:14px;background:var(--teal-light);border-radius:8px;padding:9px 13px;font-size:12px;color:var(--teal-dark);line-height:1.5">ℹ️ Para mudar de cargo ou ganhar acesso a outro módulo, peça ao administrador.</div>');
   document.getElementById('perfil-overlay').classList.add('open');
+}
+// Modo claro e escuro (pedido do Vitor, 11/12/2026). Quem guarda e aplica é o
+// tema.js; a escolha fica neste navegador e vale em todos os módulos.
+function htmlEscolhaDoTema(){
+  const atual=window.TemaDal?TemaDal.ler():'claro';
+  const botao=function(tema,rotulo){ return '<button type="button" class="btn '+(atual===tema?'btn-teal':'btn-outline')+'" aria-pressed="'+(atual===tema)+'" style="font-size:12.5px;padding:7px 14px" onclick="escolherTema(\''+tema+'\')">'+rotulo+'</button>'; };
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap">'+botao('claro','☀️ Claro')+botao('escuro','🌙 Escuro')+'</div>'+
+    '<div style="font-size:11.5px;color:var(--gray-4);margin-top:5px">Vale em todos os módulos, neste computador. A impressão continua clara.</div>';
+}
+function escolherTema(tema){
+  if(!window.TemaDal) return;
+  TemaDal.escolher(tema);
+  document.getElementById('perfil-tema').innerHTML=htmlEscolhaDoTema();
 }
 function fecharMeuPerfil(){ document.getElementById('perfil-overlay').classList.remove('open'); }
 
