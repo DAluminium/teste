@@ -523,6 +523,10 @@ function inicioDaTemperatura(o){
 }
 function temperaturaAutomatica(o, hoje){
   if(!o || tipoDe(o)!=='aberta') return '';
+  return temperaturaNaData(o, hoje);
+}
+// Mesma regra, numa data qualquer (sem olhar se esta aberto).
+function temperaturaNaData(o, hoje){
   const inicio=inicioDaTemperatura(o);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return 'quente';
   const dias=Math.round((Date.UTC(+hoje.slice(0,4),+hoje.slice(5,7)-1,+hoje.slice(8,10))-
@@ -540,6 +544,17 @@ function temperaturaDoNegocio(o, hoje){
   const m=o.temperaturaManual;
   if(m && m!=='fervendo' && temperaturaDe(m)) return m;
   return temperaturaAutomatica(o, hoje);
+}
+// Para o Relatorio (pedido do Ander, 10/12/2026): negocio fechado ou perdido
+// nao tem temperatura na tela; aqui vale a que ele tinha NO DIA em que fechou
+// ou foi perdido (a escolhida na mao, se houver; senao a automatica daquele dia).
+function temperaturaParaRelatorio(o, hoje){
+  if(!o) return '';
+  if(tipoDe(o)==='aberta') return temperaturaDoNegocio(o, hoje);
+  const m=o.temperaturaManual;
+  if(m && m!=='fervendo' && temperaturaDe(m)) return m;
+  const dia=String(o.fechadoEm||'').slice(0,10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(dia)?temperaturaNaData(o, dia):'';
 }
 function iconeTemperatura(o){
   const t=temperaturaDe(temperaturaDoNegocio(o, hojeISO()));
@@ -2229,6 +2244,20 @@ function htmlRelatorio(){
     (comissao?card('var(--amber)',fmtMoeda(comissao),'Comissão de indicação','dos fechados no período',''):'')+
   '</div>';
 
+  // Dados faltando (pedido do Ander, 10/12/2026): avisa ANTES das tabelas o
+  // que deixaria um numero errado. So conta; o nome aparece ao passar o mouse.
+  const faltaValorPerdido=perdidos.filter(function(x){ return !(Number(x.o.valor)>0); });
+  const semTemperatura=np.filter(function(x){ return !temperaturaParaRelatorio(x.o, hojeISO()); });
+  const avisosRel=[];
+  if(faltaValorPerdido.length) avisosRel.push([faltaValorPerdido, ' perdido(s) sem valor: o “Valor perdido” fica menor do que foi.']);
+  if(semTemperatura.length) avisosRel.push([semTemperatura, ' negócio(s) sem temperatura: entram em “(sem temperatura)”.']);
+  if(avisosRel.length){
+    h+='<div class="aviso" style="margin:0 0 12px">⚠ <b>Dados faltando neste período</b>'+
+      avisosRel.map(function(a){
+        return '<div style="margin-top:4px" title="'+esc(a[0].map(function(x){ return x.o.cliente||'—'; }).join(', '))+'">'+a[0].length+esc(a[1])+'</div>';
+      }).join('')+'</div>';
+  }
+
   // Por vendedor
   const porV={};
   r.base.forEach(function(o){ const k=o.vendedor||''; if(!porV[k]) porV[k]={abertos:0,valorAberto:0,entrou:0,ganhos:0,valor:0,perdidos:0}; });
@@ -2294,43 +2323,42 @@ function htmlRelatorio(){
         (comFechadas?'Parcela de venda fechada com data até hoje conta como recebida.':'O que já entrou das vendas fechadas fica no Financeiro.')+'</div></div>';
   }
 
-  // Por origem
-  const porO={};
-  np.forEach(function(x){ const k=x.o.origem||'(sem origem)'; const v=porO[k]||(porO[k]={entrou:0,ganhos:0,valor:0,perdidos:0});
-    if(x.s.entrou) v.entrou++; if(x.s.ganhou){ v.ganhos++; v.valor+=Number(x.o.valor)||0; } if(x.s.perdeu) v.perdidos++; });
+  // Por origem e por temperatura (pedido do Ander, 10/12/2026): mesmas colunas,
+  // com valor perdido e linha de TOTAL. A "Conversao" saiu desta tabela.
+  // As tabelas "Indicacoes" e "Por que perdemos" sairam do Relatorio no mesmo dia.
+  const somaPorGrupo=function(chave){
+    const g={};
+    np.forEach(function(x){
+      const k=chave(x.o); const v=g[k]||(g[k]={entrou:0,ganhos:0,valor:0,perdidos:0,valorPerdido:0});
+      if(x.s.entrou) v.entrou++;
+      if(x.s.ganhou){ v.ganhos++; v.valor+=Number(x.o.valor)||0; }
+      if(x.s.perdeu){ v.perdidos++; v.valorPerdido+=Number(x.o.valor)||0; }
+    });
+    return g;
+  };
+  const tabelaPorGrupo=function(titulo, rotulo, g, ordem){
+    const t={entrou:0,ganhos:0,valor:0,perdidos:0,valorPerdido:0};
+    ordem.forEach(function(k){ const v=g[k]; Object.keys(t).forEach(function(c){ t[c]+=v[c]; }); });
+    const linha=function(nome, v, total){
+      const td=total?'<td style="font-weight:700">':'<td>', tdv=total?'<td style="white-space:nowrap;font-weight:700">':'<td style="white-space:nowrap">';
+      return '<tr style="cursor:default'+(total?';border-top:2px solid var(--gray-3)':'')+'"><td><b>'+esc(nome)+'</b></td>'+
+        td+v.entrou+'</td>'+td+v.ganhos+'</td>'+tdv+(fmtMoeda(v.valor)||'—')+'</td>'+td+v.perdidos+'</td>'+tdv+(fmtMoeda(v.valorPerdido)||'—')+'</td></tr>';
+    };
+    return '<div class="bloco"><div class="bloco-head">'+esc(titulo)+'</div><div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
+      '<th>'+esc(rotulo)+'</th><th>Entraram</th><th>Fechados</th><th>Valor fechado</th><th>Perdidos</th><th>Valor perdido</th></tr></thead><tbody>'+
+      ordem.map(function(k){ return linha(k, g[k], false); }).join('')+
+      linha('TOTAL', t, true)+'</tbody></table></div></div>';
+  };
+  const porO=somaPorGrupo(function(o){ return o.origem||'(sem origem)'; });
   if(Object.keys(porO).length){
-    h+='<div class="bloco"><div class="bloco-head">Por origem (como o cliente chegou)</div><div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
-      '<th>Origem</th><th>Entraram</th><th>Fechados</th><th>Valor fechado</th><th>Perdidos</th><th>Conversão</th></tr></thead><tbody>'+
-      Object.keys(porO).sort(function(a,b){ return porO[b].entrou-porO[a].entrou; }).map(function(k){
-        const v=porO[k];
-        return '<tr style="cursor:default"><td><b>'+esc(k)+'</b></td><td>'+v.entrou+'</td><td>'+v.ganhos+'</td><td style="white-space:nowrap">'+(fmtMoeda(v.valor)||'—')+'</td><td>'+v.perdidos+'</td><td>'+conv(v.ganhos,v.perdidos)+'</td></tr>';
-      }).join('')+'</tbody></table></div></div>';
+    h+=tabelaPorGrupo('Por origem (como o cliente chegou)', 'Origem', porO,
+      Object.keys(porO).sort(function(a,b){ return porO[b].entrou-porO[a].entrou; }));
   }
-
-  // Indicacoes
-  const porI={};
-  np.forEach(function(x){ const i=x.o.indicacao; if(!i||!i.nome) return; const v=porI[i.nome]||(porI[i.nome]={n:0,ganhos:0,valor:0,comissao:0});
-    v.n++; if(x.s.ganhou){ v.ganhos++; v.valor+=Number(x.o.valor)||0; v.comissao+=comissaoDe(x.o); } });
-  if(Object.keys(porI).length){
-    h+='<div class="bloco"><div class="bloco-head">Indicações (arquitetos, engenheiros, parceiros)</div><div class="tabela-cx" style="box-shadow:none"><table class="tab"><thead><tr>'+
-      '<th>Indicado por</th><th>Negócios</th><th>Fechados</th><th>Valor fechado</th><th>Comissão</th></tr></thead><tbody>'+
-      Object.keys(porI).sort(function(a,b){ return porI[b].valor-porI[a].valor; }).map(function(k){
-        const v=porI[k];
-        return '<tr style="cursor:default"><td><b>'+esc(k)+'</b></td><td>'+v.n+'</td><td>'+v.ganhos+'</td><td style="white-space:nowrap">'+(fmtMoeda(v.valor)||'—')+'</td><td style="white-space:nowrap">'+(fmtMoeda(v.comissao)||'—')+'</td></tr>';
-      }).join('')+'</tbody></table></div></div>';
-  }
-
-  // Motivos de perda
-  const porM={};
-  perdidos.forEach(function(x){ const k=x.o.motivoPerda||'(sem motivo)'; porM[k]=(porM[k]||0)+1; });
-  if(perdidos.length){
-    h+='<div class="bloco"><div class="bloco-head">Por que perdemos</div><div class="bloco-body">'+
-      Object.keys(porM).sort(function(a,b){ return porM[b]-porM[a]; }).map(function(k){
-        const w=Math.round(100*porM[k]/perdidos.length);
-        return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px"><span style="min-width:180px">'+esc(k)+'</span>'+
-          '<div style="flex:1;height:8px;background:var(--gray-2);border-radius:4px;overflow:hidden"><div style="height:100%;width:'+w+'%;background:var(--red)"></div></div>'+
-          '<span style="min-width:60px;text-align:right">'+porM[k]+' ('+w+'%)</span></div>';
-      }).join('')+'</div></div>';
+  const hojeRel=hojeISO();
+  const porT=somaPorGrupo(function(o){ const t=temperaturaDe(temperaturaParaRelatorio(o, hojeRel)); return t?t.nome:'(sem temperatura)'; });
+  if(Object.keys(porT).length){
+    h+=tabelaPorGrupo('Por temperatura do cliente', 'Temperatura', porT,
+      ['Quente','Morno','Frio','(sem temperatura)'].filter(function(k){ return porT[k]; }));
   }
 
   // Lista
