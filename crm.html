@@ -449,7 +449,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div class="form-grid">
         <div class="fg"><label for="o-retorno">Quando</label><input id="o-retorno" type="date"></div>
         <div class="fg"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
-        <div class="fg"><label for="o-impedimento">Impedimento</label><select id="o-impedimento"><option value="">—</option></select></div>
+        <div class="fg"><label for="o-impedimento">Impedimento *</label><select id="o-impedimento"><option value="">—</option></select></div>
         <div class="fg span2"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir. Deixe em branco se não houver retorno combinado.</span></div>
       </div>
 
@@ -3305,7 +3305,7 @@ function textoDaOrigem(o){
 }
 function preencherImpedimentoDaFicha(atual){
   const sel=document.getElementById('o-impedimento'); if(!sel) return;
-  sel.innerHTML='<option value="">—</option>'+IMPEDIMENTOS.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.nome)+'</option>'; }).join('');
+  sel.innerHTML='<option value="">Escolha opção</option>'+IMPEDIMENTOS.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.nome)+'</option>'; }).join('');
   sel.value=impedimentoDe(atual)?atual:'';
 }
 function mostrarOrigemOutro(){
@@ -4064,6 +4064,9 @@ async function salvarFicha(){
   // Etapa e contextualizacao sao obrigatorias (pedido do Ander, 10/12/2026).
   if(!etapaDe(f.etapa)){ aviso('Falta a etapa','Escolha a etapa do negócio.'); document.getElementById('o-etapa').focus(); return; }
   if(!f.contexto){ aviso('Falta a contextualização','Escreva em uma ou duas frases: o que o cliente quer, o que já foi feito e o que está pendente (e com quem).'); document.getElementById('o-contexto').focus(); return; }
+  // Impedimento obrigatorio em negocio em aberto (pedido do Vitor, 11/12/2026).
+  // Sem impedimento, escolhe "Nenhum". Fechado ou perdido nao pede.
+  if(!jaAnonimizado && etapaDe(f.etapa).tipo==='aberta' && !f.impedimento){ aviso('Falta o impedimento','Escolha o que está impedindo o negócio de avançar. Se não há nada, escolha “Nenhum”.'); document.getElementById('o-impedimento').focus(); return; }
   // Guarda contra CPF digitado por engano (LGPD: o CRM nao guarda documento).
   const juntos=[f.obs,f.interesse,f.cliente,f.contexto,f.origemOutro].concat(_notasNovas.map(function(n){ return n.texto; })).join(' ');
   if(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(juntos)){
