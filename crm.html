@@ -290,7 +290,8 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label for="o-email">E-mail</label><input id="o-email" type="email" maxlength="120"></div>
         <div class="fg"><label for="o-cidade">Cidade</label><input id="o-cidade" list="lista-cidade" maxlength="80"></div>
         <div class="fg"><label for="o-bairro">Bairro / condomínio</label><input id="o-bairro" maxlength="80"></div>
-        <div class="fg"><label for="o-origem">Como chegou até nós</label><select id="o-origem"></select></div>
+        <div class="fg"><label for="o-origem">Como chegou até nós *</label><select id="o-origem" onchange="mostrarOrigemOutro()"></select>
+          <input id="o-origem-outro" maxlength="80" placeholder="Qual? Ex.: feira, Google, placa da obra" style="display:none;margin-top:6px"></div>
         <div class="fg"><label for="o-vendedor">Vendedor</label><select id="o-vendedor"></select>
           <span class="dica" id="o-vendedor-dica"></span></div>
       </div>
@@ -2083,7 +2084,7 @@ function htmlLista(){
     lista.map(function(o){
       const conversa=textoUltimaConversa(o, hojeLista);
       return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+
-        '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(o.origem?'<div class="neg-linha">'+esc(o.origem)+'</div>':'')+'</td>'+
+        '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(o.origem?'<div class="neg-linha">'+esc(textoDaOrigem(o))+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap">'+esc(o.telefone||'')+'</td>'+
         '<td style="text-align:center;padding-left:0;padding-right:0">'+(numeroWhats(o.telefone)?'<button type="button" class="whats-ic" title="Abrir conversa no WhatsApp" aria-label="Abrir conversa no WhatsApp" onclick="whatsDaLista(event,\''+esc(o.id)+'\')">'+ICONE_WHATS+'</button>':'')+'</td>'+
         '<td>'+esc([o.bairro,o.cidade].filter(Boolean).join(' · '))+'</td>'+
@@ -2439,7 +2440,7 @@ function htmlRelatorio(){
       lista.map(function(o){
         return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')"><td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+
           (o.indicacao&&o.indicacao.nome?'<div class="neg-linha">🤝 '+esc(o.indicacao.nome)+'</div>':'')+'</td>'+
-          '<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td><td>'+esc(o.origem||'')+'</td><td>'+pillDe(o.etapa)+'</td>'+
+          '<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td><td>'+esc(textoDaOrigem(o))+'</td><td>'+pillDe(o.etapa)+'</td>'+
           '<td style="white-space:nowrap">'+fmtMoeda(o.valor)+'</td><td style="white-space:nowrap">'+fmtData(o.criadoEm)+'</td>'+
           '<td style="white-space:nowrap">'+(tipoDe(o)!=='aberta'?fmtData(o.fechadoEm):'')+'</td></tr>';
       }).join('')+'</tbody></table></div>'
@@ -2598,7 +2599,9 @@ function preencherSelectsFicha(o){
   document.getElementById('lista-indicadores').innerHTML=Object.keys(inds).sort().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('');
   const orig=(dados.origens||[]).slice();
   if(o && o.origem && orig.indexOf(o.origem)<0) orig.push(o.origem);
-  document.getElementById('o-origem').innerHTML='<option value="">—</option>'+orig.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('');
+  // Sem a opcao vazia (pedido de 11/12/2026): o "Escolha" so aparece no negocio
+  // novo e nao pode ser escolhido. A origem passa a ser obrigatoria.
+  document.getElementById('o-origem').innerHTML='<option value="" disabled hidden>Escolha…</option>'+orig.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('');
   const mot=(dados.motivosPerda||[]).slice();
   if(o && o.motivoPerda && mot.indexOf(o.motivoPerda)<0) mot.push(o.motivoPerda);
   document.getElementById('o-motivo').innerHTML='<option value="">— escolha —</option>'+mot.map(function(x){ return '<option>'+esc(x)+'</option>'; }).join('');
@@ -2622,6 +2625,17 @@ function preencherSelectsFicha(o){
     sv.disabled=true;
     dica.textContent='';
   }
+}
+// Origem "Outro" com o texto escrito pela vendedora (11/12/2026). O relatorio
+// continua agrupando em "Outro"; o texto aparece na Lista e na ficha.
+function ehOrigemOutro(origem){ return /^outros?$/i.test(String(origem||'').trim()); }
+function textoDaOrigem(o){
+  if(!o || !o.origem) return '';
+  return (ehOrigemOutro(o.origem) && o.origemOutro)?o.origem+': '+o.origemOutro:o.origem;
+}
+function mostrarOrigemOutro(){
+  const campo=document.getElementById('o-origem-outro');
+  if(campo) campo.style.display=ehOrigemOutro(document.getElementById('o-origem').value)?'':'none';
 }
 function mostrarMotivo(){
   const e=etapaDe(document.getElementById('o-etapa').value);
@@ -3191,6 +3205,7 @@ function novoNegocio(){
   mostrarContatoWhatsNaFicha(null);
   document.getElementById("o-contexto").value="";
   p('o-origem',''); p('o-motivo','');
+  p('o-origem-outro',''); mostrarOrigemOutro();
   // O negocio novo comeca no funil de Orcamentos (a demanda que o vendedor
   // cadastra). Quem esta olhando o funil de Vendas comeca la.
   p('o-etapa',etapaInicialDoFunil(funisQueVejo().indexOf(funilAtual)>=0?funilAtual:'orcamentos'));
@@ -3227,7 +3242,7 @@ function abrirFicha(id){
   preencherSelectsFicha(o);
   const p=function(cid,v){ document.getElementById(cid).value=(v==null?'':v); };
   p('o-cliente',o.cliente); p('o-telefone',o.telefone); p('o-email',o.email);
-  p('o-cidade',o.cidade); p('o-bairro',o.bairro); p('o-origem',o.origem||'');
+  p('o-cidade',o.cidade); p('o-bairro',o.bairro); p('o-origem',o.origem||''); p('o-origem-outro',o.origemOutro||''); mostrarOrigemOutro();
   p('o-interesse',o.interesse); p('o-valor',fmtValorCampo(o.valor));
   p('o-etapa',etapaDe(o.etapa)?o.etapa:etapaInicialDoFunil(funilDoNegocio(o))); p('o-motivo',o.motivoPerda||'');
   p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); p('o-obs',o.obs); p('o-nota','');
@@ -3322,7 +3337,7 @@ function lerFicha(){
   const v=function(id){ return String(document.getElementById(id).value||'').trim(); };
   return {
     cliente:v('o-cliente'), telefone:v('o-telefone'), email:v('o-email'),
-    cidade:v('o-cidade'), bairro:v('o-bairro'), origem:v('o-origem'),
+    cidade:v('o-cidade'), bairro:v('o-bairro'), origem:v('o-origem'), origemOutro:ehOrigemOutro(v('o-origem'))?v('o-origem-outro').slice(0,80):'',
     interesse:document.getElementById('o-interesse').value.trim(),
     valor:lerValor(v('o-valor')), etapa:v('o-etapa'), motivoPerda:v('o-motivo'),
     retorno:v('o-retorno'), retornoOQue:v('o-retorno-oque'),
@@ -3367,11 +3382,14 @@ async function salvarFicha(){
   // Valor obrigatorio no funil de Vendas (pedido do Ander, 10/12/2026). No de
   // Orcamentos o valor ainda nao existe: e o orcamentista que vai calcular.
   if(!jaAnonimizado && funilDe(f.etapa)==='vendas' && !(Number(f.valor)>0)){ aviso('Falta o valor','Preencha o valor do negócio (o valor do orçamento).'); document.getElementById('o-valor').focus(); return; }
+  // Origem obrigatoria; "Outro" pede o texto (11/12/2026).
+  if(!f.origem){ aviso('Falta a origem','Escolha como o cliente chegou até nós.'); document.getElementById('o-origem').focus(); return; }
+  if(ehOrigemOutro(f.origem) && !f.origemOutro){ aviso('Falta a origem','Você escolheu “Outro”: escreva qual foi a origem.'); document.getElementById('o-origem-outro').focus(); return; }
   // Etapa e contextualizacao sao obrigatorias (pedido do Ander, 10/12/2026).
   if(!etapaDe(f.etapa)){ aviso('Falta a etapa','Escolha a etapa do negócio.'); document.getElementById('o-etapa').focus(); return; }
   if(!f.contexto){ aviso('Falta a contextualização','Escreva em uma ou duas frases: o que o cliente quer, o que já foi feito e o que está pendente (e com quem).'); document.getElementById('o-contexto').focus(); return; }
   // Guarda contra CPF digitado por engano (LGPD: o CRM nao guarda documento).
-  const juntos=[f.obs,f.interesse,f.cliente,f.contexto].concat(_notasNovas.map(function(n){ return n.texto; })).join(' ');
+  const juntos=[f.obs,f.interesse,f.cliente,f.contexto,f.origemOutro].concat(_notasNovas.map(function(n){ return n.texto; })).join(' ');
   if(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/.test(juntos)){
     if(!await confirmarSistema('Parece que há um CPF (ou outro documento) no texto.\n\nO CRM não deve guardar documento do cliente (LGPD) — o CPF entra só no contrato, na Obra.\n\nSalvar assim mesmo?')) return;
   }
@@ -3556,7 +3574,7 @@ function anonimizar(alvo){
   alvo.cliente='(dados apagados a pedido)';
   alvo.telefone=''; alvo.email=''; alvo.bairro='';
   alvo.interesse=''; alvo.obs=''; alvo.retornoOQue=''; alvo.retorno='';
-  alvo.notas=[]; alvo.whatsObs=''; alvo.contexto='';
+  alvo.notas=[]; alvo.whatsObs=''; alvo.contexto=''; alvo.origemOutro='';
   if(alvo.whatsResultado==='outros') alvo.whatsResultadoNome='Outros';
   alvo.autorizaContato=false; alvo.autorizaEm=''; alvo.autorizaPor='';
   alvo.anonimizadoEm=agoraISO(); alvo.anonimizadoPor=usuario;
