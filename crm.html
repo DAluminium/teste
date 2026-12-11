@@ -967,7 +967,6 @@ function arrumar(d){
   }
   if(!Array.isArray(d.origens)||!d.origens.length) d.origens=ORIGENS_PADRAO.slice();
   if(!Array.isArray(d.motivosPerda)||!d.motivosPerda.length) d.motivosPerda=MOTIVOS_PADRAO.slice();
-  if(!Array.isArray(d.respostasContato)||!d.respostasContato.length) d.respostasContato=RESPOSTAS_CONTATO_PADRAO.map(function(x){ return Object.assign({},x); });
   return d;
 }
 function lerLocal(){
@@ -1348,12 +1347,13 @@ function whatsDoNegocio(o){
 // ---- CONTATO PELO WHATSAPP (pedido do Ander, 10/12/2026) ----
 // O sistema NAO ve a conversa (ela acontece dentro do WhatsApp). Ele grava
 // QUANDO e QUEM clicou e, quando a pessoa volta para o CRM, pergunta como foi.
-// A resposta sai de uma lista suspensa, editavel em Cadastros pelo gerente
-// (dados.respostasContato). Resposta marcada "conta como conversa" vira a data
-// da ultima conversa, que alimenta a Lista e o Relatorio. Junto vai uma
-// observacao livre (whatsObs). Campos novos e opcionais no negocio:
-// whatsCliqueEm/Por, whatsResultado/Nome/Em, whatsObs, ultimaConversaEm/Por.
-const RESPOSTAS_CONTATO_PADRAO=[
+// A resposta sai de uma lista suspensa FIXA (o Ander nao quis em Cadastros,
+// 10/12/2026). "Outros" abre um campo para a vendedora escrever. Resposta com
+// conversa:true vira a data da ultima conversa, que alimenta a Lista e o
+// Relatorio. Junto vai uma observacao livre (whatsObs). Campos novos e
+// opcionais no negocio: whatsCliqueEm/Por, whatsResultado/Nome/Em, whatsObs,
+// ultimaConversaEm/Por.
+const RESPOSTAS_CONTATO=[
   {id:'interessado',  nome:'Conversamos: cliente interessado',             conversa:true},
   {id:'maistempo',    nome:'Conversamos: pediu mais tempo para decidir',   conversa:true},
   {id:'desconto',     nome:'Conversamos: pediu desconto / novo orçamento', conversa:true},
@@ -1361,9 +1361,10 @@ const RESPOSTAS_CONTATO_PADRAO=[
   {id:'desistiu',     nome:'Conversamos: cliente desistiu',                conversa:true},
   {id:'semresposta',  nome:'Mandei, sem resposta',                         conversa:false},
   {id:'numeroerrado', nome:'Número errado / não tem WhatsApp',             conversa:false},
-  {id:'naoenviou',    nome:'Não enviei',                                   conversa:false}
+  {id:'naoenviou',    nome:'Não enviei',                                   conversa:false},
+  {id:'outros',       nome:'Outros',                                       conversa:false, escreve:true}
 ];
-function respostasContato(){ return dados.respostasContato||[]; }
+function respostasContato(){ return RESPOSTAS_CONTATO; }
 function respostaContatoDe(id){ return respostasContato().find(function(x){ return x.id===id; })||null; }
 let _contatoWhatsPendente=null;   // {id, cliente} enquanto a pergunta nao foi feita
 let _perguntandoContatoWhats=false;
@@ -1413,11 +1414,12 @@ function janelaContatoWhats(cliente){
         '<div data-m style="font-size:14px;line-height:1.5;margin-bottom:12px"></div>'+
         '<div style="display:flex;gap:12px;flex-wrap:wrap">'+
           '<label style="flex:1 1 220px;font-size:12px;color:#5A6370">Resposta'+
-            '<select data-r style="'+campo+'"><option value="">Escolha…</option></select></label>'+
+            '<select data-r style="'+campo+'"><option value="">Escolha…</option></select>'+
+            '<input data-q type="text" maxlength="80" placeholder="Qual foi o retorno?" style="'+campo+';display:none"></label>'+
           '<label style="flex:1 1 220px;font-size:12px;color:#5A6370">Observação (opcional)'+
             '<textarea data-o maxlength="300" rows="3" placeholder="Ex.: vai falar com o marido e responde na segunda" style="'+campo+';resize:vertical"></textarea></label>'+
         '</div>'+
-        '<div data-erro style="display:none;color:#C0392B;font-size:12.5px;margin-top:8px">Escolha uma resposta.</div>'+
+        '<div data-erro style="display:none;color:#C0392B;font-size:12.5px;margin-top:8px"></div>'+
       '</div>'+
       '<div style="padding:12px 18px;border-top:1px solid #EEF0F2;display:flex;justify-content:flex-end;gap:8px">'+
         '<button type="button" data-c style="'+btn+'#DEE1E5;background:#fff;color:#23282F">Responder depois</button>'+
@@ -1428,9 +1430,23 @@ function janelaContatoWhats(cliente){
       const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; sel.appendChild(op);
     });
     let escolha=null;
+    const qual=j.querySelector('[data-q]'), erro=j.querySelector('[data-erro]');
+    // "Outros": abre o campo para a vendedora escrever qual foi o retorno.
+    sel.onchange=function(){
+      const r=respostaContatoDe(sel.value);
+      qual.style.display=(r && r.escreve)?'':'none';
+      erro.style.display='none';
+      if(r && r.escreve) qual.focus();
+    };
+    qual.oninput=function(){ erro.style.display='none'; };
     j.querySelector('[data-s]').onclick=function(){
-      if(!respostaContatoDe(sel.value)){ j.querySelector('[data-erro]').style.display=''; sel.focus(); return; }
-      escolha={resposta:respostaContatoDe(sel.value), obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300)};
+      const r=respostaContatoDe(sel.value);
+      const mostrar=function(t,foco){ erro.textContent=t; erro.style.display=''; foco.focus(); };
+      if(!r){ mostrar('Escolha uma resposta.', sel); return; }
+      const escrito=String(qual.value||'').trim().slice(0,80);
+      if(r.escreve && !escrito){ mostrar('Escreva qual foi o retorno.', qual); return; }
+      escolha={resposta:r.escreve?Object.assign({},r,{nome:r.nome+': '+escrito}):r,
+        obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300)};
       j.close();
     };
     j.querySelector('[data-c]').onclick=function(){ j.close(); };
@@ -1454,7 +1470,9 @@ function registrarResultadoWhats(id, resposta, obs){
     if(resposta.conversa){ alvo.ultimaConversaEm=quando; alvo.ultimaConversaPor=usuario; }
     if(!Array.isArray(alvo.notas)) alvo.notas=[];
     alvo.notas.push({id:novoId(), ts:quando, por:usuario, texto:'WhatsApp: '+resposta.nome+(obs?' — '+obs:'')});
-  },{acao:'contato pelo WhatsApp', alvo:alvoDoNegocio(o), detalhe:resposta.nome});
+  // No Historico vai so "Outros" (o texto livre pode ter dado do cliente; ele
+  // fica no negocio e na anotacao, que o "Apagar dados pessoais" limpa).
+  },{acao:'contato pelo WhatsApp', alvo:alvoDoNegocio(o), detalhe:resposta.escreve?'Outros':resposta.nome});
 }
 // Regras da metrica (puras): dias desde a ultima conversa e a faixa.
 // Data/hora gravada em UTC (agoraISO) -> dia do calendario daqui. Sem isso, a
@@ -2244,7 +2262,7 @@ function htmlRelatorio(){
         return '<tr style="cursor:default"><td><b>'+esc(nomeDoVendedor(k))+'</b></td><td>'+v.ate7+'</td><td>'+v.ate30+'</td>'+
           '<td'+(v.mais30?' style="color:var(--red);font-weight:600"':'')+'>'+v.mais30+'</td><td>'+v.nunca+'</td><td>'+v.total+'</td></tr>';
       }).join('')+'</tbody></table></div>'+
-      '<div style="font-size:11.5px;color:var(--gray-4);padding:6px 14px 10px">Conta a partir da resposta marcada depois de clicar no WhatsApp (as que “contam como conversa”, em Cadastros). O sistema não lê as conversas.</div></div>';
+      '<div style="font-size:11.5px;color:var(--gray-4);padding:6px 14px 10px">Conta a partir das respostas “Conversamos…” marcadas depois de clicar no WhatsApp. O sistema não lê as conversas.</div></div>';
   }
 
   // O quadro "Por prazo" (curto/medio/longo) saiu em 10/12/2026, a pedido do Vitor.
@@ -3426,6 +3444,7 @@ function anonimizar(alvo){
   alvo.telefone=''; alvo.email=''; alvo.bairro='';
   alvo.interesse=''; alvo.obs=''; alvo.retornoOQue=''; alvo.retorno='';
   alvo.notas=[]; alvo.whatsObs='';
+  if(alvo.whatsResultado==='outros') alvo.whatsResultadoNome='Outros';
   alvo.autorizaContato=false; alvo.autorizaEm=''; alvo.autorizaPor='';
   alvo.anonimizadoEm=agoraISO(); alvo.anonimizadoPor=usuario;
   alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
@@ -3633,7 +3652,6 @@ function renderCadastros(){
 
     htmlListaSimples('Como o cliente chega até nós','origens','Nova origem (ex.: Feira)')+
     htmlListaSimples('Motivos de perda','motivosPerda','Novo motivo')+
-    htmlRespostasContato()+
     htmlMetas()+
 
     // Importacao do Evoluti: so o administrador (14/10/2026).
@@ -3781,64 +3799,6 @@ async function removerDaLista(campo,i){
   if((dados[campo]||[]).length<=1){ aviso('Último item','A lista precisa de pelo menos um item.'); return; }
   if(!await confirmarSistema('Remover "'+x+'" da lista?\n\nOs negócios que já usam continuam mostrando.')) return;
   mexerCadastro(function(base){ base[campo]=base[campo].filter(function(y){ return y!==x; }); });
-}
-// ---- RESPOSTAS DO CONTATO PELO WHATSAPP (pedido do Ander, 10/12/2026) ----
-// Lista da pergunta "Como foi o contato?". "Conta como conversa" = a resposta
-// vira a data da ultima conversa. So o gerente mexe (o Worker mantem a lista
-// do banco quando quem grava e vendedor).
-function htmlRespostasContato(){
-  const l=respostasContato();
-  return '<div class="secao">Respostas do contato pelo WhatsApp</div>'+
-    '<div class="dica" style="font-size:12px;color:var(--gray-5);margin-bottom:6px">Aparecem na pergunta “Como foi o contato?”, depois que a vendedora clica no WhatsApp. '+
-      'Marque <b>“conta como conversa”</b> nas respostas em que houve troca de mensagens: elas viram a <b>data da última conversa</b> na Lista e no Relatório.</div>'+
-    l.map(function(x,i){
-      return '<div class="cad-linha">'+
-        '<input type="text" maxlength="80" value="'+esc(x.nome)+'" onchange="renomearRespostaContato(\''+esc(x.id)+'\',this.value)">'+
-        '<label class="marca" style="font-size:11.5px;min-width:140px"><input type="checkbox" '+(x.conversa?'checked':'')+' onchange="marcarRespostaConversa(\''+esc(x.id)+'\',this.checked)"> conta como conversa</label>'+
-        '<button class="btn btn-outline btn-sm" '+(i===0?'disabled':'')+' onclick="moverRespostaContato(\''+esc(x.id)+'\',-1)" title="Subir">↑</button>'+
-        '<button class="btn btn-outline btn-sm" '+(i===l.length-1?'disabled':'')+' onclick="moverRespostaContato(\''+esc(x.id)+'\',1)" title="Descer">↓</button>'+
-        '<button class="btn btn-outline btn-sm" onclick="removerRespostaContato(\''+esc(x.id)+'\')" title="Remover">×</button></div>';
-    }).join('')+
-    '<div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap"><input id="cad-nova-resposta" class="busca" maxlength="80" placeholder="Nova resposta (ex.: Conversamos: vai fechar com outro)">'+
-      '<label class="marca" style="font-size:11.5px"><input type="checkbox" id="cad-nova-resposta-conversa"> conta como conversa</label>'+
-      '<button class="btn btn-outline" onclick="addRespostaContato()">Acrescentar</button></div>';
-}
-function respostasDaBase(base){
-  if(!Array.isArray(base.respostasContato)||!base.respostasContato.length) base.respostasContato=RESPOSTAS_CONTATO_PADRAO.map(function(x){ return Object.assign({},x); });
-  return base.respostasContato;
-}
-function renomearRespostaContato(id,nome){
-  nome=String(nome||'').trim().slice(0,80);
-  if(!nome){ renderCadastros(); return; }
-  if(respostasContato().some(function(x){ return x.id!==id && normTexto(x.nome)===normTexto(nome); })){ aviso('Nome repetido','Já existe uma resposta com esse nome.'); renderCadastros(); return; }
-  mexerCadastro(function(base){ const x=respostasDaBase(base).find(function(y){ return y.id===id; }); if(!x) return false; x.nome=nome; },
-    {acao:'renomeou resposta do contato', alvo:'CRM · respostas do contato', detalhe:nome});
-}
-function marcarRespostaConversa(id,marcado){
-  mexerCadastro(function(base){ const x=respostasDaBase(base).find(function(y){ return y.id===id; }); if(!x) return false; x.conversa=!!marcado; },
-    {acao:'mudou resposta do contato', alvo:'CRM · respostas do contato', detalhe:((respostaContatoDe(id)||{}).nome||id)+': '+(marcado?'conta como conversa':'não conta como conversa')});
-}
-function moverRespostaContato(id,dir){
-  mexerCadastro(function(base){
-    const l=respostasDaBase(base), i=l.findIndex(function(y){ return y.id===id; }), j=i+dir;
-    if(i<0||j<0||j>=l.length) return false;
-    const t=l[i]; l[i]=l[j]; l[j]=t;
-  });
-}
-async function removerRespostaContato(id){
-  const x=respostaContatoDe(id); if(!x) return;
-  if(respostasContato().length<=1){ aviso('Último item','A lista precisa de pelo menos uma resposta.'); return; }
-  if(!await confirmarSistema('Remover "'+x.nome+'" da lista?\n\nOs negócios que já usaram essa resposta continuam mostrando.')) return;
-  mexerCadastro(function(base){ base.respostasContato=respostasDaBase(base).filter(function(y){ return y.id!==id; }); },
-    {acao:'removeu resposta do contato', alvo:'CRM · respostas do contato', detalhe:x.nome});
-}
-function addRespostaContato(){
-  const el=document.getElementById('cad-nova-resposta');
-  const nome=String(el.value||'').trim().slice(0,80); if(!nome) return;
-  if(respostasContato().some(function(x){ return normTexto(x.nome)===normTexto(nome); })){ aviso('Já existe','Essa resposta já está na lista.'); return; }
-  const conversa=document.getElementById('cad-nova-resposta-conversa').checked;
-  mexerCadastro(function(base){ respostasDaBase(base).push({id:'r'+novoId(), nome:nome, conversa:conversa}); },
-    {acao:'acrescentou resposta do contato', alvo:'CRM · respostas do contato', detalhe:nome});
 }
 async function limparAntigos(){
   if(!soAdmin()){ aviso('Só o administrador','A limpeza de dados antigos (LGPD) é feita só pelo administrador.'); return; }
