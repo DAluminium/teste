@@ -22,6 +22,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .btn-outline{background:white;color:var(--gray-6);border-color:var(--gray-3)}.btn-outline:hover{background:var(--gray-1)}
 .btn-teal{background:var(--teal);color:white;border-color:var(--teal-dark)}.btn-teal:hover{background:var(--teal-dark)}
 .btn-red{background:var(--red);color:white;border-color:var(--red)}.btn-red:hover{opacity:.9}
+.tel-lista{display:inline-block;min-width:118px;font-variant-numeric:tabular-nums;vertical-align:middle}
 .btn-whats{background:#25D366;color:white;border-color:#25D366}.btn-whats:hover{opacity:.9}
 .whats-ic{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:none;border-radius:50%;background:#25D366;cursor:pointer;vertical-align:middle}
 .whats-ic:hover{background:#1ebe57}.whats-ic svg{width:18px;height:18px;display:block}
@@ -1548,6 +1549,16 @@ function corDe(id){
 
 // ---- WHATSAPP ----
 // Mesmo jeito da Obra: chama o APLICATIVO; se ele nao atender, mostra um botao.
+// Telefone padronizado so na tela: DDD entre parenteses e o numero com
+// hifen (celular com 9 digitos, fixo com 8).
+// O que foi digitado continua gravado como esta (pedido do Ander, 11/12/2026).
+function telefoneParaTela(n){
+  let so=String(n||'').replace(/\D/g,'');
+  if((so.length===12||so.length===13) && so.indexOf('55')===0) so=so.slice(2);
+  if(so.length===11) return '('+so.slice(0,2)+') '+so.slice(2,7)+'-'+so.slice(7);
+  if(so.length===10) return '('+so.slice(0,2)+') '+so.slice(2,6)+'-'+so.slice(6);
+  return String(n||'').trim();
+}
 function numeroWhats(n){
   const so=String(n||'').replace(/\D/g,'');
   if(!so) return '';
@@ -2655,8 +2666,8 @@ function htmlLista(){
       const sub=[o.origem?textoDaOrigem(o):'', String(o.cidade||'').trim()].filter(Boolean).join(' · ');
       return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+
         '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(sub?'<div class="neg-linha">'+esc(sub)+'</div>':'')+'</td>'+
-        '<td style="white-space:nowrap">'+(o.telefone?esc(o.telefone):'—')+
-          (numeroWhats(o.telefone)?' <button type="button" class="whats-ic" style="vertical-align:middle;margin-left:4px" title="Abrir conversa no WhatsApp" aria-label="Abrir conversa no WhatsApp" onclick="whatsDaLista(event,\''+esc(o.id)+'\')">'+ICONE_WHATS+'</button>':'')+'</td>'+
+        '<td style="white-space:nowrap"><span class="tel-lista">'+(o.telefone?esc(telefoneParaTela(o.telefone)):'—')+'</span>'+
+          (numeroWhats(o.telefone)?'<button type="button" class="whats-ic" style="vertical-align:middle;margin-left:4px" title="Abrir conversa no WhatsApp" aria-label="Abrir conversa no WhatsApp" onclick="whatsDaLista(event,\''+esc(o.id)+'\')">'+ICONE_WHATS+'</button>':'')+'</td>'+
         '<td>'+pillDe(o.etapa)+(o.motivoPerda?'<div class="neg-linha">'+esc(o.motivoPerda)+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap;text-align:right">'+(Number(o.valor)>0?esc(fmtMoeda(o.valor)):'—')+'</td>'+
         '<td style="white-space:nowrap"><span class="'+px.classe+'">'+esc(px.texto)+'</span>'+
