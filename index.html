@@ -660,6 +660,7 @@ font-size:11.5px;padding:10px 12px;border-radius:6px;margin:8px 0;line-height:1.
             <label><input type="checkbox" id="eu-mod-acompanhamento"> 📐 Acompanhamento</label>
             <label><input type="checkbox" id="eu-mod-estoque"> 📦 Estoque</label>
             <label data-so-admin title="Mesmo sendo funcionário, tira anexos de qualquer pessoa no Compras (os lançamentos continuam só com o gerente)"><input type="checkbox" id="eu-anexos-compras"> 🗑 Compras: tira anexo de qualquer pessoa</label>
+            <label data-so-admin title="Só vale para gerente. Vê todos os cadastros de usuários (menos os admins) e edita os que estão abaixo dele, mesmo os que outra pessoa cadastrou"><input type="checkbox" id="eu-ve-todos-usuarios"> 👔 Gerente geral: vê e edita todos os cadastros de usuários (menos os admins)</label>
             <label title="A pessoa abre a Fábrica para consultar a etapa dos projetos, mas não altera nada"><input type="checkbox" id="eu-ver-fabrica" onchange="if(this.checked) document.getElementById('eu-mod-fabrica').checked=true"> 👁️ Fábrica só para consultar</label>
             <label title="A pessoa abre o Gerenciamento de Obra para consultar os contratos e os prazos, mas não altera nada"><input type="checkbox" id="eu-ver-obra" onchange="if(this.checked) document.getElementById('eu-mod-obra').checked=true"> 👁️ Gerenciamento de Obra só para consultar</label>
             <label title="A pessoa abre o Financeiro para consultar contas, saldos e relatórios, mas não altera nada"><input type="checkbox" id="eu-ver-financeiro" onchange="if(this.checked) document.getElementById('eu-mod-financeiro').checked=true"> 👁️ Financeiro só para consultar</label>
@@ -2316,9 +2317,17 @@ function mostrarAvisoCadastros(){
 // cuidaria dos usuários antigos, que não têm autor registrado.
 function souAdmin(){ return meuNivel()>=NIVEL.admin; }
 function criouEsse(u){ return String((u&&u.criadoPor)||'').toLowerCase()===meuUsuario(); }
+// Gerente marcado pelo admin com "Vê e edita todos os cadastros" (16/12/2026,
+// pedido do Ander para a Nikoly): escapa da regra de autoria, nunca da
+// hierarquia. Os admins continuam escondidos dele (escolha do Ander).
+function veTodosOsUsuarios(){
+  if(meuNivel()!==NIVEL.gerente) return false;
+  const eu=(portalData.usuarios||[]).find(function(x){ return String((x&&x.username)||'').toLowerCase()===meuUsuario(); });
+  return !!(eu && eu.active!==false && eu.veTodosUsuarios===true);
+}
 function podeMexerEm(u){
   if(meuNivel() <= nivelDe(u && u.role)) return false;
-  return souAdmin() || criouEsse(u);
+  return souAdmin() || criouEsse(u) || veTodosOsUsuarios();
 }
 // Os papéis que EU posso conceder: só os de nível menor que o meu.
 function papeisQuePossoDar(){
@@ -2605,6 +2614,7 @@ function renderUserList(){
     .map(function(u,i){ return {u:u, i:i}; })
     .filter(function(x){
       return souAdmin() || criouEsse(x.u) ||
+             (veTodosOsUsuarios() && nivelDe(x.u&&x.u.role)<NIVEL.admin) ||
              String((x.u&&x.u.username)||'').toLowerCase()===meuUsuario();
     });
 
@@ -2620,7 +2630,7 @@ function renderUserList(){
     visiveis.map(({u,i})=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--gray-1);border-radius:8px;border:1px solid var(--gray-2);margin-bottom:6px">
       <div style="flex:1">
         <div style="font-weight:600;font-size:13px">${u.name} <span style="font-size:11px;color:var(--gray-4)">(${u.username})</span></div>
-        <div style="font-size:11px;color:var(--gray-4)">${roleLabel[u.role]||u.role} · Módulos: ${(u.modulos||['compras']).join(', ')}${vendeNoCrm(u)?' · 💼 Vende':''} · Senha: ••••••••${u.whatsapp?' · 📲 '+u.whatsapp:''}</div>
+        <div style="font-size:11px;color:var(--gray-4)">${(String(u.role||'').toLowerCase()==='gerente'&&u.veTodosUsuarios===true)?'Gerente geral':(roleLabel[u.role]||u.role)} · Módulos: ${(u.modulos||['compras']).join(', ')}${vendeNoCrm(u)?' · 💼 Vende':''} · Senha: ••••••••${u.whatsapp?' · 📲 '+u.whatsapp:''}</div>
         ${(souAdmin()&&u.criadoPor)?`<div style="font-size:10.5px;color:${cadastroRecenteDeOutro(u)?'#b9770e':'var(--gray-4)'};margin-top:2px">
           ${cadastroRecenteDeOutro(u)?'⚠️ ':''}cadastrado por <strong>${u.criadoPor}</strong>${u.criadoEm?' em '+fmtDataHora(u.criadoEm):''}</div>`:''}
       </div>
@@ -2774,6 +2784,7 @@ function editUsuario(idx){
     if(el) el.checked=(u.soVer||[]).indexOf(m)>=0;
   });
   document.getElementById('eu-anexos-compras').checked=(u.excluiAnexos||[]).indexOf('compras')>=0;
+  document.getElementById('eu-ve-todos-usuarios').checked=(u.veTodosUsuarios===true);
   document.getElementById('eu-vende').checked=vendeNoCrm(u);
   // O que eu nao posso dar fica travado como esta (marcado ou nao).
   travarModulosQueNaoPossoDar('eu-mod-');
@@ -2818,6 +2829,7 @@ async function salvarEdicaoUsuario(){
   u.soVer=lerSoVer('eu');
   u.vende=vende;
   if(souAdmin()) u.excluiAnexos=document.getElementById('eu-anexos-compras').checked?['compras']:[];
+  if(souAdmin()) u.veTodosUsuarios=document.getElementById('eu-ve-todos-usuarios').checked;
   garantirModulosDoSoVer(u.soVer, u.modulos);
   if(senha){
     // Editando a si mesmo: o Worker pede a senha atual.
