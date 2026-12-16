@@ -2515,12 +2515,90 @@ async function moverParaEtapa(id, etapaId){
     return;
   }
   const antes=etapaDe(o.etapa);
+  const pedido=await janelaEtapaNova(o, etapaId);
+  if(!pedido) return;   // cancelou: o cartao fica onde estava
   await alterar(function(base){
     const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
     if(!alvo) return false;
     aplicarEtapa(alvo, etapaId);
+    gravarDadosDaEtapaNova(alvo, pedido);
     alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
   },{acao:'mudou a etapa', alvo:alvoDoNegocio(o), detalhe:(antes?antes.nome:'—')+' → '+e.nome});
+}
+// MUDOU DE COLUNA (16/12/2026): arrastar o cartao ou o "Enviar para" apagavam
+// o impedimento (aplicarEtapa) sem pedir outro, e o "Enviar para Vendas" nao
+// conferia o valor. Agora, antes de mover, pede o impedimento da etapa nova
+// (etapa em aberto) e o valor, se o negocio vai para o funil de Vendas sem
+// valor. Mesmas regras do salvarFicha. Negocio anonimizado nao pede nada.
+// Regra pura: diz o que falta, sem tela.
+function faltaNaEtapaNova(o, etapaId){
+  const e=etapaDe(etapaId);
+  if(!o || !e || o.anonimizadoEm) return {impedimento:false, valor:false};
+  return {impedimento:e.tipo==='aberta', valor:funilDe(etapaId)==='vendas' && !(Number(o.valor)>0)};
+}
+function gravarDadosDaEtapaNova(alvo, pedido){
+  if(pedido.impedimento) alvo.impedimento=pedido.impedimento;
+  if(pedido.valor) alvo.valor=pedido.valor;
+}
+// A janela. Devolve {impedimento?, valor?} ({} se nao falta nada) ou null
+// (fechou sem confirmar). Texto do cliente so por textContent.
+function janelaEtapaNova(o, etapaId){
+  const falta=faltaNaEtapaNova(o, etapaId);
+  if(!falta.impedimento && !falta.valor) return Promise.resolve({});
+  const e=etapaDe(etapaId);
+  return new Promise(function(resolve){
+    const j=document.createElement('dialog');
+    j.style.cssText='border:0;padding:0;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);'+
+      'max-width:460px;width:calc(100vw - 32px);position:fixed;inset:0;margin:auto;height:fit-content;'+
+      'max-height:calc(100vh - 32px);overflow:auto;font-family:inherit;color:#23282F;background:#fff';
+    const campo='width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid #DEE1E5;border-radius:8px;font:inherit;font-size:14px';
+    const rotulo='display:block;margin-top:10px;font-size:12px;color:#5A6370';
+    const btn='padding:8px 16px;border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;border:1px solid ';
+    j.innerHTML='<div style="padding:14px 18px;border-bottom:1px solid #EEF0F2;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
+        '<strong data-t style="font-size:15px"></strong>'+
+        '<button type="button" data-x aria-label="Fechar" style="border:1px solid #DEE1E5;background:#fff;border-radius:6px;width:28px;height:28px;cursor:pointer;color:#5A6370">✕</button></div>'+
+      '<div style="padding:16px 18px">'+
+        '<div data-m style="font-size:14px;line-height:1.5"></div>'+
+        (falta.valor?'<label style="'+rotulo+'">Valor do negócio (R$) *'+
+          '<input data-v type="text" inputmode="decimal" placeholder="Ex.: 12.500,00" style="'+campo+'"></label>':'')+
+        (falta.impedimento?'<label style="'+rotulo+'">Impedimento: o que está segurando o negócio agora *'+
+          '<select data-i style="'+campo+'"><option value="">Escolha…</option></select></label>':'')+
+        '<div data-erro style="display:none;color:#C0392B;font-size:12.5px;margin-top:8px"></div>'+
+      '</div>'+
+      '<div style="padding:12px 18px;border-top:1px solid #EEF0F2;display:flex;justify-content:flex-end;gap:8px">'+
+        '<button type="button" data-c style="'+btn+'#DEE1E5;background:#fff;color:#23282F">Cancelar</button>'+
+        '<button type="button" data-s style="'+btn+'#994B22;background:#B0633A;color:#fff">Mudar de etapa</button></div>';
+    j.querySelector('[data-t]').textContent='Mudar para “'+(e?e.nome:'—')+'”';
+    j.querySelector('[data-m]').textContent=(o.cliente||'Este negócio')+' vai mudar de etapa. '+
+      (falta.valor && falta.impedimento?'Preencha o valor e o impedimento.':falta.valor?'Preencha o valor do negócio (o valor do orçamento).':'Escolha o impedimento da etapa nova (se nada segura o negócio, escolha “Nenhum”).');
+    const val=j.querySelector('[data-v]'), imp=j.querySelector('[data-i]'), erro=j.querySelector('[data-erro]');
+    if(imp) IMPEDIMENTOS.forEach(function(x){
+      const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; imp.appendChild(op);
+    });
+    let escolha=null;
+    j.querySelector('[data-s]').onclick=function(){
+      const mostrar=function(t,foco){ erro.textContent=t; erro.style.display=''; foco.focus(); };
+      const r={};
+      if(val){
+        const n=lerValor(val.value);
+        if(!(Number(n)>0)){ mostrar('Preencha o valor do negócio.', val); return; }
+        r.valor=n;
+      }
+      if(imp){
+        if(!impedimentoDe(imp.value)){ mostrar('Escolha o impedimento (se nada segura o negócio, escolha "Nenhum").', imp); return; }
+        r.impedimento=imp.value;
+      }
+      escolha=r;
+      j.close();
+    };
+    j.querySelector('[data-c]').onclick=function(){ j.close(); };
+    j.querySelector('[data-x]').onclick=function(){ j.close(); };
+    j.addEventListener('keydown',function(ev){ ev.stopPropagation(); });
+    j.addEventListener('close',function(){ j.remove(); resolve(escolha); });
+    document.body.appendChild(j);
+    j.showModal();
+    (val||imp).focus();
+  });
 }
 // ---- FALTA INFORMACAO (13/10/2026) ----
 // Quem orca diz o que falta; fica anotado no negocio e o vendedor e avisado
@@ -2549,6 +2627,8 @@ async function mandarParaFaltaInformacao(o, etapaId){
     if(!alvo) return false;
     aplicarEtapa(alvo, etapaId);
     marcarFaltaInformacao(alvo, falta);
+    // Etapa em aberto pede impedimento (16/12/2026): aqui ele e a propria falta.
+    alvo.impedimento='infotecnica';
     alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
   },{acao:'pediu informação ao vendedor', alvo:alvoDoNegocio(o), detalhe:(e?e.nome+': ':'')+falta});
   if(ok) avisarVendedorFaltaInfo(o, falta);
@@ -4153,9 +4233,10 @@ async function salvarFicha(){
     Object.assign(alvo,f2);
     alvo.vendedorNome=nomeVend;
     aplicarEtapa(alvo, etapaNova);
-    // A etapa mudou e zerou o impedimento; se a pessoa escolheu um novo nesta
-    // mesma tela, vale o novo.
-    if((f.impedimento||'')!==((antes&&antes.impedimento)||'')) alvo.impedimento=f.impedimento||'';
+    // A etapa mudou e zerou o impedimento; vale o que esta na ficha, que a
+    // conferencia acima ja exigiu. (Antes so voltava se fosse diferente do
+    // antigo: mudar a etapa mantendo o mesmo impedimento gravava vazio.)
+    alvo.impedimento=f.impedimento||'';
     if(etapaDe(etapaNova) && etapaDe(etapaNova).tipo==='perdido') alvo.motivoPerda=motivo;
     // Notas por juncao: as do servidor + as novas desta tela, sem repetir.
     if(!Array.isArray(alvo.notas)) alvo.notas=[];
@@ -4222,6 +4303,10 @@ async function confirmarEnvioFunil(){
   const etapaId=marcada.value;
   const e=etapaDe(etapaId);
   fecharEnvioFunil();
+  // Pede o impedimento e, indo para Vendas sem valor, o valor (16/12/2026).
+  // Cancelou: a ficha continua aberta e nada muda.
+  const pedido=(e && e.vendedorCompleta)?{}:await janelaEtapaNova(o, etapaId);
+  if(!pedido) return;
   _notasNovas=[];
   document.getElementById('ficha-ov').classList.remove('open');
   fichaId=null;
@@ -4231,6 +4316,7 @@ async function confirmarEnvioFunil(){
     const alvo=(base.oportunidades||[]).find(function(x){ return x.id===o.id; });
     if(!alvo) return false;
     aplicarEtapa(alvo, etapaId);   // ja anota a ida para o outro funil
+    gravarDadosDaEtapaNova(alvo, pedido);
     alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
   },{acao:'enviou para o funil de '+para, alvo:alvoDoNegocio(o), detalhe:de+' → '+para+(e?' ('+e.nome+')':'')});
 }
