@@ -2329,6 +2329,14 @@ function podeMexerEm(u){
   if(meuNivel() <= nivelDe(u && u.role)) return false;
   return souAdmin() || criouEsse(u) || veTodosOsUsuarios();
 }
+// Gerente geral muda SO os modulos (e o "so para consultar") dos outros
+// gerentes (16/12/2026, escolha do Ander). Senha, funcao, nome, WhatsApp e
+// desativar seguem so com o admin. O Worker confere de novo.
+function soModulosDe(u){
+  return veTodosOsUsuarios() && nivelDe(u && u.role)===NIVEL.gerente &&
+         String((u&&u.username)||'').toLowerCase()!==meuUsuario();
+}
+let _soModulos=false;
 // Os papéis que EU posso conceder: só os de nível menor que o meu.
 function papeisQuePossoDar(){
   const meu=meuNivel();
@@ -2639,6 +2647,7 @@ function renderUserList(){
       ${podeMexerEm(u)?`<button class="act act-edit" onclick="editUsuario(${i})" title="Editar"><svg class="icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
       <button class="act" onclick="toggleUsuario(${i})" title="${u.active!==false?'Desativar':'Ativar'}">${u.active!==false?'🔒':'🔓'}</button>
       <button class="act act-del" onclick="removeUsuario(${i})"><svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>`
+      :soModulosDe(u)?`<button class="act act-edit" onclick="editUsuario(${i})" title="Mudar os módulos"><svg class="icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>`
       :`<span style="font-size:10.5px;color:var(--gray-4);white-space:nowrap" title="${String(u.username||'').toLowerCase()===meuUsuario()?'Para trocar a própria senha, use Alterar minha senha':'Cadastrado por outra pessoa, ou acima de você na hierarquia'}">${String(u.username||'').toLowerCase()===meuUsuario()?'você':'não é seu'}</span>`}
     </div>`).join('');
 }
@@ -2756,10 +2765,14 @@ function editUsuario(idx){
   const u=portalData.usuarios[idx];
   // Não dá para editar quem está no mesmo nível ou acima. Sem isto, um gerente
   // trocaria a senha de outro gerente e entraria no lugar dele.
-  if(!podeMexerEm(u)){
+  _soModulos=!podeMexerEm(u) && soModulosDe(u);
+  if(!podeMexerEm(u) && !_soModulos){
     avisoSistema('Você não pode editar este usuário.\n\nSó dá para alterar quem fica abaixo de você.');
     return;
   }
+  ['eu-name','eu-role','eu-whatsapp','eu-pass','eu-vende'].forEach(function(id){
+    document.getElementById(id).disabled=_soModulos;
+  });
   _editandoUsuario=idx;
   document.getElementById('eu-quem').textContent=
     'Login: '+(u.username||'—')+(u.criadoPor?' · cadastrado por '+u.criadoPor:'');
@@ -2800,6 +2813,24 @@ async function salvarEdicaoUsuario(){
   const idx=_editandoUsuario;
   if(idx===null) return;
   const u=portalData.usuarios[idx];
+  // Gerente geral mexendo em outro gerente: grava so os modulos.
+  if(_soModulos){
+    if(!u||!soModulosDe(u)){
+      avisoSistema('Você não pode mudar os módulos deste usuário.');
+      fecharEdicaoUsuario();
+      return;
+    }
+    const mods=MODULOS_DO_SISTEMA.filter(function(m){ return document.getElementById('eu-mod-'+m).checked; });
+    if(!mods.length){ avisoSistema('Marque pelo menos um módulo.\n\nSem módulo, a pessoa entra no portal e não vê nada.'); return; }
+    u.modulos=mods;
+    u.soVer=lerSoVer('eu');
+    garantirModulosDoSoVer(u.soVer, u.modulos);
+    await savePortalData();
+    fecharEdicaoUsuario();
+    renderUserList();
+    avisoSistema('Módulos atualizados! ✅\n\nA pessoa precisa sair e entrar de novo para ver a mudança.');
+    return;
+  }
   // Confere de novo na hora de gravar: a janela pode ter ficado aberta enquanto
   // a lista mudou, e esconder botão nunca foi trava.
   if(!u||!podeMexerEm(u)){
