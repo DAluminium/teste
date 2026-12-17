@@ -92,6 +92,8 @@ body.vista-carteira .main{max-width:none}
 .q-card{border-radius:12px;padding:16px 18px;min-height:110px;display:flex;flex-direction:column;justify-content:space-between;background:white;box-shadow:var(--shadow);position:relative}
 .q-card.cor{background:var(--cor);color:white;cursor:pointer}
 .q-card.cor:hover{filter:brightness(1.06)}
+.fr-porque{font-size:12px;line-height:1.45;margin:6px 0 10px;padding:7px 10px;border-radius:6px;background:var(--gray-1,#f4f4f4);color:var(--gray-6,#333)}
+.fr-porque ul{margin:3px 0 0 16px;padding:0}.q-sit[title]{cursor:help}
 .q-card.clica{cursor:pointer}.q-card.clica:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
 .q-card.cor.ligado{box-shadow:0 0 0 3px var(--gray-6)}
 .q-card-t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
@@ -1192,6 +1194,53 @@ function situacaoDaObra(c, hoje){
   if(!a&&!b) return 'semdata';
   return (PESO_DA_COR[a]||0)>=(PESO_DA_COR[b]||0)?a:b;
 }
+// Por que a obra ficou desta cor (pedido do Vitor, 17/12/2026: passar o
+// mouse ou abrir a ficha e ver o motivo). Segue as MESMAS regras de
+// corDoPrazo/corDoAndamento/situacaoDaObra; mudou lá, muda aqui.
+function motivosDaSituacao(c, hoje){
+  hoje=hoje||hojeISO();
+  if(ehFinalizada(c)) return ['Obra finalizada.'];
+  const m=[], entrega=entregaParaSemaforo(c);
+  const falta=entrega?diasEntre(hoje,entrega):null;
+  const daConta=entregaEhDaConta(c)?' (prevista pela conta da ficha)':'';
+  if(falta!==null){
+    const real=andamentoReal(c);
+    if(falta<0) m.push('🔴 A entrega'+daConta+' passou há '+Math.abs(falta)+(falta===-1?' dia.':' dias.'));
+    else if(falta<SEMAFORO.diasVermelho && (real===null||real<ANDAMENTO_INSTALANDO))
+      m.push('🔴 Faltam '+falta+(falta===1?' dia':' dias')+' para a entrega'+daConta+' e a obra ainda não chegou em instalação.');
+    else if(falta<=SEMAFORO.diasAmarelo)
+      m.push('🟡 Faltam '+falta+' dias para a entrega'+daConta+' (de '+SEMAFORO.diasVermelho+' a '+SEMAFORO.diasAmarelo+' dias é atenção).');
+    else {
+      const limite=contasDe(c).limiteMaterial;
+      if(limite && limite<hoje && STATUS_ANTES_DA_COMPRA.indexOf(nomeDeStatus(c.status))>=0)
+        m.push('🟡 "Iniciar compra até" era '+fmtData(limite)+' ('+(medicaoQueVale(c)
+            ? 'medição '+fmtData(medicaoQueVale(c))+' menos '+(Number(c.prazoMaterial)||0)+' dias úteis do prazo de material'
+            : 'sem medição prevista: fechamento mais '+FOLGA_PARA_REVISAR+' dias úteis para revisar o projeto')+
+          ') e a obra ainda está em '+(c.status||'')+'.');
+    }
+    if(falta>SEMAFORO.diasSoPelaData){
+      m.push('Entrega daqui a mais de '+SEMAFORO.diasSoPelaData+' dias: o andamento ainda não conta.');
+    } else {
+      const esp=andamentoEsperado(c,hoje);
+      if(real!==null && esp!==null){
+        const atraso=esp-real;
+        const conta='já passou '+esp+'% do tempo entre o fechamento e a entrega e o status '+(c.status||'')+' vale '+real+'%';
+        if(atraso>SEMAFORO.pontosVermelho) m.push('🔴 Andamento atrasado: '+conta+' ('+atraso+' pontos atrás; mais de '+SEMAFORO.pontosVermelho+' é crítico).');
+        else if(atraso>SEMAFORO.pontosAmarelo) m.push('🟡 Andamento atrasado: '+conta+' ('+atraso+' pontos atrás; mais de '+SEMAFORO.pontosAmarelo+' é atenção).');
+        else m.push('Andamento no ritmo: '+conta+'.');
+      } else if(real===null && c.status){
+        m.push('O status '+c.status+' não entra na conta do andamento; vale só a data.');
+      } else if(esp===null){
+        m.push('Sem data de fechamento: o andamento não entra na conta.');
+      }
+    }
+  } else {
+    m.push('Sem data de entrega: não há com o que calcular a cor. Preencha a entrega ou a medição com os prazos.');
+  }
+  if(situacaoDaObra(c,hoje)==='verde') m.unshift('🟢 Nenhuma regra de alerta acendeu.');
+  return m;
+}
+function textoDosMotivos(c, hoje){ return motivosDaSituacao(c,hoje).join('\n'); }
 function infoDaSituacao(id){
   return SITUACOES.find(function(s){ return s.id===id; }) ||
     (id==='finalizada'?{id:id,rotulo:'Finalizada',cor:'var(--gray-4)'}:{id:id,rotulo:'Sem data',cor:'var(--gray-4)'});
@@ -3109,9 +3158,13 @@ function desenharResumoDaFicha(){
   const etapas=etapasDoFluxo();
   const i=etapas.indexOf(c.status);
   let h='<div class="fr-topo">'+
-    '<span class="q-sit" style="--cor:'+sit.cor+';font-size:12px;padding:5px 14px">'+esc(sit.rotulo)+'</span>'+
+    '<span class="q-sit" style="--cor:'+sit.cor+';font-size:12px;padding:5px 14px" title="'+esc(textoDosMotivos(c))+'">'+esc(sit.rotulo)+'</span>'+
     '<div class="fr-entrega"><strong>'+(entregaParaSemaforo(c)?'Entrega '+fmtData(entregaParaSemaforo(c)):'Sem data de entrega')+'</strong>'+
     '<span class="td-prazo'+(!ehFinalizada(c)&&d!==null&&d<=1?' ruim':'')+'">'+(entregaParaSemaforo(c)?esc(textoDoPrazo(c)):'')+'</span></div></div>';
+  if(!ehFinalizada(c)){
+    h+='<div class="fr-porque"><b>Por que '+esc(sit.rotulo)+':</b><ul>'+
+      motivosDaSituacao(c).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div>';
+  }
   if(i>=0){
     h+='<div class="fr-trilha">'+htmlTrilha(c, sit.cor)+'<div class="fr-trilha-nomes">'+
       etapas.map(function(e,k){ return k===i?'<b>'+esc(e)+'</b>':'<span>'+esc(e)+'</span>'; }).join('')+'</div></div>';
@@ -3824,7 +3877,7 @@ function htmlQuadro(){
                      :pill(c.status||'Sem status',corDoStatus(c.status)))+'</div>'+
       '<div><div class="q-data">'+(entregaParaSemaforo(c)?fmtData(entregaParaSemaforo(c)):'—')+'</div>'+
         '<div class="q-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div></div>'+
-      '<div><span class="q-sit">'+esc(sit.rotulo)+'</span></div>'+
+      '<div><span class="q-sit" title="'+esc(textoDosMotivos(c,hoje))+'">'+esc(sit.rotulo)+'</span></div>'+
       '<div class="q-resp">'+htmlResponsavel(c,true)+'</div>'+
     '</div>';
   }).join('');
@@ -3854,7 +3907,7 @@ function htmlQuadro(){
         (dela.length?dela.map(function(c){
           const sit=infoDaSituacao(situacaoDaObra(c,hoje));
           const d=diasAteEntrega(c);
-          return '<div class="q-mini" style="--cor:'+sit.cor+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(sit.rotulo)+'">'+
+          return '<div class="q-mini" style="--cor:'+sit.cor+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(sit.rotulo+'\n'+textoDosMotivos(c,hoje))+'">'+
             '<div class="ct">CT '+esc(ctFormatado(c.ct)||'—')+'</div>'+
             '<div class="nm">'+esc(c.cliente||'—')+'</div>'+
             '<div class="pz'+((d!==null&&d<=1)?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div>'+
@@ -6391,7 +6444,7 @@ function celulaDaCarteira(col, c){
   switch(col.key){
     case 'situacao': {
       const sit=infoDaSituacao(situacaoDaObra(c));
-      return '<td class="td-sit" style="--cor:'+sit.cor+'"><span class="q-sit" style="--cor:'+sit.cor+'">'+esc(sit.rotulo)+'</span></td>';
+      return '<td class="td-sit" style="--cor:'+sit.cor+'"><span class="q-sit" style="--cor:'+sit.cor+'" title="'+esc(textoDosMotivos(c))+'">'+esc(sit.rotulo)+'</span></td>';
     }
     case 'ct':
       return '<td class="td-ct">'+esc(ctFormatado(c.ct)||'—')+'<span class="td-ano">'+esc(c.ano||'')+'</span></td>';
