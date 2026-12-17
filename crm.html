@@ -1685,6 +1685,8 @@ async function perguntarContatoWhats(){
 function janelaContatoWhats(cliente, opcoes){
   opcoes=opcoes||{};
   const comResposta=opcoes.comResposta!==false;
+  // opcoes.negocio: mostra o campo Etapa (so no "✓ Feito").
+  const neg=opcoes.negocio||null;
   return new Promise(function(resolve){
     const j=document.createElement('dialog');
     j.style.cssText='border:0;padding:0;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);'+
@@ -1705,6 +1707,15 @@ function janelaContatoWhats(cliente, opcoes){
           '<label style="'+rotulo+'">'+(comResposta?'Observação (opcional)':'O que ficou combinado? (opcional)')+
             '<textarea data-o maxlength="300" rows="3" placeholder="Ex.: vai falar com o marido e responde na segunda" style="'+campo+';resize:vertical"></textarea></label>'+
         '</div>'+
+        // Etapa no "✓ Feito" (pedido do Vitor, 17/12/2026): as mesmas da ficha.
+        (neg?'<div style="margin-top:14px;padding-top:12px;border-top:1px solid #EEF0F2">'+
+          '<label style="display:block;font-size:12px;color:#5A6370">Etapa do negócio'+
+            '<select data-e style="'+campo+'"></select></label>'+
+          '<label data-vcx style="display:none;margin-top:10px;font-size:12px;color:#5A6370">Valor do negócio (R$) *'+
+            '<input data-v type="text" inputmode="decimal" placeholder="Ex.: 12.500,00" style="'+campo+'"></label>'+
+          '<label data-mcx style="display:none;margin-top:10px;font-size:12px;color:#5A6370">Por que perdemos *'+
+            '<select data-mo style="'+campo+'"><option value="">Escolha…</option></select></label>'+
+        '</div>':'')+
         '<div data-px style="margin-top:14px;padding-top:12px;border-top:1px solid #EEF0F2">'+
           '<div style="font-size:13px;font-weight:600;margin-bottom:4px">Próximo contato</div>'+
           '<div style="display:flex;gap:12px;flex-wrap:wrap">'+
@@ -1724,7 +1735,7 @@ function janelaContatoWhats(cliente, opcoes){
         '<button type="button" data-s style="'+btn+'#994B22;background:#B0633A;color:#fff">Salvar</button></div>';
     j.querySelector('[data-m]').textContent=comResposta
       ? 'WhatsApp com '+(cliente||'o cliente')+'. Isso guarda a data da última conversa com o cliente.'
-      : 'Contato feito com '+(cliente||'o cliente')+'.';
+      : 'Contato feito com '+(cliente||'o cliente')+'. Tudo fica na ficha do cliente: o texto em “Contatos feitos” e a data em “Próximo retorno”.';
     const sel=j.querySelector('[data-r]'), qual=j.querySelector('[data-q]'), erro=j.querySelector('[data-erro]');
     const px=j.querySelector('[data-px]'), dt=j.querySelector('[data-d]'), oq=j.querySelector('[data-oq]'), imp=j.querySelector('[data-i]');
     if(sel) respostasContato().forEach(function(x){
@@ -1735,9 +1746,37 @@ function janelaContatoWhats(cliente, opcoes){
     });
     imp.value=impedimentoDe(opcoes.impedimento)?opcoes.impedimento:'';
     dt.min=hojeISO();
+    // Etapa: as do funil do negocio (como na ficha). "Falta informacao" fica de
+    // fora (tem caminho proprio). Quem nao pode mover o cartao ve so a atual.
+    const selE=j.querySelector('[data-e]'), val=j.querySelector('[data-v]'), mot=j.querySelector('[data-mo]');
+    if(selE){
+      const podeMover=podeMoverNoFunil(neg);
+      etapasDoFunil(funilDoNegocio(neg)).filter(function(e){
+        return e.id===neg.etapa || (podeMover && !e.vendedorCompleta);
+      }).forEach(function(e){
+        const op=document.createElement('option'); op.value=e.id; op.textContent=e.nome; selE.appendChild(op);
+      });
+      selE.value=neg.etapa;
+      selE.disabled=!podeMover;
+      (dados.motivosPerda||[]).forEach(function(x){
+        const op=document.createElement('option'); op.value=x; op.textContent=x; mot.appendChild(op);
+      });
+    }
+    const etapaEscolhida=function(){ return selE?etapaDe(selE.value):null; };
+    const encerra=function(){ const e=etapaEscolhida(); return !!(e && e.tipo!=='aberta'); };
+    const pedeValor=function(){ return !!(selE && selE.value!==neg.etapa && faltaNaEtapaNova(neg, selE.value).valor); };
     // Sem resposta escolhida (ou "Nao enviei"), o bloco do proximo contato some.
+    // Negocio encerrado (Fechado/Perdido) tambem nao pede proximo contato.
     const daBaixa=function(){ if(!comResposta) return true; const r=respostaContatoDe(sel.value); return !!(r && r.baixa); };
-    const ajustar=function(){ px.style.display=daBaixa()?'':'none'; };
+    const ajustar=function(){
+      px.style.display=(daBaixa() && !encerra())?'':'none';
+      if(selE){
+        const e=etapaEscolhida();
+        j.querySelector('[data-vcx]').style.display=pedeValor()?'block':'none';
+        j.querySelector('[data-mcx]').style.display=(e && e.tipo==='perdido' && selE.value!==neg.etapa)?'block':'none';
+      }
+    };
+    if(selE) selE.onchange=function(){ erro.style.display='none'; ajustar(); };
     let escolha=null;
     if(sel){
       // "Outros": abre o campo para a vendedora escrever qual foi o retorno.
@@ -1762,14 +1801,30 @@ function janelaContatoWhats(cliente, opcoes){
         if(r.escreve && !escrito){ mostrar('Escreva qual foi o retorno.', qual); return; }
         resposta=r.escreve?Object.assign({},r,{nome:r.nome+': '+escrito}):r;
       }
-      let proximo=null;
-      if(daBaixa()){
+      let proximo=null, mudanca=null;
+      if(selE && selE.value!==neg.etapa){
+        const e=etapaEscolhida();
+        if(!e){ mostrar('Escolha a etapa.', selE); return; }
+        mudanca={etapa:e.id};
+        if(pedeValor()){
+          const n=lerValor(val.value);
+          if(!(Number(n)>0)){ mostrar('Preencha o valor do negócio.', val); return; }
+          mudanca.valor=n;
+        }
+        if(e.tipo==='perdido'){
+          if(!mot.value){ mostrar('Escolha por que o negócio foi perdido.', mot); return; }
+          mudanca.motivoPerda=mot.value;
+        }
+      }
+      if(encerra()){
+        proximo={data:'', oque:'', impedimento:''};
+      } else if(daBaixa()){
         const d=String(dt.value||'');
         if(d && d<hojeISO()){ mostrar('A data do próximo contato não pode ser antes de hoje.', dt); return; }
         if(!impedimentoDe(imp.value)){ mostrar('Escolha o impedimento (se nada segura o negócio, escolha "Nenhum").', imp); return; }
         proximo={data:d, oque:String(oq.value||'').trim().slice(0,140), impedimento:imp.value};
       }
-      escolha={resposta:resposta, obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300), proximo:proximo};
+      escolha={resposta:resposta, obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300), proximo:proximo, mudanca:mudanca};
       j.close();
     };
     j.querySelector('[data-c]').onclick=function(){ j.close(); };
@@ -2809,16 +2864,26 @@ async function retornoFeito(id){
   const o=ativos().find(function(x){ return x.id===id; });
   if(!o) return;
   // Mesma janela do WhatsApp (11/12/2026): baixa o retorno e pede o proximo.
-  const r=await janelaContatoWhats(o.cliente, {comResposta:false, impedimento:o.impedimento||''});
+  // Desde 17/12/2026 a janela tambem muda a etapa (pedido do Vitor).
+  const r=await janelaContatoWhats(o.cliente, {comResposta:false, impedimento:o.impedimento||'', negocio:o});
   if(!r || !r.proximo) return;
+  const etapaNova=r.mudanca?etapaDe(r.mudanca.etapa):null;
   await alterar(function(base){
     const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
     if(!alvo) return false;
     if(!Array.isArray(alvo.notas)) alvo.notas=[];
     alvo.notas.push({id:novoId(), ts:agoraISO(), por:usuario,
-      texto:'Retorno feito'+(alvo.retornoOQue?' ('+alvo.retornoOQue+')':'')+(r.obs?': '+r.obs:'')+textoDoProximo(r.proximo)});
+      texto:'Retorno feito'+(alvo.retornoOQue?' ('+alvo.retornoOQue+')':'')+(r.obs?': '+r.obs:'')+
+        (etapaNova && etapaNova.tipo!=='aberta'?'':textoDoProximo(r.proximo))});
+    // A etapa vem antes da baixa: aplicarEtapa zera o impedimento da etapa antiga.
+    if(etapaNova){
+      aplicarEtapa(alvo, etapaNova.id);
+      if(r.mudanca.valor) alvo.valor=r.mudanca.valor;
+      if(etapaNova.tipo==='perdido') alvo.motivoPerda=r.mudanca.motivoPerda;
+    }
     darBaixaNoRetorno(alvo, r.proximo);
-  },{acao:'fez o retorno', alvo:alvoDoNegocio(o), detalhe:r.proximo.data?'próximo: '+fmtData(r.proximo.data):''});
+  },{acao:'fez o retorno', alvo:alvoDoNegocio(o),
+     detalhe:[etapaNova?'etapa: '+etapaNova.nome:'', r.proximo.data?'próximo: '+fmtData(r.proximo.data):''].filter(Boolean).join(' · ')});
 }
 
 function htmlLixeira(){
