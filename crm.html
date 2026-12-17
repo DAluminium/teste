@@ -587,7 +587,6 @@ const ETAPAS_ORCAMENTO_PADRAO=[
   {id:'revisao',   nome:'Revisão / alteração',  cor:'roxo',     tipo:'aberta', funil:'orcamentos'}
 ];
 const ETAPAS_PADRAO=[
-  {id:'contato',    nome:'Primeiro contato',  cor:'ambar',    tipo:'aberta',  funil:'vendas'},
   {id:'visita',     nome:'Visita / medição',  cor:'azul',     tipo:'aberta',  funil:'vendas'},
   {id:'orcamento',  nome:'Orçamento enviado', cor:'roxo',     tipo:'aberta',  funil:'vendas'},
   {id:'negociacao', nome:'Negociação',        cor:'teal',     tipo:'aberta',  funil:'vendas'},
@@ -1202,6 +1201,30 @@ function alvoDoNegocio(o){
 
 // ================= DADOS =================
 function etapasPadraoNovas(){ return ETAPAS_ORCAMENTO_PADRAO.concat(ETAPAS_PADRAO).map(function(e){ return Object.assign({},e); }); }
+// ETAPA "PRIMEIRO CONTATO" RETIRADA (pedido do Ander, 17/12/2026: "nao esta
+// agregando"). Os negocios nela vao para "Visita / medicao" (escolha do Ander),
+// com uma anotacao fixa no historico. Sem marca: roda sempre e nao acha nada
+// depois da primeira vez. A lista de etapas so fica gravada quando admin ou
+// gerente salva (o Worker guarda a do banco nas gravacoes do vendedor); ate la
+// a tela tira de novo. Etapa criada no Cadastros tem id aleatorio ('e...'),
+// entao isto nunca apaga uma etapa nova com o mesmo nome.
+const ETAPA_RETIRADA='contato', ETAPA_NO_LUGAR='visita';
+function tirarPrimeiroContato(d){
+  if(!d.etapas.some(function(e){ return e && e.id===ETAPA_RETIRADA; })) return;
+  const destino=d.etapas.find(function(e){ return e && e.id===ETAPA_NO_LUGAR; }) ||
+    d.etapas.find(function(e){ return e && e.id!==ETAPA_RETIRADA && (e.funil||'vendas')==='vendas' && e.tipo==='aberta'; });
+  if(!destino) return;   // sem outra coluna em aberto: deixa como esta
+  d.oportunidades.forEach(function(o){
+    if(!o || o.etapa!==ETAPA_RETIRADA) return;
+    o.etapa=destino.id;
+    if(!Array.isArray(o.notas)) o.notas=[];
+    const idNota='retirada-contato-'+o.id;
+    if(!o.notas.some(function(n){ return n && n.id===idNota; }))
+      o.notas.push({id:idNota, ts:new Date().toISOString(), por:'Sistema', tipo:'etapa',
+        texto:'"Primeiro contato" → "'+destino.nome+'" (a etapa Primeiro contato foi retirada).'});
+  });
+  d.etapas=d.etapas.filter(function(e){ return !e || e.id!==ETAPA_RETIRADA; });
+}
 function arrumar(d){
   if(!d||typeof d!=='object') d={};
   if(!Array.isArray(d.oportunidades)) d.oportunidades=[];
@@ -1224,6 +1247,7 @@ function arrumar(d){
     });
     d.etapasVendas2=true;
   }
+  tirarPrimeiroContato(d);
   if(!Array.isArray(d.origens)||!d.origens.length) d.origens=ORIGENS_PADRAO.slice();
   if(!Array.isArray(d.motivosPerda)||!d.motivosPerda.length) d.motivosPerda=MOTIVOS_PADRAO.slice();
   return d;
