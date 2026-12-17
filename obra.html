@@ -40,6 +40,119 @@ body.vista-carteira .main{max-width:none}
 .view-btn{padding:6px 12px;border:none;background:transparent;border-radius:6px;font-family:inherit;font-size:12.5px;cursor:pointer;color:var(--gray-5);font-weight:500}
 .view-btn.active{background:var(--teal-dark);color:white}
 
+/* ABAS QUADRO/LISTA, CONTADORES E FILTROS (pedido do Vitor, 17/12/2026).
+   Tudo quebra linha no celular. */
+.abas-linha{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.abas{display:flex;gap:6px;background:white;border-radius:12px;padding:5px;box-shadow:var(--shadow);flex-wrap:wrap;align-items:center}
+.aba{display:flex;align-items:center;gap:12px;padding:10px 16px;border:none;border-radius:9px;background:transparent;color:var(--gray-6);cursor:pointer;font-family:inherit;text-align:left;min-width:210px}
+.aba:hover{background:var(--gray-1)}
+.aba.active{background:var(--teal-dark);color:white;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.aba-ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;flex-shrink:0}
+.aba-txt{display:flex;flex-direction:column;flex:1}
+.aba-t{font-size:17px;font-weight:700;line-height:1.1}
+.aba-s{font-size:11px;opacity:.75;margin-top:2px}
+.aba-n{background:var(--gray-2);color:var(--gray-5);border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700}
+.aba.active .aba-n{background:rgba(255,255,255,.25);color:white}
+.contadores{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.contador{display:flex;align-items:center;gap:8px;background:white;border:1px solid var(--gray-3);border-radius:10px;padding:7px 12px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;color:var(--gray-6)}
+.contador:hover{border-color:var(--gray-4)}
+.contador.ligado{box-shadow:0 0 0 2px var(--cor) inset}
+.contador b{font-size:18px}
+.bolinha{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--cor);flex-shrink:0}
+.contadores-dica{font-size:10.5px;color:var(--gray-4);line-height:1.15;max-width:60px}
+.abas-acoes{display:flex;gap:6px}
+.filtros-cx{background:white;border-radius:12px;box-shadow:var(--shadow);padding:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.filtros-l1,.filtros-l2{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.filtros-l1 .busca{min-width:220px;flex:2;align-self:stretch}
+.filtros-l2{background:var(--gray-1);border-radius:10px;padding:8px 10px;align-items:center}
+.filtro-rot{display:flex;flex-direction:column;gap:3px}
+.filtro-rot>span{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4)}
+.sit-botoes{display:flex;gap:6px;flex-wrap:wrap}
+.sit-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--gray-3);background:white;border-radius:20px;padding:6px 12px;font-family:inherit;font-size:12.5px;cursor:pointer;color:var(--gray-6)}
+.sit-btn.ligado{border-color:var(--cor);box-shadow:0 0 0 1px var(--cor) inset;font-weight:700}
+.per-tit{display:flex;flex-direction:column;padding-right:10px;border-right:1px solid var(--gray-3)}
+.per-tit strong{font-size:14px}
+.per-tit span{font-size:11px;color:var(--gray-4)}
+.per-atalhos{display:flex;gap:4px;flex-wrap:wrap}
+.per-btn{border:1px solid var(--gray-3);background:white;border-radius:7px;padding:6px 10px;font-family:inherit;font-size:12.5px;cursor:pointer;color:var(--gray-6)}
+.per-btn:hover{border-color:var(--gray-4)}
+.per-btn.ligado{background:var(--teal-dark);border-color:var(--teal-dark);color:white;font-weight:600}
+.per-btn.vencidas{color:var(--red)}
+.per-btn.vencidas.ligado{background:var(--red);border-color:var(--red);color:white}
+.per-datas{display:flex;align-items:flex-end;gap:6px;margin-left:auto}
+.per-seta{color:var(--gray-4);padding-bottom:8px}
+.filtros-l3{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--gray-5)}
+.etiqueta{display:inline-flex;align-items:center;gap:6px;background:var(--teal-light);color:var(--teal-dark);border:1px solid var(--teal);border-radius:20px;padding:3px 6px 3px 10px;font-weight:600}
+.etiqueta button{border:none;background:transparent;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+.limpar-filtros{margin-left:auto;color:var(--teal-dark);font-weight:700;text-decoration:underline;cursor:pointer;background:none;border:none;font-family:inherit;font-size:12px}
+@media(max-width:700px){.aba{min-width:0;flex:1}.aba-s{display:none}.contadores{margin-left:0}.per-datas{margin-left:0}.per-tit{border-right:none}}
+
+/* QUADRO */
+.q-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.q-card{border-radius:12px;padding:16px 18px;min-height:110px;display:flex;flex-direction:column;justify-content:space-between;background:white;box-shadow:var(--shadow);position:relative}
+.q-card.cor{background:var(--cor);color:white;cursor:pointer}
+.q-card.cor:hover{filter:brightness(1.06)}
+.q-card.cor.ligado{box-shadow:0 0 0 3px var(--gray-6)}
+.q-card-t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.q-card-n{font-size:46px;font-weight:800;line-height:1;position:absolute;right:18px;top:14px}
+.q-card-s{font-size:12px;opacity:.9}
+.q-barra{display:flex;height:5px;border-radius:3px;overflow:hidden;margin:10px 0 18px;background:var(--gray-2)}
+.q-tit{font-size:17px;font-weight:700;margin:6px 0 10px}
+.q-tit span{font-size:13px;font-weight:400;color:var(--gray-4);margin-left:6px}
+.q-linhas{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.q-cab,.q-linha{display:grid;grid-template-columns:minmax(220px,2fr) minmax(170px,1.4fr) minmax(130px,1fr) 110px minmax(130px,1fr);gap:12px;align-items:center}
+.q-cab{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-4);padding:0 14px 0 44px}
+.q-linha{background:white;border-radius:10px;box-shadow:var(--shadow);padding:10px 14px;cursor:pointer;border-left:4px solid var(--cor);position:relative;padding-left:44px}
+.q-linha:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.q-linha>.bolinha{position:absolute;left:16px;top:50%;margin-top:-6px;width:12px;height:12px}
+.q-nome{font-weight:700;font-size:13.5px}
+.q-sub{font-size:11.5px;color:var(--gray-4);margin-top:2px}
+.q-sub b{color:var(--teal-dark)}
+.q-data{font-weight:700;font-size:13px}
+.q-prazo{font-size:11.5px;color:var(--gray-4)}
+.q-prazo.ruim{color:var(--red);font-weight:700}
+.q-sit{display:inline-block;border:1.5px solid var(--cor);color:var(--cor);border-radius:20px;padding:3px 10px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;text-align:center;white-space:nowrap}
+.trilha{display:flex;align-items:center}
+.trilha i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--gray-4);flex-shrink:0;background:white}
+.trilha i.feito{background:var(--cor);border-color:var(--cor)}
+.trilha i.agora{width:13px;height:13px;border:2.5px solid var(--cor);background:white}
+.trilha u{flex:1;height:2px;background:var(--gray-3);min-width:8px;text-decoration:none}
+.trilha u.feito{background:var(--cor)}
+.trilha-nome{font-size:10.5px;font-weight:700;margin-top:4px;text-transform:uppercase}
+.q-etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px}
+.q-col{background:white;border-radius:10px;box-shadow:var(--shadow);padding:10px;min-height:150px}
+.q-col-h{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;text-transform:uppercase;margin-bottom:8px;gap:6px}
+.q-col-h em{font-style:normal;color:var(--teal-dark);margin-right:4px}
+.q-col-vazia{color:var(--gray-4);font-size:12px;text-align:center;padding:30px 0}
+.q-mini{background:var(--gray-1);border-radius:8px;padding:8px 10px;margin-bottom:8px;border-top:3px solid var(--cor);cursor:pointer;position:relative}
+.q-mini:hover{background:var(--teal-light)}
+.q-mini .ct{font-size:10.5px;font-weight:700;color:var(--teal-dark)}
+.q-mini .nm{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-mini .pz{font-size:11.5px;color:var(--gray-4);margin-top:4px;padding-right:14px}
+.q-mini .pz.ruim{color:var(--red);font-weight:700}
+.q-mini>.bolinha{position:absolute;right:9px;bottom:10px}
+@media(max-width:900px){.q-cab{display:none}.q-linha{grid-template-columns:1fr 1fr}}
+
+/* LISTA: a situacao na primeira coluna, com a faixa de cor */
+td.td-sit{border-left:4px solid var(--cor);white-space:nowrap}
+.td-prazo{display:block;font-size:11px;color:var(--gray-4);font-weight:400}
+.td-prazo.ruim{color:var(--red);font-weight:700}
+
+/* FICHA: o resumo no alto */
+.ficha-resumo{border-left:5px solid var(--cor);background:var(--gray-1);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
+.fr-topo{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.fr-entrega{text-align:right}
+.fr-entrega strong{display:block;font-size:15px}
+.fr-trilha .trilha i{width:12px;height:12px}
+.fr-trilha .trilha i.agora{width:16px;height:16px}
+.fr-trilha-nomes{display:flex;justify-content:space-between;font-size:10px;color:var(--gray-4);margin-top:5px;gap:4px;text-transform:uppercase}
+.fr-trilha-nomes b{color:var(--gray-6)}
+.fr-fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;font-size:12px}
+.fr-fin div span{display:block;color:var(--gray-4);font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.05em}
+.fr-fin div strong{font-size:14px}
+.fr-barra{height:6px;background:var(--gray-3);border-radius:3px;overflow:hidden;margin-top:4px}
+.fr-barra i{display:block;height:100%;background:var(--green)}
+
 /* CARTEIRA — a tabela no formato da planilha */
 .tabela-cx{background:white;border-radius:10px;box-shadow:var(--shadow);overflow-x:auto}
 /* A CARTEIRA ROLA DENTRO DO QUADRO (30/11/2026). Antes a tabela crescia o
@@ -312,18 +425,47 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
   </div>
 
   <div class="main">
-    <div class="toolbar">
-      <input class="busca" id="busca" placeholder="Buscar contrato, cliente, cidade, condomínio..." oninput="render()">
-      <select class="filtro" id="f-status-filtro" onchange="render()"><option value="">Todos os status</option></select>
-      <select class="filtro" id="f-ano-filtro" onchange="render()"><option value="">Todos os anos</option></select>
-      <select class="filtro" id="f-revisao-filtro" onchange="render()"><option value="">Todas as revisões</option></select>
-      <div class="view-switch">
-        <button class="view-btn" id="vb-painel" onclick="setView('painel')">Painel</button>
-        <button class="view-btn" id="vb-carteira" onclick="setView('carteira')">Carteira</button>
+    <!-- ABAS QUADRO E LISTA (pedido do Vitor, 17/12/2026). Por dentro continuam
+         'painel' e 'carteira': e o nome guardado no navegador de cada pessoa. -->
+    <div class="abas-linha">
+      <div class="abas">
+        <button class="aba" id="vb-painel" onclick="setView('painel')">
+          <svg class="aba-ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="aba-txt"><span class="aba-t">Quadro</span><span class="aba-s">situação das obras em destaque</span></span>
+          <span class="aba-n" id="aba-n-painel">0</span>
+        </button>
+        <button class="aba" id="vb-carteira" onclick="setView('carteira')">
+          <svg class="aba-ic" viewBox="0 0 24 24"><line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+          <span class="aba-txt"><span class="aba-t">Lista</span><span class="aba-s">todas as obras em tabela</span></span>
+          <span class="aba-n" id="aba-n-carteira">0</span>
+        </button>
         <button class="view-btn" id="vb-hist" onclick="setView('historico')" style="display:none">📋 Histórico</button>
       </div>
-      <button class="btn btn-outline btn-sm" id="btn-lixeira" onclick="alternarLixeira()">Lixeira</button>
-      <button class="btn btn-outline btn-sm" onclick="imprimirCarteira()" title="Imprimir a Carteira como está na tela">Imprimir</button>
+      <div class="contadores" id="contadores"></div>
+      <div class="abas-acoes">
+        <button class="btn btn-outline btn-sm" id="btn-lixeira" onclick="alternarLixeira()">Lixeira</button>
+        <button class="btn btn-outline btn-sm" onclick="imprimirCarteira()" title="Imprimir a Lista como está na tela">Imprimir</button>
+      </div>
+    </div>
+
+    <div class="filtros-cx">
+      <div class="filtros-l1">
+        <input class="busca" id="busca" placeholder="Buscar contrato, cliente, cidade, condomínio..." oninput="render()">
+        <label class="filtro-rot"><span>Status</span><select class="filtro" id="f-status-filtro" onchange="render()"><option value="">Todos</option></select></label>
+        <label class="filtro-rot"><span>Revisão</span><select class="filtro" id="f-revisao-filtro" onchange="render()"><option value="">Todas</option></select></label>
+        <div class="filtro-rot"><span>Situação</span><div class="sit-botoes" id="sit-botoes"></div></div>
+      </div>
+      <div class="filtros-l2">
+        <div class="per-tit"><strong>Período</strong><span>filtrar por data</span></div>
+        <label class="filtro-rot"><span>Data de referência</span><select class="filtro" id="per-ref" onchange="mudarReferencia()"></select></label>
+        <div class="per-atalhos" id="per-atalhos"></div>
+        <div class="per-datas">
+          <label class="filtro-rot"><span>De</span><input type="date" class="filtro" id="per-de" onchange="mudarDatasDoPeriodo()"></label>
+          <span class="per-seta">→</span>
+          <label class="filtro-rot"><span>Até</span><input type="date" class="filtro" id="per-ate" onchange="mudarDatasDoPeriodo()"></label>
+        </div>
+      </div>
+      <div class="filtros-l3" id="filtros-ativos"></div>
     </div>
     <div id="conteudo"></div>
   </div>
@@ -337,6 +479,9 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <button class="btn btn-outline btn-sm" onclick="fecharFicha()">Fechar</button>
     </div>
     <div class="modal-body">
+      <!-- Resumo da obra: situação, entrega, etapa e financeiro (17/12/2026).
+           Montado por desenharResumoDaFicha(), sempre do que está na tela. -->
+      <div class="ficha-resumo" id="ficha-resumo" style="display:none"></div>
       <div class="secao">Identificação</div>
       <div class="form-grid" id="f-grid-ident">
         <div class="fg"><label>Contrato (CT) <span style="color:var(--red)">*</span></label><input id="f-ct" placeholder="Ex.: 0073"></div>
@@ -350,7 +495,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
 
       <div class="secao">Situação</div>
       <div class="form-grid" id="f-grid-situacao">
-        <div class="fg"><label>Status</label><select id="f-status"></select></div>
+        <div class="fg"><label>Status</label><select id="f-status" onchange="desenharResumoDaFicha()"></select></div>
         <div class="fg"><label>Revisão do projeto</label><select id="f-revisao"></select></div>
       </div>
 
@@ -382,6 +527,9 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label>Cores</label><input id="f-cores" placeholder="Ex.: PRETO FOSCO"></div>
         <div class="fg"><label>Vidros</label><input id="f-vidros" placeholder="Ex.: TEMP. INCOLOR 6 MM"></div>
         <div class="fg"><label>Peças</label><input type="number" min="0" id="f-pecas" placeholder="Ex.: 21"></div>
+        <!-- m² e peso: campos novos em 17/12/2026 (pedido do Vitor). Opcionais. -->
+        <div class="fg"><label>M²</label><input type="number" min="0" step="0.01" id="f-m2" placeholder="Ex.: 42,5"></div>
+        <div class="fg"><label>Peso (kg)</label><input type="number" min="0" step="0.01" id="f-peso" placeholder="Ex.: 310"></div>
       </div>
 
       <!-- CONTRATO — o que os 4 modelos de contrato pedem e a carteira nao
@@ -897,6 +1045,170 @@ function vaiParaProducao(nome){
 // duas coisas ficariam iguais na carteira.
 const REVISAO_LISTA=['OK','PARCIAL','PENDENTE','NÃO NECESSÁRIA'];
 const REVISAO_COR={'OK':'pill-verde','PARCIAL':'pill-ambar','PENDENTE':'pill-vermelho','NÃO NECESSÁRIA':'pill-teal','':'pill-cinza'};
+
+// ---- SEMÁFORO DA OBRA: VERDE, AMARELO, VERMELHO (pedido do Vitor, 17/12/2026) ----
+// Calculado na hora, nunca gravado: sai das datas e do status que já estão na
+// ficha. As etapas são os STATUS do sistema (resposta do Vitor: "pode manter
+// as etapas do sistema"), não as 6 etapas do desenho.
+// Os limites ficam aqui, num lugar só, para ajustar sem caçar no código.
+const SEMAFORO={
+  diasVermelho:7,     // faltam menos que isto e a obra não chegou em instalação
+  diasAmarelo:15,     // faltam de diasVermelho até isto
+  pontosAmarelo:10,   // andamento atrasado mais que isto (esperado − real)
+  pontosVermelho:25   // ... e mais que isto
+};
+// Quanto da obra já está feito em cada status (%). Status que não está aqui
+// (PARALISADA, PENDENCIA ou um criado em Cadastros) não entra na conta do
+// andamento: vale só o prazo, para não inventar um número.
+const ANDAMENTO_POR_STATUS={
+  'A MEDIR':10, 'A COMPRAR':25, 'A FABRICAR':45, 'FABRICANDO':65,
+  'A INSTALAR':75, 'INSTALANDO':80, 'FINALIZADA':100
+};
+// "Chegou em instalação" = andamento a partir deste ponto.
+const ANDAMENTO_INSTALANDO=80;
+// Ainda não comprou: se a data "Iniciar compra até" passou nestes status, é atenção.
+const STATUS_ANTES_DA_COMPRA=['A MEDIR','A COMPRAR'];
+const SITUACOES=[
+  {id:'verde',    rotulo:'No prazo', dica:'seguem o planejado',     cor:'var(--green)'},
+  {id:'amarelo',  rotulo:'Atenção',  dica:'risco de atraso',        cor:'var(--amber)'},
+  {id:'vermelho', rotulo:'Crítico',  dica:'atrasadas ou vencendo',  cor:'var(--red)'}
+];
+const PESO_DA_COR={vermelho:3, amarelo:2, verde:1};
+function nomeDeStatus(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toUpperCase(); }
+function ehFinalizada(c){ return nomeDeStatus(c&&c.status)==='FINALIZADA'; }
+function andamentoReal(c){
+  const v=ANDAMENTO_POR_STATUS[nomeDeStatus(c&&c.status)];
+  return typeof v==='number'?v:null;
+}
+// Quanto já deveria estar feito hoje: dias desde o fechamento sobre os dias
+// do fechamento até a entrega, entre 0 e 100.
+function andamentoEsperado(c, hoje){
+  if(!c||!c.fechamento||!c.entrega) return null;
+  const total=diasEntre(c.fechamento,c.entrega);
+  if(total===null||total<=0) return null;
+  const passou=diasEntre(c.fechamento,hoje);
+  return Math.max(0,Math.min(100,Math.round(passou/total*100)));
+}
+function corDoPrazo(c, hoje){
+  if(!c||!c.entrega) return null;
+  const falta=diasEntre(hoje,c.entrega);
+  if(falta===null) return null;
+  if(falta<0) return 'vermelho';
+  const real=andamentoReal(c);
+  if(falta<SEMAFORO.diasVermelho && (real===null||real<ANDAMENTO_INSTALANDO)) return 'vermelho';
+  if(falta<=SEMAFORO.diasAmarelo) return 'amarelo';
+  const limite=contasDe(c).limiteMaterial;
+  if(limite && limite<hoje && STATUS_ANTES_DA_COMPRA.indexOf(nomeDeStatus(c.status))>=0) return 'amarelo';
+  return 'verde';
+}
+function corDoAndamento(c, hoje){
+  const real=andamentoReal(c), esperado=andamentoEsperado(c,hoje);
+  if(real===null||esperado===null) return null;
+  const atraso=esperado-real;
+  if(atraso>SEMAFORO.pontosVermelho) return 'vermelho';
+  if(atraso>SEMAFORO.pontosAmarelo) return 'amarelo';
+  return 'verde';
+}
+// A situação da obra = a pior cor entre prazo e andamento. Finalizada não
+// entra; obra sem entrega e sem fechamento fica 'semdata' (cinza), porque
+// não há com o que calcular.
+function situacaoDaObra(c, hoje){
+  hoje=hoje||hojeISO();
+  if(ehFinalizada(c)) return 'finalizada';
+  const a=corDoPrazo(c,hoje), b=corDoAndamento(c,hoje);
+  if(!a&&!b) return 'semdata';
+  return (PESO_DA_COR[a]||0)>=(PESO_DA_COR[b]||0)?a:b;
+}
+function infoDaSituacao(id){
+  return SITUACOES.find(function(s){ return s.id===id; }) ||
+    (id==='finalizada'?{id:id,rotulo:'Finalizada',cor:'var(--gray-4)'}:{id:id,rotulo:'Sem data',cor:'var(--gray-4)'});
+}
+// "faltam 27 dias", "vence amanhã", "vence hoje", "70 dias atrasada".
+function textoDoPrazo(c){
+  if(!c||!c.entrega) return 'sem data de entrega';
+  if(ehFinalizada(c)) return 'finalizada';
+  const d=diasEntre(hojeISO(),c.entrega);
+  if(d===null) return '';
+  if(d<0) return Math.abs(d)+(d===-1?' dia atrasada':' dias atrasada');
+  if(d===0) return 'vence hoje';
+  if(d===1) return 'vence amanhã';
+  return 'faltam '+d+' dias';
+}
+// Da mais crítica para a mais tranquila; na mesma cor, a entrega mais
+// próxima (ou mais atrasada) primeiro. Sem data vai para o fim.
+function ordenarPorGravidade(lista){
+  const hoje=hojeISO();
+  return lista.slice().sort(function(a,b){
+    const pa=PESO_DA_COR[situacaoDaObra(a,hoje)]||0, pb=PESO_DA_COR[situacaoDaObra(b,hoje)]||0;
+    if(pa!==pb) return pb-pa;
+    const da=a.entrega||'9999-99-99', db=b.entrega||'9999-99-99';
+    if(da!==db) return da<db?-1:1;
+    return (a.cliente||'').localeCompare(b.cliente||'','pt-BR');
+  });
+}
+
+// ---- PERÍODO (filtro por data, 17/12/2026) ----
+// Qual data da obra o período olha. O valor sai das mesmas contas da carteira.
+const DATAS_DE_REFERENCIA=[
+  {id:'entrega',        rotulo:'Entrega',             valor:function(c){ return c.entrega||''; }},
+  {id:'fechamento',     rotulo:'Fechamento',          valor:function(c){ return c.fechamento||''; }},
+  {id:'limiteMaterial', rotulo:'Iniciar compra até',  valor:function(c){ return contasDe(c).limiteMaterial||''; }},
+  {id:'medicao',        rotulo:'Medição',             valor:function(c){ return dataDaColunaMedicao(c)||''; }},
+  {id:'projEntrada',    rotulo:'Projeção de entrada', valor:function(c){ return c.projEntrada||''; }}
+];
+const ATALHOS_DE_PERIODO=[
+  {id:'hoje',rotulo:'Hoje'},{id:'semana',rotulo:'Esta semana'},{id:'mes',rotulo:'Este mês'},
+  {id:'prox30',rotulo:'Próximos 30 dias'},{id:'trimestre',rotulo:'Trimestre'},{id:'ano',rotulo:'Ano'},
+  {id:'vencidas',rotulo:'Vencidas'}
+];
+function isoDe(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+// De e até de cada atalho, contados a partir de hoje. "Vencidas" é entrega
+// até ontem (a obra finalizada já fica de fora da lista).
+function intervaloDoAtalho(id, agora){
+  const h=agora?new Date(agora.getTime()):new Date();
+  h.setHours(12,0,0,0);
+  const y=h.getFullYear(), m=h.getMonth();
+  if(id==='hoje') return {de:isoDe(h), ate:isoDe(h)};
+  if(id==='semana'){
+    const ini=new Date(h); ini.setDate(h.getDate()-((h.getDay()+6)%7));
+    const fim=new Date(ini); fim.setDate(ini.getDate()+6);
+    return {de:isoDe(ini), ate:isoDe(fim)};
+  }
+  if(id==='mes') return {de:isoDe(new Date(y,m,1,12)), ate:isoDe(new Date(y,m+1,0,12))};
+  if(id==='prox30'){ const f=new Date(h); f.setDate(h.getDate()+30); return {de:isoDe(h), ate:isoDe(f)}; }
+  if(id==='trimestre'){ const t=Math.floor(m/3)*3; return {de:isoDe(new Date(y,t,1,12)), ate:isoDe(new Date(y,t+3,0,12))}; }
+  if(id==='ano') return {de:y+'-01-01', ate:y+'-12-31'};
+  if(id==='vencidas'){ const o=new Date(h); o.setDate(h.getDate()-1); return {de:'', ate:isoDe(o)}; }
+  return {de:'', ate:''};
+}
+function dataDeReferencia(c, ref){
+  const r=DATAS_DE_REFERENCIA.find(function(x){ return x.id===ref; })||DATAS_DE_REFERENCIA[0];
+  return r.valor(c);
+}
+// O período bate? Sem de e sem até, tudo bate. Com período, obra sem a data
+// escolhida fica de fora.
+function bateComPeriodo(c, per){
+  if(!per||(!per.de&&!per.ate)) return true;
+  const d=dataDeReferencia(c, per.ref);
+  if(!d) return false;
+  if(per.de && d<per.de) return false;
+  if(per.ate && d>per.ate) return false;
+  return true;
+}
+const MESES_DO_PERIODO=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+// "Entrega em dezembro/2026", "Entrega de 01/12/2026 até 15/12/2026"...
+function textoDoPeriodo(per){
+  if(!per||(!per.de&&!per.ate)) return '';
+  const r=(DATAS_DE_REFERENCIA.find(function(x){ return x.id===per.ref; })||DATAS_DE_REFERENCIA[0]).rotulo;
+  if(per.atalho==='vencidas') return 'Vencidas';
+  if(per.de&&per.ate&&per.de.slice(0,7)===per.ate.slice(0,7)&&per.de.slice(8)==='01'&&
+     per.ate===isoDe(new Date(+per.de.slice(0,4),+per.de.slice(5,7),0,12)))
+    return r+' em '+MESES_DO_PERIODO[+per.de.slice(5,7)-1]+'/'+per.de.slice(0,4);
+  if(per.de===per.ate) return r+' em '+fmtData(per.de);
+  if(!per.de) return r+' até '+fmtData(per.ate);
+  if(!per.ate) return r+' a partir de '+fmtData(per.de);
+  return r+' de '+fmtData(per.de)+' até '+fmtData(per.ate);
+}
 
 // Serviço de arquivos dos anexos — o mesmo que a Fábrica usa. Só o endereço
 // do arquivo fica guardado no banco; o arquivo em si vive lá.
@@ -2341,10 +2653,53 @@ function lerFicha(){
     projEntrada:v('f-projentrada'), diasInst:v('f-diasinst'),
     entrega:v('f-entrega'),
     linhas:v('f-linhas'), cores:v('f-cores'), vidros:v('f-vidros'),
-    pecas:v('f-pecas'), obs:document.getElementById('f-obs').value.trim(),
+    pecas:v('f-pecas'), m2:v('f-m2'), peso:v('f-peso'), obs:document.getElementById('f-obs').value.trim(),
     contrato:lerFichaContrato(),
     extras:lerExtras()
   };
+}
+
+// ---- O RESUMO NO ALTO DA FICHA (17/12/2026) ----
+// Sai do que está digitado AGORA, junto com o que só existe no contrato
+// gravado (id, compras): mudar status ou data já muda a cor, antes de salvar.
+function desenharResumoDaFicha(){
+  const caixa=document.getElementById('ficha-resumo');
+  if(!caixa) return;
+  let c;
+  try{
+    const gravado=(dados.contratos||[]).find(function(x){ return x.id===fichaId; })||{};
+    c=Object.assign({}, gravado, lerFicha());
+  }catch(e){ caixa.style.display='none'; return; }
+  const sit=infoDaSituacao(situacaoDaObra(c));
+  const d=c.entrega?diasEntre(hojeISO(),c.entrega):null;
+  const etapas=etapasDoFluxo();
+  const i=etapas.indexOf(c.status);
+  let h='<div class="fr-topo">'+
+    '<span class="q-sit" style="--cor:'+sit.cor+';font-size:12px;padding:5px 14px">'+esc(sit.rotulo)+'</span>'+
+    '<div class="fr-entrega"><strong>'+(c.entrega?'Entrega '+fmtData(c.entrega):'Sem data de entrega')+'</strong>'+
+    '<span class="td-prazo'+(!ehFinalizada(c)&&d!==null&&d<=1?' ruim':'')+'">'+(c.entrega?esc(textoDoPrazo(c)):'')+'</span></div></div>';
+  if(i>=0){
+    h+='<div class="fr-trilha">'+htmlTrilha(c, sit.cor)+'<div class="fr-trilha-nomes">'+
+      etapas.map(function(e,k){ return k===i?'<b>'+esc(e)+'</b>':'<span>'+esc(e)+'</span>'; }).join('')+'</div></div>';
+  } else {
+    h+='<div>'+pill(c.status||'Sem status',corDoStatus(c.status))+
+      ' <span class="td-fraco" style="font-size:12px">fora das etapas de produção</span></div>';
+  }
+  if(vejoValoresDeContrato()){
+    const valor=Number((c.contrato||{}).valor||0), custo=Number((c.contrato||{}).custoMaterial||0);
+    const comprado=fichaId?compradoNaObra(c):0;
+    const parte=custo>0?Math.round(comprado/custo*100):null;
+    h+='<div class="fr-fin">'+
+      '<div><span>Valor do contrato</span><strong>'+(valor>0?esc(emReais(valor)):'—')+'</strong></div>'+
+      '<div><span>Custo previsto</span><strong>'+(custo>0?esc(emReais(custo)):'—')+'</strong></div>'+
+      '<div><span>Já comprado</span><strong style="color:'+(parte!==null&&parte>100?'var(--red)':'var(--green)')+'">'+
+        (comprado>0?esc(emReais(comprado))+(parte!==null?' · '+parte+'%':''):'—')+'</strong>'+
+        (parte!==null?'<div class="fr-barra"><i style="width:'+Math.min(100,parte)+'%'+(parte>100?';background:var(--red)':'')+'"></i></div>':'')+
+      '</div></div>';
+  }
+  caixa.style.setProperty('--cor', sit.cor);
+  caixa.innerHTML=h;
+  caixa.style.display='';
 }
 
 function marcarManual(campo){ _manual[campo]=true; }
@@ -2462,6 +2817,8 @@ function recalcular(){
   const fer=eAtual?nomeDoFeriado(eAtual):'';
   if(fer) txt+=(txt?' ':'')+'⚠️ '+fmtData(eAtual)+' é feriado ('+fer+').';
   d('d-entrega', txt);
+  // A cor e a entrega do resumo acompanham o que acabou de mudar.
+  try{ desenharResumoDaFicha(); }catch(e){}
 }
 
 // Botão "Recalcular pelas contas": joga fora o que foi digitado à mão e
@@ -2505,11 +2862,12 @@ function preencherListas(){
       valores.map(function(v){ return '<option value="'+esc(v)+'">'+esc(v)+'</option>'; }).join('');
     if(valores.indexOf(antes)>=0) el.value=antes;
   }
-  enche('f-status-filtro','Todos os status',statusNomes().filter(function(s){
+  enche('f-status-filtro','Todos',statusNomes().filter(function(s){
     return (dados.contratos||[]).some(function(c){ return c.status===s; });
   }));
-  enche('f-ano-filtro','Todos os anos',valoresDe('ano').slice().sort().reverse());
-  enche('f-revisao-filtro','Todas as revisões',revisaoLista());
+  // O filtro "Todos os anos" saiu em 17/12/2026: quem faz esse papel agora e
+  // o Periodo (atalho Ano, ou De/Ate).
+  enche('f-revisao-filtro','Todas',revisaoLista());
 }
 
 // Obra FINALIZADA sai da carteira: o que esta finalizado nao e trabalho a
@@ -2522,19 +2880,29 @@ function preencherListas(){
 // Busca sem acento e sem diferenca de maiuscula (pedido do Ander, 29/10/2026):
 // "flavia" acha "FLÁVIA", "joao" acha "João". Igual ao Financeiro e ao CRM.
 function paraBusca(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
-function filtrados(esconderFinalizadas){
+// Situacao (verde/amarelo/vermelho) e periodo: ficam na memoria da tela, nao
+// no banco (17/12/2026). Nenhuma cor ligada = todas.
+let filtroSituacao={verde:false, amarelo:false, vermelho:false};
+let periodo={ref:'entrega', atalho:'', de:'', ate:''};
+function algumaSituacaoLigada(){ return filtroSituacao.verde||filtroSituacao.amarelo||filtroSituacao.vermelho; }
+// ignorarSituacao: os contadores de cor contam com todos os outros filtros,
+// menos o da propria cor — senao, ligado o Verde, Atencao e Critico iriam a
+// zero e nao daria para trocar.
+function filtrados(esconderFinalizadas, ignorarSituacao){
   const busca=paraBusca(document.getElementById('busca').value||'').trim();
   const fs=document.getElementById('f-status-filtro').value;
-  const fa=document.getElementById('f-ano-filtro').value;
   const fr=document.getElementById('f-revisao-filtro').value;
+  const hoje=hojeISO();
+  const porCor=!ignorarSituacao && algumaSituacaoLigada();
   return (verExcluidos?excluidos():ativos()).filter(function(c){
     // Escolher FINALIZADA no filtro manda mais que a regra: quem pediu para
     // ver, ve. Na lixeira tambem aparecem todas.
     if(esconderFinalizadas && !verExcluidos && fs!=='FINALIZADA'
        && c.status==='FINALIZADA') return false;
     if(fs && c.status!==fs) return false;
-    if(fa && c.ano!==fa) return false;
     if(fr && c.revisao!==fr) return false;
+    if(!bateComPeriodo(c, periodo)) return false;
+    if(porCor && !filtroSituacao[situacaoDaObra(c,hoje)]) return false;
     if(!busca) return true;
     // Os campos extras entram na busca: criar uma coluna e não poder procurar
     // por ela deixaria o campo pela metade.
@@ -2626,6 +2994,11 @@ function valorParaOrdenar(col, c){
       const t=c.entrega||'';
       return t?{vazio:false, v:t}:{vazio:true, v:''};
     }
+    case 'situacao': {
+      // Crítico primeiro; finalizada e sem data no fim.
+      const p=PESO_DA_COR[situacaoDaObra(c)];
+      return p?{vazio:false, v:4-p, numero:true}:{vazio:true, v:''};
+    }
     case 'cliente':  return campoTexto(c.cliente);
     case 'status':   return campoTexto(c.status);
     case 'revisao':  return campoTexto(c.revisao);
@@ -2702,6 +3075,7 @@ function render(){
   try{ mostrarConfirmacoesRecebidas(); }catch(e){}
   const bh=document.getElementById('vb-hist');
   if(bh) bh.style.display=soAdmin()?'':'none';
+  atualizarBarraDeFiltros();
   const el=document.getElementById('conteudo');
   // Quem manda na largura da pagina e a vista (04/12/2026) — ver o CSS
   // .vista-carteira. Fica no render, e nao no setView, porque a vista tambem
@@ -2714,7 +3088,7 @@ function render(){
     if(!soAdmin()){ setView('painel'); return; }
     el.innerHTML=htmlHistorico(); return;
   }
-  if(view==='painel'){ el.innerHTML=htmlPainel(); return; }
+  if(view==='painel'){ el.innerHTML=htmlQuadro(); return; }
   el.innerHTML=htmlCarteira();
 }
 
@@ -2783,7 +3157,7 @@ function htmlCarteira(){
     '<a href="#" onclick="verSoFinalizadas();return false" style="color:var(--teal-dark);font-weight:600">ver só elas</a>';
   if(fsAtual==='FINALIZADA') rodape+=' · mostrando só as finalizadas '+
     '<a href="#" onclick="verTodasMenosFinalizadas();return false" style="color:var(--teal-dark);font-weight:600">voltar</a>';
-  rodape+='.';
+  rodape+=' · Linhas, peças, m², peso e observações ficam na ficha do cliente.';
   // O dinheiro da lista que está na tela, na mesma linha de conferência. Em
   // negrito e na cor do sistema: é a resposta que se procura ao filtrar.
   let dinheiro='';
@@ -2816,9 +3190,9 @@ function imprimirCarteira(){
   const filtros=[];
   const busca=(document.getElementById('busca')||{}).value||'';
   if(busca.trim()) filtros.push('busca: "'+busca.trim()+'"');
-  ['f-status-filtro','f-ano-filtro','f-revisao-filtro'].forEach(function(id){
-    const s=document.getElementById(id);
-    if(s && s.value) filtros.push(s.options[s.selectedIndex].text);
+  // Status, revisao, periodo e cor: o mesmo texto das etiquetas da tela.
+  filtrosAtivos().forEach(function(f){
+    if(f.tirar && f.tirar!=='busca') filtros.push(f.texto);
   });
   const qtd=copia.querySelectorAll('tbody tr').length;
   const agora=new Date().toLocaleString('pt-BR');
@@ -2908,6 +3282,115 @@ function blocoEstouroDeMaterial(lista){
     }).join('')+'</div></div>';
 }
 
+// ---- O QUADRO (antigo Painel), pedido do Vitor em 17/12/2026 ----
+// As etapas sao os status do sistema, na ordem do cadastro. A trilha mostra
+// so os que vao para a producao, mais FINALIZADA no fim.
+function etapasDoFluxo(){
+  const lista=statusLista();
+  const fluxo=lista.filter(function(s){ return s.fabrica!==false; }).map(function(s){ return s.nome; });
+  const fin=lista.find(function(s){ return nomeDeStatus(s.nome)==='FINALIZADA'; });
+  if(fin && fluxo.indexOf(fin.nome)<0) fluxo.push(fin.nome);
+  return fluxo;
+}
+// A linha de bolinhas. Status fora do fluxo (PARALISADA, PENDENCIA) nao tem
+// lugar na trilha: devolve vazio e quem chama mostra o nome do status.
+function htmlTrilha(c, cor){
+  const etapas=etapasDoFluxo();
+  const i=etapas.indexOf(c.status);
+  if(i<0) return '';
+  let h='<div class="trilha" style="--cor:'+cor+'">';
+  etapas.forEach(function(e,k){
+    if(k>0) h+='<u class="'+(k<=i?'feito':'')+'"></u>';
+    h+='<i class="'+(k<i?'feito':(k===i?'agora':''))+'" title="'+esc(e)+'"></i>';
+  });
+  return h+'</div>';
+}
+function htmlQuadro(){
+  const hoje=hojeISO();
+  const lista=filtrados(true).filter(function(c){ return verExcluidos || !ehFinalizada(c); });
+  if(!lista.length){
+    return '<div class="vazio"><div class="vazio-t">Nada para mostrar</div>'+
+      (verExcluidos?'A lixeira está vazia.':'Nenhuma obra em andamento bate com a busca ou com os filtros.')+'</div>';
+  }
+  const conta={verde:0, amarelo:0, vermelho:0};
+  lista.forEach(function(c){ const s=situacaoDaObra(c,hoje); if(s in conta) conta[s]++; });
+  const total=lista.length;
+  const pct=function(n){ return total?Math.round(n/total*100):0; };
+
+  // 1. Os quatro cartoes e a barra da proporcao.
+  let topo='<div class="q-cards">'+
+    '<div class="q-card"><div class="q-card-t">Obras no quadro</div><div class="q-card-n">'+total+'</div>'+
+    '<div class="q-card-s" style="color:var(--gray-4)">'+
+      (vejoValoresDeContrato()?esc(emReais(totaisDeContrato(lista).valor))+' em contratos':'em andamento')+
+    '</div></div>';
+  SITUACOES.forEach(function(s){
+    topo+='<div class="q-card cor'+(filtroSituacao[s.id]?' ligado':'')+'" style="--cor:'+s.cor+'" '+
+      'onclick="ligarSituacao(\''+s.id+'\',true)" title="Clique para mostrar só '+esc(s.rotulo.toLowerCase())+'">'+
+      '<div class="q-card-t">'+esc(s.rotulo)+'</div><div class="q-card-n">'+conta[s.id]+'</div>'+
+      '<div class="q-card-s">'+pct(conta[s.id])+'% · '+esc(s.dica)+'</div></div>';
+  });
+  topo+='</div><div class="q-barra">'+
+    ['vermelho','amarelo','verde'].map(function(id){
+      const s=infoDaSituacao(id);
+      return conta[id]?'<span style="width:'+(conta[id]/total*100)+'%;background:'+s.cor+'"></span>':'';
+    }).join('')+'</div>';
+
+  // O aviso de material comprado acima do previsto continua (30/11/2026):
+  // dinheiro gasto a mais nao se desfaz.
+  const estouro=blocoEstouroDeMaterial(lista);
+
+  // 2. Precisam de atencao: da mais critica para a mais tranquila.
+  const linhas=ordenarPorGravidade(lista).map(function(c){
+    const sit=infoDaSituacao(situacaoDaObra(c,hoje));
+    const trilha=htmlTrilha(c, sit.cor);
+    const d=c.entrega?diasEntre(hoje,c.entrega):null;
+    const ruim=(d!==null && d<=1);
+    return '<div class="q-linha" style="--cor:'+sit.cor+'" onclick="abrirFicha(\''+c.id+'\')">'+
+      '<span class="bolinha"></span>'+
+      '<div><div class="q-nome">'+esc(c.cliente||'—')+'</div>'+
+        '<div class="q-sub"><b>CT '+esc(ctFormatado(c.ct)||'—')+'</b>'+
+        ((c.condominio||c.cidade)?' · '+esc([c.condominio,c.cidade].filter(Boolean).join(' · ')):'')+'</div></div>'+
+      '<div>'+(trilha?trilha+'<div class="trilha-nome">'+esc(c.status||'')+'</div>'
+                     :pill(c.status||'Sem status',corDoStatus(c.status)))+'</div>'+
+      '<div><div class="q-data">'+(c.entrega?fmtData(c.entrega):'—')+'</div>'+
+        '<div class="q-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div></div>'+
+      '<div><span class="q-sit">'+esc(sit.rotulo)+'</span></div>'+
+      '<div class="q-sub">'+(c.coord?'Coordenador: <strong style="color:var(--gray-6)">'+esc(c.coord)+'</strong>':'sem coordenador')+'</div>'+
+    '</div>';
+  }).join('');
+  const atencao='<div class="q-tit" id="q-atencao">Precisam de atenção<span>da mais crítica para a mais tranquila</span></div>'+
+    '<div class="q-linhas"><div class="q-cab"><span>Obra</span><span>Etapa</span><span>Entrega</span><span>Situação</span><span>Coordenador</span></div>'+
+    linhas+'</div>';
+
+  // 3. Etapa: uma coluna por status do cadastro. Status fora do fluxo
+  // (PARALISADA, PENDENCIA...) so aparece se tiver obra.
+  const fluxo=etapasDoFluxo();
+  const colunas=statusLista().map(function(s){ return s.nome; }).filter(function(nome){
+    return fluxo.indexOf(nome)>=0 || lista.some(function(c){ return c.status===nome; });
+  });
+  if(lista.some(function(c){ return colunas.indexOf(c.status)<0; })) colunas.push('');
+  const etapas='<div class="q-tit">Etapa</div><div class="q-etapas">'+
+    colunas.map(function(nome,i){
+      const dela=ordenarPorGravidade(lista.filter(function(c){
+        return nome ? c.status===nome : colunas.indexOf(c.status)<0;
+      }));
+      return '<div class="q-col"><div class="q-col-h"><span><em>'+(i+1)+'</em>'+esc(nome||'Sem status')+'</span>'+
+        '<span class="pill '+(dela.length?'pill-teal':'pill-cinza')+'">'+dela.length+'</span></div>'+
+        (dela.length?dela.map(function(c){
+          const sit=infoDaSituacao(situacaoDaObra(c,hoje));
+          const d=c.entrega?diasEntre(hoje,c.entrega):null;
+          return '<div class="q-mini" style="--cor:'+sit.cor+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(sit.rotulo)+'">'+
+            '<div class="ct">CT '+esc(ctFormatado(c.ct)||'—')+'</div>'+
+            '<div class="nm">'+esc(c.cliente||'—')+'</div>'+
+            '<div class="pz'+((d!==null&&d<=1)?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div>'+
+            '<span class="bolinha"></span></div>';
+        }).join(''):'<div class="q-col-vazia">nenhuma obra</div>')+
+      '</div>';
+    }).join('')+'</div>';
+
+  return topo+estouro+atencao+etapas;
+}
+
 function htmlPainel(){
   const lista=filtrados(false);
   const porStatus={};
@@ -2984,6 +3467,120 @@ function verTodasMenosFinalizadas(){ filtrarStatus(''); }
 function filtrarStatus(s){
   document.getElementById('f-status-filtro').value=s;
   setView('carteira');
+}
+
+// ---- A BARRA DE FILTROS (17/12/2026) ----
+// Liga/desliga uma cor. Vem dos botoes da barra, dos contadores e dos cartoes
+// do Quadro: clicar de novo tira.
+function ligarSituacao(cor, rolar){
+  if(!(cor in filtroSituacao)) return;
+  filtroSituacao[cor]=!filtroSituacao[cor];
+  render();
+  if(rolar && filtroSituacao[cor]){
+    const alvo=document.getElementById('q-atencao');
+    if(alvo) alvo.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+}
+function escolherAtalho(id){
+  if(periodo.atalho===id){ periodo={ref:periodo.ref, atalho:'', de:'', ate:''}; render(); return; }
+  const r=intervaloDoAtalho(id);
+  // Vencidas e sempre pela entrega: e o que a palavra quer dizer.
+  periodo={ref:(id==='vencidas'?'entrega':periodo.ref), atalho:id, de:r.de, ate:r.ate};
+  render();
+}
+function mudarReferencia(){
+  const el=document.getElementById('per-ref');
+  periodo.ref=el.value||'entrega';
+  if(periodo.atalho==='vencidas') periodo.atalho='';
+  render();
+}
+// Mexeu na data a mao: o atalho deixa de valer.
+function mudarDatasDoPeriodo(){
+  periodo.de=document.getElementById('per-de').value||'';
+  periodo.ate=document.getElementById('per-ate').value||'';
+  periodo.atalho='';
+  if(periodo.de&&periodo.ate&&periodo.de>periodo.ate){ const t=periodo.de; periodo.de=periodo.ate; periodo.ate=t; }
+  render();
+}
+// Os filtros ligados, para as etiquetas e para o cabecalho da impressao.
+function filtrosAtivos(){
+  const saida=[];
+  const busca=(document.getElementById('busca').value||'').trim();
+  if(busca) saida.push({texto:'Busca: "'+busca+'"', tirar:'busca'});
+  const fs=document.getElementById('f-status-filtro').value;
+  if(fs) saida.push({texto:'Status: '+fs, tirar:'status'});
+  const fr=document.getElementById('f-revisao-filtro').value;
+  if(fr) saida.push({texto:'Revisão: '+fr, tirar:'revisao'});
+  const tp=textoDoPeriodo(periodo);
+  if(tp) saida.push({texto:tp, tirar:'periodo'});
+  const cores=SITUACOES.filter(function(s){ return filtroSituacao[s.id]; });
+  saida.push({texto:'Situação: '+(cores.length?cores.map(function(s){ return s.rotulo; }).join(', '):'todas'),
+    tirar:cores.length?'situacao':''});
+  return saida;
+}
+function tirarFiltro(tipo){
+  if(tipo==='busca') document.getElementById('busca').value='';
+  else if(tipo==='status') document.getElementById('f-status-filtro').value='';
+  else if(tipo==='revisao') document.getElementById('f-revisao-filtro').value='';
+  else if(tipo==='periodo') periodo={ref:periodo.ref, atalho:'', de:'', ate:''};
+  else if(tipo==='situacao') filtroSituacao={verde:false, amarelo:false, vermelho:false};
+  render();
+}
+function limparFiltros(){
+  document.getElementById('busca').value='';
+  document.getElementById('f-status-filtro').value='';
+  document.getElementById('f-revisao-filtro').value='';
+  periodo={ref:'entrega', atalho:'', de:'', ate:''};
+  filtroSituacao={verde:false, amarelo:false, vermelho:false};
+  render();
+}
+// Redesenha as partes da barra que mudam (a busca nao e redesenhada: perderia
+// o cursor no meio da digitacao).
+function atualizarBarraDeFiltros(){
+  const hoje=hojeISO();
+  // Contadores: obras fora da lixeira e nao finalizadas, com todos os
+  // filtros menos o da cor.
+  const base=filtrados(true, true);
+  const conta={verde:0, amarelo:0, vermelho:0};
+  base.forEach(function(c){ const s=situacaoDaObra(c,hoje); if(s in conta) conta[s]++; });
+  const cx=document.getElementById('contadores');
+  if(cx) cx.innerHTML=SITUACOES.map(function(s){
+    return '<button type="button" class="contador'+(filtroSituacao[s.id]?' ligado':'')+'" style="--cor:'+s.cor+'" '+
+      'onclick="ligarSituacao(\''+s.id+'\')" title="Mostrar só '+esc(s.rotulo.toLowerCase())+'">'+
+      '<span class="bolinha"></span>'+esc(s.rotulo)+' <b>'+conta[s.id]+'</b></button>';
+  }).join('')+'<span class="contadores-dica">clique para filtrar</span>';
+  const sb=document.getElementById('sit-botoes');
+  if(sb) sb.innerHTML=SITUACOES.map(function(s){
+    const nome={verde:'Verde',amarelo:'Amarelo',vermelho:'Vermelho'}[s.id];
+    return '<button type="button" class="sit-btn'+(filtroSituacao[s.id]?' ligado':'')+'" style="--cor:'+s.cor+'" '+
+      'onclick="ligarSituacao(\''+s.id+'\')"><span class="bolinha"></span>'+nome+'</button>';
+  }).join('');
+  const ref=document.getElementById('per-ref');
+  if(ref){
+    if(!ref.options.length) ref.innerHTML=DATAS_DE_REFERENCIA.map(function(d){
+      return '<option value="'+d.id+'">'+esc(d.rotulo)+'</option>'; }).join('');
+    ref.value=periodo.ref;
+  }
+  const at=document.getElementById('per-atalhos');
+  if(at) at.innerHTML=ATALHOS_DE_PERIODO.map(function(a){
+    return '<button type="button" class="per-btn'+(a.id==='vencidas'?' vencidas':'')+(periodo.atalho===a.id?' ligado':'')+'" '+
+      'onclick="escolherAtalho(\''+a.id+'\')">'+esc(a.rotulo)+'</button>';
+  }).join('');
+  const de=document.getElementById('per-de'), ate=document.getElementById('per-ate');
+  if(de) de.value=periodo.de||'';
+  if(ate) ate.value=periodo.ate||'';
+  const fa=document.getElementById('filtros-ativos');
+  if(fa) fa.innerHTML='Filtros ativos: '+filtrosAtivos().map(function(f){
+    return '<span class="etiqueta">'+esc(f.texto)+
+      (f.tirar?'<button type="button" title="Tirar este filtro" onclick="tirarFiltro(\''+f.tirar+'\')">&times;</button>':'')+
+      '</span>';
+  }).join('')+'<button type="button" class="limpar-filtros" onclick="limparFiltros()">Limpar filtros</button>';
+  // Os numeros das abas: o Quadro conta as obras em andamento que passam nos
+  // filtros; a Lista, todos os contratos fora da lixeira (como no desenho).
+  const nq=document.getElementById('aba-n-painel');
+  if(nq) nq.textContent=filtrados(true).filter(function(c){ return !ehFinalizada(c); }).length;
+  const nl=document.getElementById('aba-n-carteira');
+  if(nl) nl.textContent=ativos().length;
 }
 
 // O que a busca do topo acha no historico. Numero sozinho ("10", "CT 0010")
@@ -3129,7 +3726,7 @@ function novoContrato(){
   const p=(id,v)=>{ document.getElementById(id).value=v; };
   ['f-ct','f-cliente','f-coord','f-respcom','f-cidade','f-condominio','f-fechamento',
    'f-prazomat','f-medicaodata','f-diasprod','f-projentrada','f-diasinst','f-entrega',
-   'f-linhas','f-cores','f-vidros','f-pecas','f-obs'].forEach(function(id){ p(id,''); });
+   'f-linhas','f-cores','f-vidros','f-pecas','f-m2','f-peso','f-obs'].forEach(function(id){ p(id,''); });
   // Contrato novo nasce com a medição em "Prevista" e sem previsão guardada da
   // ficha anterior.
   porMedicaoNaFicha(null);
@@ -3181,7 +3778,7 @@ function abrirFicha(id){
   p('f-projentrada',c.projEntrada); p('f-diasinst',c.diasInst);
   p('f-entrega',c.entrega);
   p('f-linhas',c.linhas); p('f-cores',c.cores); p('f-vidros',c.vidros);
-  p('f-pecas',c.pecas); p('f-obs',c.obs);
+  p('f-pecas',c.pecas); p('f-m2',c.m2); p('f-peso',c.peso); p('f-obs',c.obs);
   document.getElementById('ficha-titulo').textContent='CT '+(ctFormatado(c.ct)||'—')+' · '+(c.cliente||'');
   const gestor=podeGerenciar();
   document.getElementById('ficha-btn-excluir').style.display=(gestor&&!c.excluido)?'':'none';
@@ -4920,6 +5517,8 @@ const SECAO_PADRAO='outros';
 // As colunas fixas da carteira, na ordem em que aparecem. O campo extra se
 // encaixa depois da que for escolhida no cadastro.
 const COLUNAS_CARTEIRA=[
+  // Primeira coluna desde 17/12/2026 (pedido do Vitor): a cor calculada.
+  {key:'situacao',rotulo:'Situação'},
   {key:'ct',      rotulo:'CT'},
   {key:'cliente', rotulo:'Cliente / Obra'},
   {key:'status',  rotulo:'Status'},
@@ -5086,7 +5685,7 @@ function lerExtras(){
 // pelas setas em Cadastros. Coluna que não está na ordem gravada — um campo
 // acrescentado depois — entra logo depois da vizinha dela na ordem-padrão.
 // CT e Cliente nunca se escondem: sem eles a linha não diz de quem é.
-const COLUNAS_SEMPRE=['ct','cliente'];
+const COLUNAS_SEMPRE=['situacao','ct','cliente'];
 function layoutCarteira(){
   const l=dados.layoutCarteira||{};
   return {ordem:Array.isArray(l.ordem)?l.ordem:[], ocultas:Array.isArray(l.ocultas)?l.ocultas:[]};
@@ -5110,14 +5709,21 @@ function colunasDaCarteira(todas){
   });
   if(todas) return saida;
   return saida.filter(function(col){
+    if(COLUNAS_SO_NA_FICHA.indexOf(col.key)>=0) return false;
     return COLUNAS_SEMPRE.indexOf(col.key)>=0 || lay.ocultas.indexOf(col.key)<0;
   });
 }
+// Sairam da Lista em 17/12/2026 (pedido do Vitor): ficam so na ficha. Continuam
+// em COLUNAS_CARTEIRA porque os campos extras se encaixam "depois de Peças" e
+// a ordem gravada aponta para elas — tirar de la mudaria o lugar desses campos.
+// "Prazo" virou a linha de baixo da Entrega ("faltam X dias").
+const COLUNAS_SO_NA_FICHA=['linhas','pecas','obs','prazo'];
 // Fixas escondidas, para oferecer "mostrar de novo". Campo da ficha e campo
 // extra não entram aqui: esconder um deles é tirá-lo da tabela no cadastro dele.
 function colunasEscondidas(){
   const oc=layoutCarteira().ocultas;
-  return COLUNAS_CARTEIRA.filter(function(col){ return oc.indexOf(col.key)>=0 && COLUNAS_SEMPRE.indexOf(col.key)<0; });
+  return COLUNAS_CARTEIRA.filter(function(col){ return oc.indexOf(col.key)>=0 && COLUNAS_SEMPRE.indexOf(col.key)<0 &&
+    COLUNAS_SO_NA_FICHA.indexOf(col.key)<0; });
 }
 function rotuloDaColuna(key){
   const col=colunasDaCarteira(true).find(function(c){ return c.key===key; });
@@ -5293,6 +5899,10 @@ function celulaDaCarteira(col, c){
     return '<td class="td-nowrap'+(v?'':' td-fraco')+'">'+(v||'—')+'</td>';
   }
   switch(col.key){
+    case 'situacao': {
+      const sit=infoDaSituacao(situacaoDaObra(c));
+      return '<td class="td-sit" style="--cor:'+sit.cor+'"><span class="q-sit" style="--cor:'+sit.cor+'">'+esc(sit.rotulo)+'</span></td>';
+    }
     case 'ct':
       return '<td class="td-ct">'+esc(ctFormatado(c.ct)||'—')+'<span class="td-ano">'+esc(c.ano||'')+'</span></td>';
     case 'cliente':
@@ -5307,8 +5917,13 @@ function celulaDaCarteira(col, c){
       return '<td class="td-nowrap">'+pill(c.revisao||'—',REVISAO_COR[c.revisao]||'pill-cinza')+'</td>';
     case 'coord':
       return '<td class="td-nowrap">'+esc(c.coord||'')+'</td>';
-    case 'entrega':
-      return '<td class="td-nowrap">'+(c.entrega?fmtData(c.entrega):'<span class="td-fraco">—</span>')+'</td>';
+    case 'entrega': {
+      if(!c.entrega) return '<td class="td-nowrap"><span class="td-fraco">—</span></td>';
+      const d=diasEntre(hojeISO(),c.entrega);
+      const ruim=!ehFinalizada(c) && d!==null && d<=1;
+      return '<td class="td-nowrap"><strong>'+fmtData(c.entrega)+'</strong>'+
+        (ehFinalizada(c)?'':'<span class="td-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</span>')+'</td>';
+    }
     case 'prazo':
       return '<td class="td-nowrap">'+selo(c)+'</td>';
     case 'linhas':
