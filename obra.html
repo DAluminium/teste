@@ -3368,11 +3368,16 @@ function htmlQuadro(){
   const colunas=statusLista().map(function(s){ return s.nome; }).filter(function(nome){
     return fluxo.indexOf(nome)>=0 || lista.some(function(c){ return c.status===nome; });
   });
-  if(lista.some(function(c){ return colunas.indexOf(c.status)<0; })) colunas.push('');
+  // Obra sem status (ou com status que saiu do cadastro) vai para a ultima
+  // coluna. A lista "comNome" e separada de proposito: depois do push o ''
+  // entra em colunas, e a conta pelo indexOf deixaria de achar essas obras.
+  const comNome=colunas.slice();
+  const semColuna=function(c){ return comNome.indexOf(c.status)<0; };
+  if(lista.some(semColuna)) colunas.push('');
   const etapas='<div class="q-tit">Etapa</div><div class="q-etapas">'+
     colunas.map(function(nome,i){
       const dela=ordenarPorGravidade(lista.filter(function(c){
-        return nome ? c.status===nome : colunas.indexOf(c.status)<0;
+        return nome ? c.status===nome : semColuna(c);
       }));
       return '<div class="q-col"><div class="q-col-h"><span><em>'+(i+1)+'</em>'+esc(nome||'Sem status')+'</span>'+
         '<span class="pill '+(dela.length?'pill-teal':'pill-cinza')+'">'+dela.length+'</span></div>'+
