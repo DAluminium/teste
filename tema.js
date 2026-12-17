@@ -49,7 +49,11 @@
   }
   function resolver(valor){
     for(var i=0;i<4 && valor.indexOf('var(')>=0;i++)
-      valor=valor.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/g,function(_,nome,reserva){ return variaveis[nome]||(reserva||'').trim()||'inherit'; });
+      valor=valor.replace(/var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)/g,function(tudo,nome,reserva){
+        // Variável que não está no :root (ex.: --cor posta em cada cartão): fica como
+        // está, para o navegador usar a cor do próprio elemento. Antes virava "inherit"
+        // e os cartões coloridos da Obra ficavam sem cor no escuro (17/12/2026).
+        return variaveis[nome]||(reserva||'').trim()||tudo; });
     return valor;
   }
   // rgb(...) sem transparência vira #hex, para passar pela mesma regra

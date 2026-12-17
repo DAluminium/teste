@@ -425,9 +425,11 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label for="o-temperatura">Temperatura</label><select id="o-temperatura" title="Automática: até 15 dias Quente, até 30 Morno, depois Frio; avançar de etapa volta a Quente. Escolha outra para fixar na mão."></select></div>
         <div class="fg"><label for="o-previsao">Previsão de fechamento</label><input id="o-previsao" type="date" oninput="mostrarPrazoNaFicha()" onchange="mostrarPrazoNaFicha()" title="Quando o cliente deve fechar e pagar.">
           <span id="o-previsao-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
-        <div class="fg"><label for="o-pagamento">Forma de pagamento</label><select id="o-pagamento" onchange="mostrarRecebimentoNaFicha()"></select></div>
-        <div class="fg"><label for="o-parcelas">Parcelas</label><input id="o-parcelas" type="number" min="1" max="60" step="1" placeholder="1 (à vista)" oninput="mostrarRecebimentoNaFicha()"></div>
-        <div class="fg span2" style="margin-top:-6px"><span id="o-recebimento-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
+        <!-- Forma de pagamento e Parcelas escondidas a pedido do Vitor (17/12/2026).
+             Continuam na página para manter o que já está gravado em cada negócio. -->
+        <div class="fg" style="display:none"><label for="o-pagamento">Forma de pagamento</label><select id="o-pagamento" onchange="mostrarRecebimentoNaFicha()"></select></div>
+        <div class="fg" style="display:none"><label for="o-parcelas">Parcelas</label><input id="o-parcelas" type="number" min="1" max="60" step="1" placeholder="1 (à vista)" oninput="mostrarRecebimentoNaFicha()"></div>
+        <div class="fg span2" style="display:none;margin-top:-6px"><span id="o-recebimento-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
         <div class="fg span2" id="o-motivo-cx" style="display:none"><label for="o-motivo">Por que perdemos *</label><select id="o-motivo"></select></div>
         <div class="fg span2"><label for="o-contexto">Contextualização *</label>
           <textarea id="o-contexto" maxlength="300" placeholder="O que o cliente quer + o que já foi feito + o que está pendente e com quem. Ex.: Cliente quer 6 janelas pretas. Orçamento enviado em 05/12; aguardando retorno dele, que decide após o fim do mês."></textarea></div>
