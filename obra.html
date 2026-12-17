@@ -1082,16 +1082,33 @@ function andamentoReal(c){
 }
 // Quanto já deveria estar feito hoje: dias desde o fechamento sobre os dias
 // do fechamento até a entrega, entre 0 e 100.
+// DATAS DE RESERVA (17/12/2026, pedido do Ander): no teste 44 de 52 obras
+// estavam sem fechamento e 13 sem entrega, e sem elas não há cor. Só para a
+// conta, nada é gravado:
+// - sem Fechamento vale a Data do contrato (é o mesmo momento);
+// - sem Entrega vale a entrega calculada pelas contas da ficha (medição +
+//   produção + instalação, em dias úteis). A tela diz "prevista pela conta".
+function fechamentoParaSemaforo(c){
+  return (c&&c.fechamento) || ((c&&c.contrato)||{}).data || '';
+}
+function entregaParaSemaforo(c){
+  if(!c) return '';
+  if(c.entrega) return c.entrega;
+  try{ return contasDe(c).entrega||''; }catch(e){ return ''; }
+}
+function entregaEhDaConta(c){ return !!(c && !c.entrega && entregaParaSemaforo(c)); }
 function andamentoEsperado(c, hoje){
-  if(!c||!c.fechamento||!c.entrega) return null;
-  const total=diasEntre(c.fechamento,c.entrega);
+  const fech=fechamentoParaSemaforo(c), entrega=entregaParaSemaforo(c);
+  if(!fech||!entrega) return null;
+  const total=diasEntre(fech,entrega);
   if(total===null||total<=0) return null;
-  const passou=diasEntre(c.fechamento,hoje);
+  const passou=diasEntre(fech,hoje);
   return Math.max(0,Math.min(100,Math.round(passou/total*100)));
 }
 function corDoPrazo(c, hoje){
-  if(!c||!c.entrega) return null;
-  const falta=diasEntre(hoje,c.entrega);
+  const entrega=entregaParaSemaforo(c);
+  if(!entrega) return null;
+  const falta=diasEntre(hoje,entrega);
   if(falta===null) return null;
   if(falta<0) return 'vermelho';
   const real=andamentoReal(c);
@@ -1125,14 +1142,30 @@ function infoDaSituacao(id){
 }
 // "faltam 27 dias", "vence amanhã", "vence hoje", "70 dias atrasada".
 function textoDoPrazo(c){
-  if(!c||!c.entrega) return 'sem data de entrega';
+  const entrega=entregaParaSemaforo(c);
+  if(!entrega) return 'sem data de entrega';
   if(ehFinalizada(c)) return 'finalizada';
-  const d=diasEntre(hojeISO(),c.entrega);
+  const d=diasEntre(hojeISO(),entrega);
   if(d===null) return '';
-  if(d<0) return Math.abs(d)+(d===-1?' dia atrasada':' dias atrasada');
-  if(d===0) return 'vence hoje';
-  if(d===1) return 'vence amanhã';
-  return 'faltam '+d+' dias';
+  let t;
+  if(d<0) t=Math.abs(d)+(d===-1?' dia atrasada':' dias atrasada');
+  else if(d===0) t='vence hoje';
+  else if(d===1) t='vence amanhã';
+  else t='faltam '+d+' dias';
+  return entregaEhDaConta(c) ? t+' (prevista pela conta)' : t;
+}
+// Dias até a entrega que vale para a cor (a de reserva, se faltar a gravada).
+function diasAteEntrega(c){
+  const e=entregaParaSemaforo(c);
+  return e?diasEntre(hojeISO(),e):null;
+}
+// Obras em que falta data para a conta da cor, mesmo com a de reserva.
+// 'entrega': sem entrega nem conta; 'fechamento': sem fechamento nem data do contrato.
+function faltaData(c, qual){
+  if(ehFinalizada(c)) return false;
+  if(qual==='entrega') return !entregaParaSemaforo(c);
+  if(qual==='fechamento') return !fechamentoParaSemaforo(c);
+  return false;
 }
 // Da mais crítica para a mais tranquila; na mesma cor, a entrega mais
 // próxima (ou mais atrasada) primeiro. Sem data vai para o fim.
@@ -1141,7 +1174,7 @@ function ordenarPorGravidade(lista){
   return lista.slice().sort(function(a,b){
     const pa=PESO_DA_COR[situacaoDaObra(a,hoje)]||0, pb=PESO_DA_COR[situacaoDaObra(b,hoje)]||0;
     if(pa!==pb) return pb-pa;
-    const da=a.entrega||'9999-99-99', db=b.entrega||'9999-99-99';
+    const da=entregaParaSemaforo(a)||'9999-99-99', db=entregaParaSemaforo(b)||'9999-99-99';
     if(da!==db) return da<db?-1:1;
     return (a.cliente||'').localeCompare(b.cliente||'','pt-BR');
   });
@@ -1150,7 +1183,7 @@ function ordenarPorGravidade(lista){
 // ---- PERÍODO (filtro por data, 17/12/2026) ----
 // Qual data da obra o período olha. O valor sai das mesmas contas da carteira.
 const DATAS_DE_REFERENCIA=[
-  {id:'entrega',        rotulo:'Entrega',             valor:function(c){ return c.entrega||''; }},
+  {id:'entrega',        rotulo:'Entrega',             valor:function(c){ return entregaParaSemaforo(c); }},
   {id:'fechamento',     rotulo:'Fechamento',          valor:function(c){ return c.fechamento||''; }},
   {id:'limiteMaterial', rotulo:'Iniciar compra até',  valor:function(c){ return contasDe(c).limiteMaterial||''; }},
   {id:'medicao',        rotulo:'Medição',             valor:function(c){ return dataDaColunaMedicao(c)||''; }},
@@ -2671,13 +2704,13 @@ function desenharResumoDaFicha(){
     c=Object.assign({}, gravado, lerFicha());
   }catch(e){ caixa.style.display='none'; return; }
   const sit=infoDaSituacao(situacaoDaObra(c));
-  const d=c.entrega?diasEntre(hojeISO(),c.entrega):null;
+  const d=diasAteEntrega(c);
   const etapas=etapasDoFluxo();
   const i=etapas.indexOf(c.status);
   let h='<div class="fr-topo">'+
     '<span class="q-sit" style="--cor:'+sit.cor+';font-size:12px;padding:5px 14px">'+esc(sit.rotulo)+'</span>'+
-    '<div class="fr-entrega"><strong>'+(c.entrega?'Entrega '+fmtData(c.entrega):'Sem data de entrega')+'</strong>'+
-    '<span class="td-prazo'+(!ehFinalizada(c)&&d!==null&&d<=1?' ruim':'')+'">'+(c.entrega?esc(textoDoPrazo(c)):'')+'</span></div></div>';
+    '<div class="fr-entrega"><strong>'+(entregaParaSemaforo(c)?'Entrega '+fmtData(entregaParaSemaforo(c)):'Sem data de entrega')+'</strong>'+
+    '<span class="td-prazo'+(!ehFinalizada(c)&&d!==null&&d<=1?' ruim':'')+'">'+(entregaParaSemaforo(c)?esc(textoDoPrazo(c)):'')+'</span></div></div>';
   if(i>=0){
     h+='<div class="fr-trilha">'+htmlTrilha(c, sit.cor)+'<div class="fr-trilha-nomes">'+
       etapas.map(function(e,k){ return k===i?'<b>'+esc(e)+'</b>':'<span>'+esc(e)+'</span>'; }).join('')+'</div></div>';
@@ -3335,6 +3368,20 @@ function htmlQuadro(){
       return conta[id]?'<span style="width:'+(conta[id]/total*100)+'%;background:'+s.cor+'"></span>':'';
     }).join('')+'</div>';
 
+  // Quantas obras ainda não têm data para a cor (17/12/2026): sem entrega
+  // ficam "Sem data"; sem fechamento a cor vale só pelo prazo.
+  const semEntrega=lista.filter(function(c){ return faltaData(c,'entrega'); }).length;
+  const semFechamento=lista.filter(function(c){ return faltaData(c,'fechamento'); }).length;
+  const porConta=lista.filter(function(c){ return !ehFinalizada(c) && entregaEhDaConta(c); }).length;
+  const partes=[];
+  if(semEntrega) partes.push(semEntrega+(semEntrega===1?' obra sem data de entrega (fica cinza)':' obras sem data de entrega (ficam cinza)'));
+  if(semFechamento) partes.push(semFechamento+' sem fechamento nem data do contrato (a cor vale só pelo prazo)');
+  if(porConta) partes.push(porConta+' com a entrega prevista pela conta da ficha, ainda não gravada');
+  if(partes.length){
+    topo+='<div class="q-faltam" style="margin:6px 0 12px;font-size:12.5px;color:var(--gray-4)">'+
+      '⚠ '+esc(partes.join(' · '))+'. Preencha na ficha para a cor ficar certa.</div>';
+  }
+
   // O aviso de material comprado acima do previsto continua (30/11/2026):
   // dinheiro gasto a mais nao se desfaz.
   const estouro=blocoEstouroDeMaterial(lista);
@@ -3343,7 +3390,7 @@ function htmlQuadro(){
   const linhas=ordenarPorGravidade(lista).map(function(c){
     const sit=infoDaSituacao(situacaoDaObra(c,hoje));
     const trilha=htmlTrilha(c, sit.cor);
-    const d=c.entrega?diasEntre(hoje,c.entrega):null;
+    const d=diasAteEntrega(c);
     const ruim=(d!==null && d<=1);
     return '<div class="q-linha" style="--cor:'+sit.cor+'" onclick="abrirFicha(\''+c.id+'\')">'+
       '<span class="bolinha"></span>'+
@@ -3352,7 +3399,7 @@ function htmlQuadro(){
         ((c.condominio||c.cidade)?' · '+esc([c.condominio,c.cidade].filter(Boolean).join(' · ')):'')+'</div></div>'+
       '<div>'+(trilha?trilha+'<div class="trilha-nome">'+esc(c.status||'')+'</div>'
                      :pill(c.status||'Sem status',corDoStatus(c.status)))+'</div>'+
-      '<div><div class="q-data">'+(c.entrega?fmtData(c.entrega):'—')+'</div>'+
+      '<div><div class="q-data">'+(entregaParaSemaforo(c)?fmtData(entregaParaSemaforo(c)):'—')+'</div>'+
         '<div class="q-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div></div>'+
       '<div><span class="q-sit">'+esc(sit.rotulo)+'</span></div>'+
       '<div class="q-sub">'+(c.coord?'Coordenador: <strong style="color:var(--gray-6)">'+esc(c.coord)+'</strong>':'sem coordenador')+'</div>'+
@@ -3383,7 +3430,7 @@ function htmlQuadro(){
         '<span class="pill '+(dela.length?'pill-teal':'pill-cinza')+'">'+dela.length+'</span></div>'+
         (dela.length?dela.map(function(c){
           const sit=infoDaSituacao(situacaoDaObra(c,hoje));
-          const d=c.entrega?diasEntre(hoje,c.entrega):null;
+          const d=diasAteEntrega(c);
           return '<div class="q-mini" style="--cor:'+sit.cor+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(sit.rotulo)+'">'+
             '<div class="ct">CT '+esc(ctFormatado(c.ct)||'—')+'</div>'+
             '<div class="nm">'+esc(c.cliente||'—')+'</div>'+
@@ -5923,10 +5970,12 @@ function celulaDaCarteira(col, c){
     case 'coord':
       return '<td class="td-nowrap">'+esc(c.coord||'')+'</td>';
     case 'entrega': {
-      if(!c.entrega) return '<td class="td-nowrap"><span class="td-fraco">—</span></td>';
-      const d=diasEntre(hojeISO(),c.entrega);
+      const entregaVale=entregaParaSemaforo(c);
+      if(!entregaVale) return '<td class="td-nowrap"><span class="td-fraco">—</span></td>';
+      const d=diasEntre(hojeISO(),entregaVale);
       const ruim=!ehFinalizada(c) && d!==null && d<=1;
-      return '<td class="td-nowrap"><strong>'+fmtData(c.entrega)+'</strong>'+
+      // Entrega calculada pela conta (não gravada) sai sem negrito.
+      return '<td class="td-nowrap">'+(c.entrega?'<strong>'+fmtData(entregaVale)+'</strong>':'<span class="td-fraco">'+fmtData(entregaVale)+'</span>')+
         (ehFinalizada(c)?'':'<span class="td-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</span>')+'</td>';
     }
     case 'prazo':
