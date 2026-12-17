@@ -631,7 +631,7 @@ function desenharCaderno(){
   const busca=sa(document.getElementById('cad-busca').value||'').trim();
   const lista=_caderno.lista.filter(function(x){
     if(!busca) return true;
-    return sa([x.n,x.u,x.a,rotuloDaAcao(x.a),x.alvo].join(' ')).indexOf(busca)>=0;
+    return sa([x.n,x.u,x.a,rotuloDaAcao(x.a),x.alvo,x.nomeAnexo,x.ondeAnexo].join(' ')).indexOf(busca)>=0;
   });
   if(!lista.length){
     alvo.className='vazio';
@@ -650,7 +650,8 @@ function desenharCaderno(){
       return '<tr><td style="white-space:nowrap">'+esc(dataHora(x.t))+'</td>'+
         '<td>'+esc(x.n||'')+(x.u&&x.u!==x.n?' <span class="sub">('+esc(x.u)+')</span>':'')+(!x.n&&!x.u?'—':'')+'</td>'+
         '<td><span class="pill '+corDaAcao(x.a)+'">'+esc(rotuloDaAcao(x.a))+'</span>'+(x.antiga?' <span class="sub">(lista antiga)</span>':'')+'</td>'+
-        '<td>'+esc(x.alvo||'—')+'</td></tr>';
+        // Nome do anexo (09/12/2026): vem do Worker so na hora de mostrar; o caderno guarda so o codigo.
+        '<td>'+(x.nomeAnexo?'<b>'+esc(x.nomeAnexo)+'</b>'+(x.ondeAnexo?' <span class="sub">· '+esc(x.ondeAnexo)+'</span>':'')+'<div class="sub">'+esc(x.alvo||'')+'</div>':esc(x.alvo||'—'))+'</td></tr>';
     }).join('')+'</tbody></table></div>'+
     '<div class="rodape">'+lista.length+' de '+_caderno.lista.length+' mostrados'+
       (_caderno.total?' · '+_caderno.total+' no total para esta busca':'')+
