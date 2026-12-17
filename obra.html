@@ -92,6 +92,7 @@ body.vista-carteira .main{max-width:none}
 .q-card{border-radius:12px;padding:16px 18px;min-height:110px;display:flex;flex-direction:column;justify-content:space-between;background:white;box-shadow:var(--shadow);position:relative}
 .q-card.cor{background:var(--cor);color:white;cursor:pointer}
 .q-card.cor:hover{filter:brightness(1.06)}
+.q-card.clica{cursor:pointer}.q-card.clica:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
 .q-card.cor.ligado{box-shadow:0 0 0 3px var(--gray-6)}
 .q-card-t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .q-card-n{font-size:46px;font-weight:800;line-height:1;position:absolute;right:18px;top:14px}
@@ -3751,7 +3752,8 @@ function htmlQuadro(){
 
   // 1. Os quatro cartoes e a barra da proporcao.
   let topo='<div class="q-cards">'+
-    '<div class="q-card"><div class="q-card-t">Obras no quadro</div><div class="q-card-n">'+total+'</div>'+
+    '<div class="q-card clica" onclick="verObrasDoQuadro()" title="Clique para ver estas obras na Lista">'+
+      '<div class="q-card-t">Obras no quadro</div><div class="q-card-n">'+total+'</div>'+
     '<div class="q-card-s" style="color:var(--gray-4)">'+
       (vejoValoresDeContrato()?esc(emReais(totaisDeContrato(lista).valor))+' em contratos':'em andamento')+
     '</div></div>';
@@ -3940,6 +3942,12 @@ function filtrarStatus(s){
 // ---- A BARRA DE FILTROS (17/12/2026) ----
 // Liga/desliga uma cor. Vem dos botoes da barra, dos contadores e dos cartoes
 // do Quadro: clicar de novo tira.
+// Cartao "Obras no quadro" (pedido do Ander, 17/12/2026): abre a Lista com as
+// mesmas obras do numero do cartao: a Lista tambem deixa as finalizadas de
+// fora, e os filtros ligados (cor, busca, status, periodo) continuam.
+function verObrasDoQuadro(){
+  setView('carteira');
+}
 function ligarSituacao(cor, rolar){
   if(!(cor in filtroSituacao)) return;
   filtroSituacao[cor]=!filtroSituacao[cor];
