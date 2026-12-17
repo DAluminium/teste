@@ -1737,13 +1737,16 @@ function janelaContatoWhats(cliente, opcoes){
         (neg?'<div style="margin-top:14px;padding-top:12px;border-top:1px solid #EEF0F2">'+
           '<label style="display:block;font-size:12px;color:#5A6370">Etapa do negócio'+
             '<select data-e style="'+campo+'"></select></label>'+
-          // Contextualizacao (pedido do Vitor, 17/12/2026): a mesma da ficha, ja preenchida.
-          '<label style="display:block;margin-top:10px;font-size:12px;color:#5A6370">Contextualização *'+
-            '<textarea data-ctx maxlength="300" rows="3" placeholder="O que o cliente quer + o que já foi feito + o que está pendente e com quem." style="'+campo+';resize:vertical"></textarea></label>'+
           '<label data-vcx style="display:none;margin-top:10px;font-size:12px;color:#5A6370">Valor do negócio (R$) *'+
             '<input data-v type="text" inputmode="decimal" placeholder="Ex.: 12.500,00" style="'+campo+'"></label>'+
-          '<label data-mcx style="display:none;margin-top:10px;font-size:12px;color:#5A6370">Por que perdemos *'+
-            '<select data-mo style="'+campo+'"><option value="">Escolha…</option></select></label>'+
+          // So no Perdido (pedido do Vitor, 17/12/2026): a lista (vai para o
+          // Relatorio) e o texto do porque (vai para "Contatos feitos").
+          '<div data-mcx style="display:none">'+
+            '<label style="display:block;margin-top:10px;font-size:12px;color:#5A6370">Por que perdemos *'+
+              '<select data-mo style="'+campo+'"><option value="">Escolha…</option></select></label>'+
+            '<label style="display:block;margin-top:10px;font-size:12px;color:#5A6370">Motivo da perda: conte o porquê *'+
+              '<textarea data-ctx maxlength="300" rows="3" placeholder="Ex.: fechou com outra empresa porque o prazo era menor" style="'+campo+';resize:vertical"></textarea></label>'+
+          '</div>'+
         '</div>':'')+
         '<div data-px style="margin-top:14px;padding-top:12px;border-top:1px solid #EEF0F2">'+
           '<div style="font-size:13px;font-weight:600;margin-bottom:4px">Próximo contato</div>'+
@@ -1787,7 +1790,6 @@ function janelaContatoWhats(cliente, opcoes){
       });
       selE.value=neg.etapa;
       selE.disabled=!podeMover;
-      j.querySelector('[data-ctx]').value=neg.contexto||'';
       (dados.motivosPerda||[]).forEach(function(x){
         const op=document.createElement('option'); op.value=x; op.textContent=x; mot.appendChild(op);
       });
@@ -1831,13 +1833,7 @@ function janelaContatoWhats(cliente, opcoes){
         if(r.escreve && !escrito){ mostrar('Escreva qual foi o retorno.', qual); return; }
         resposta=r.escreve?Object.assign({},r,{nome:r.nome+': '+escrito}):r;
       }
-      let proximo=null, mudanca=null, contexto=null;
-      if(selE){
-        const ctx=j.querySelector('[data-ctx]');
-        contexto=String(ctx.value||'').trim().slice(0,300);
-        // Negocio anonimizado nao tem contexto (o "Apagar dados pessoais" limpa).
-        if(!contexto && !neg.anonimizadoEm){ mostrar('Escreva a contextualização: o que o cliente quer, o que já foi feito e o que está pendente.', ctx); return; }
-      }
+      let proximo=null, mudanca=null;
       if(selE && selE.value!==neg.etapa){
         const e=etapaEscolhida();
         if(!e){ mostrar('Escolha a etapa.', selE); return; }
@@ -1850,6 +1846,10 @@ function janelaContatoWhats(cliente, opcoes){
         if(e.tipo==='perdido'){
           if(!mot.value){ mostrar('Escolha por que o negócio foi perdido.', mot); return; }
           mudanca.motivoPerda=mot.value;
+          const ctx=j.querySelector('[data-ctx]');
+          const porque=String(ctx.value||'').trim().slice(0,300);
+          if(!porque){ mostrar('Conte o porquê da perda.', ctx); return; }
+          mudanca.porque=porque;
         }
       }
       if(encerra()){
@@ -1860,7 +1860,7 @@ function janelaContatoWhats(cliente, opcoes){
         if(!impedimentoDe(imp.value)){ mostrar('Escolha o impedimento (se nada segura o negócio, escolha "Nenhum").', imp); return; }
         proximo={data:d, oque:String(oq.value||'').trim().slice(0,140), impedimento:imp.value};
       }
-      escolha={resposta:resposta, obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300), proximo:proximo, mudanca:mudanca, contexto:contexto};
+      escolha={resposta:resposta, obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300), proximo:proximo, mudanca:mudanca};
       j.close();
     };
     j.querySelector('[data-c]').onclick=function(){ j.close(); };
@@ -2910,6 +2910,7 @@ async function retornoFeito(id){
     if(!Array.isArray(alvo.notas)) alvo.notas=[];
     alvo.notas.push({id:novoId(), ts:agoraISO(), por:usuario,
       texto:'Retorno feito'+(alvo.retornoOQue?' ('+alvo.retornoOQue+')':'')+(r.obs?': '+r.obs:'')+
+        (r.mudanca && r.mudanca.porque?' · Motivo da perda ('+r.mudanca.motivoPerda+'): '+r.mudanca.porque:'')+
         (etapaNova && etapaNova.tipo!=='aberta'?'':textoDoProximo(r.proximo))});
     // A etapa vem antes da baixa: aplicarEtapa zera o impedimento da etapa antiga.
     if(etapaNova){
@@ -2917,7 +2918,6 @@ async function retornoFeito(id){
       if(r.mudanca.valor) alvo.valor=r.mudanca.valor;
       if(etapaNova.tipo==='perdido') alvo.motivoPerda=r.mudanca.motivoPerda;
     }
-    if(r.contexto && !alvo.anonimizadoEm) alvo.contexto=r.contexto;
     darBaixaNoRetorno(alvo, r.proximo);
   },{acao:'fez o retorno', alvo:alvoDoNegocio(o),
      detalhe:[etapaNova?'etapa: '+etapaNova.nome:'', r.proximo.data?'próximo: '+fmtData(r.proximo.data):''].filter(Boolean).join(' · ')});
