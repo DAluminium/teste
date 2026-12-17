@@ -3071,8 +3071,10 @@ function htmlParados(){
   const lista=filtrados().filter(function(o){ return estaParado(o, hoje); })
     .sort(function(a,b){ return diasParado(b,hoje)-diasParado(a,hoje); });
   if(!lista.length) return vazio('Nenhum negócio parado','Nenhum negócio em aberto está na mesma etapa há '+DIAS_PARADO+' dias ou mais.');
-  return '<div class="dica" style="margin:0 0 10px;font-size:12.5px;color:var(--gray-5)">Negócios em aberto que estão na mesma etapa há <b>'+DIAS_PARADO+' dias ou mais</b>, '+
+  return '<div style="display:flex;align-items:flex-start;gap:10px;margin:0 0 10px">'+
+      '<div class="dica" style="flex:1;font-size:12.5px;color:var(--gray-5)">Negócios em aberto que estão na mesma etapa há <b>'+DIAS_PARADO+' dias ou mais</b>, '+
       'do mais parado para o menos. Saem daqui quando mudam de etapa. Clique para abrir a ficha.</div>'+
+      '<button class="btn" type="button" onclick="imprimirParados()" title="Folha A4 só com esta tabela">🖨 Imprimir</button></div>'+
     '<div class="tabela-cx"><table class="tab"><thead><tr><th>Cliente</th><th>Etapa</th><th>Parado há</th><th>Contextualização</th><th>Impedimento</th><th>Valor</th><th>Vendedor</th></tr></thead><tbody>'+
     lista.map(function(o){
       const d=diasParado(o,hoje);
@@ -3084,6 +3086,58 @@ function htmlParados(){
         '<td style="white-space:nowrap">'+(fmtMoeda(o.valor)||'—')+'</td>'+
         '<td>'+esc(o.vendedorNome||o.vendedor||'')+'</td></tr>';
     }).join('')+'</tbody></table></div>';
+}
+
+// Impressao dos Parados (pedido do Vitor, 17/12/2026: ele imprime e entrega).
+// Monta a folha a partir dos dados, nao da tela: so a tabela, sem telefone.
+function imprimirParados(){
+  if(!podeGerenciar()) return;
+  const hoje=hojeISO();
+  const lista=filtrados().filter(function(o){ return estaParado(o, hoje); })
+    .sort(function(a,b){ return diasParado(b,hoje)-diasParado(a,hoje); });
+  if(!lista.length){ aviso('Nada para imprimir','Nenhum negócio parado com os filtros da tela.'); return; }
+  const w=window.open('','_blank');
+  if(!w){ aviso('Janela bloqueada','O navegador bloqueou a janela de impressão. Libere janelas para este site e tente de novo.'); return; }
+  const filtros=[];
+  const fn=(FUNIS.find(function(f){ return f.id===funilAtual; })||{}).nome;
+  if(fn) filtros.push('funil: '+fn);
+  const busca=((document.getElementById('busca')||{}).value||'').trim();
+  if(busca) filtros.push('busca: "'+busca+'"');
+  const sv=document.getElementById('f-vendedor');
+  if(sv && sv.value && sv.selectedIndex>=0) filtros.push('vendedor: '+sv.options[sv.selectedIndex].text);
+  const COBRE='#B75B1C';
+  const css='@page{size:A4 landscape;margin:10mm 11mm}*{box-sizing:border-box;margin:0;padding:0}'+
+    'body{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:9.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+    '.topo{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1.5px solid '+COBRE+';margin-bottom:10px}'+
+    '.topo img{width:26px;height:26px}.topo .marca{font-size:15px;font-weight:700;letter-spacing:.04em}'+
+    '.topo .tit{font-size:10px;color:#555}.topo .dir{margin-left:auto;text-align:right;font-size:9.5px;color:#555;line-height:1.45}'+
+    '.sub{font-size:9.5px;margin-bottom:8px}'+
+    'table{border-collapse:collapse;width:100%;font-size:9.5px}'+
+    'th{text-align:left;padding:5px 6px;font-size:7.5px;text-transform:uppercase;letter-spacing:.03em;font-weight:700;border-top:1.5px solid #000;border-bottom:1.5px solid #000}'+
+    'td{padding:5px 6px;border-bottom:1px solid #999;vertical-align:top;overflow-wrap:break-word}'+
+    'tr{page-break-inside:avoid}thead{display:table-header-group}'+
+    '.n{white-space:nowrap}.forte{font-weight:700}.vazio{font-style:italic;color:#444}';
+  const linhas=lista.map(function(o){
+    const imp=textoDoImpedimento(o);
+    return '<tr><td class="forte" style="width:17%">'+esc(o.cliente||'—')+'</td>'+
+      '<td style="width:11%">'+esc((etapaDe(o.etapa)||{}).nome||o.etapa||'')+'</td>'+
+      '<td class="n forte">'+diasParado(o,hoje)+' dias</td>'+
+      '<td style="width:34%">'+(o.contexto?esc(o.contexto):'<span class="vazio">sem contextualização</span>')+'</td>'+
+      '<td style="width:12%">'+(imp?esc(imp):'—')+'</td>'+
+      '<td class="n">'+esc(fmtMoeda(o.valor)||'—')+'</td>'+
+      '<td style="width:11%">'+esc(o.vendedorNome||o.vendedor||'')+'</td></tr>';
+  }).join('');
+  w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">'+
+    '<title>Daluminium · Negócios parados</title><style>'+css+'</style></head><body>'+
+    '<div class="topo"><img src="'+LOGO_DALUMINIUM+'" alt=""><div><div class="marca">DALUMINIUM</div><div class="tit">Negócios parados</div></div>'+
+      '<div class="dir">impresso em '+esc(new Date().toLocaleDateString('pt-BR'))+(filtros.length?'<br>'+esc(filtros.join(' · ')):'')+'</div></div>'+
+    '<div class="sub">'+lista.length+(lista.length===1?' negócio em aberto':' negócios em aberto')+' na mesma etapa há '+DIAS_PARADO+' dias ou mais, do mais parado para o menos.</div>'+
+    '<table><thead><tr><th>Cliente</th><th>Etapa</th><th>Parado há</th><th>Contextualização</th><th>Impedimento</th><th>Valor</th><th>Vendedor</th></tr></thead><tbody>'+
+    linhas+'</tbody></table></body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(function(){ w.print(); },500);
+  anotarAcesso('imprimiu os negócios parados', 'CRM · '+lista.length+' negócios');
 }
 
 function htmlLixeira(){
