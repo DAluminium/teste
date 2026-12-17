@@ -1105,7 +1105,11 @@ const SEMAFORO={
   diasVermelho:7,     // faltam menos que isto e a obra não chegou em instalação
   diasAmarelo:15,     // faltam de diasVermelho até isto
   pontosAmarelo:10,   // andamento atrasado mais que isto (esperado − real)
-  pontosVermelho:25   // ... e mais que isto
+  pontosVermelho:25,  // ... e mais que isto
+  // Entrega longe (17/12/2026, pedido do Vitor): obras para 2027 apareciam
+  // como Crítico pela conta do andamento (a obra espera a construção andar).
+  // Faltando MAIS que isto para a entrega, a cor vem só da data.
+  diasSoPelaData:60
 };
 // Quanto da obra já está feito em cada status (%). Status que não está aqui
 // (PARALISADA, PENDENCIA ou um criado em Cadastros) não entra na conta do
@@ -1182,7 +1186,9 @@ function corDoAndamento(c, hoje){
 function situacaoDaObra(c, hoje){
   hoje=hoje||hojeISO();
   if(ehFinalizada(c)) return 'finalizada';
-  const a=corDoPrazo(c,hoje), b=corDoAndamento(c,hoje);
+  const a=corDoPrazo(c,hoje);
+  const entrega=entregaParaSemaforo(c), falta=entrega?diasEntre(hoje,entrega):null;
+  const b=(falta!==null && falta>SEMAFORO.diasSoPelaData)?null:corDoAndamento(c,hoje);
   if(!a&&!b) return 'semdata';
   return (PESO_DA_COR[a]||0)>=(PESO_DA_COR[b]||0)?a:b;
 }
