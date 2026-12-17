@@ -1236,8 +1236,11 @@ const SETORES_PADRAO=[
 const PENDENCIA_LIMITE_DIAS=2;
 const TEXTO_PENDENCIA_MAX=300;
 
+// Só vale setor com id simples (letras, números e hífen): o id entra em botões da tela.
+const ID_DE_SETOR_VALIDO=/^[a-z0-9-]{1,40}$/;
 function setoresLista(){
-  return (Array.isArray(dados.setores)&&dados.setores.length)?dados.setores:SETORES_PADRAO;
+  const l=(Array.isArray(dados.setores)?dados.setores:[]).filter(function(s){ return s&&ID_DE_SETOR_VALIDO.test(String(s.id||'')); });
+  return l.length?l:SETORES_PADRAO;
 }
 function setorDe(id){ return setoresLista().find(function(s){ return s.id===id; })||null; }
 function nomeDoSetor(id){ const s=setorDe(id); return s?s.nome:(id?String(id):'—'); }
@@ -3787,7 +3790,7 @@ function htmlQuadro(){
   const responsaveis='<div class="q-tit">Responsável<span>com quem está cada obra agora</span></div><div class="q-setores">'+
     setoresLista().map(function(s){
       const r=rs.porSetor[s.id]||{obras:0,maisAntiga:0,paradas:0};
-      return '<div class="q-setor'+(filtroSetor===s.id?' ligado':'')+'" style="--cor:'+corDoSetor(s.id)+'" onclick="ligarSetor(\''+s.id+'\',true)" title="Mostrar só as obras com '+esc(s.nome)+'">'+
+      return '<div class="q-setor'+(filtroSetor===s.id?' ligado':'')+'" style="--cor:'+corDoSetor(s.id)+'" onclick="ligarSetor('+esc(JSON.stringify(s.id))+',true)" title="Mostrar só as obras com '+esc(s.nome)+'">'+
         '<div class="q-setor-t">'+esc(s.nome)+'</div><div class="q-setor-n">'+r.obras+'</div>'+
         '<div class="q-setor-s">'+(r.obras?'mais antiga '+(r.maisAntiga<=0?'de hoje':(r.maisAntiga===1?'há 1 dia':'há '+r.maisAntiga+' dias')):'nenhuma obra')+'</div>'+
         (r.paradas?'<div class="q-setor-alerta">'+r.paradas+(r.paradas===1?' parada':' paradas')+' há mais de '+PENDENCIA_LIMITE_DIAS+' dias</div>':'')+
