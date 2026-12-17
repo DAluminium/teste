@@ -139,6 +139,41 @@ td.td-sit{border-left:4px solid var(--cor);white-space:nowrap}
 .td-prazo.ruim{color:var(--red);font-weight:700}
 
 /* FICHA: o resumo no alto */
+/* Comunicação interna entre setores (fase 2, 17/12/2026) */
+.selo-setor{display:inline-block;border:1.5px solid var(--cor);color:var(--cor);border-radius:20px;padding:1px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.parada{font-size:11.5px;color:var(--gray-4);white-space:nowrap}
+.parada.ruim{color:var(--red);font-weight:700}
+.pend-txt{display:block;font-size:12px;color:var(--gray-5);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.q-resp{min-width:0}
+.td-resp{white-space:nowrap}
+.q-setores{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:18px}
+.q-setor{background:white;border-radius:10px;box-shadow:var(--shadow);border-top:4px solid var(--cor);padding:10px 12px;cursor:pointer}
+.q-setor.ligado{outline:2px solid var(--cor)}
+.q-setor-t{font-size:12px;font-weight:700;color:var(--cor);text-transform:uppercase;letter-spacing:.4px}
+.q-setor-n{font-size:26px;font-weight:800;line-height:1.2}
+.q-setor-s{font-size:11.5px;color:var(--gray-4)}
+.q-setor-alerta{margin-top:6px;font-size:11.5px;font-weight:700;color:white;background:var(--red);border-radius:6px;padding:3px 7px;display:inline-block}
+.q-mini .rs{margin-top:4px}
+.ficha-comunicacao{background:var(--gray-1);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.ficha-comunicacao:empty{display:none}
+.com-tit{font-weight:800;font-size:13px;margin-bottom:8px}
+.com-rot{font-size:11px;font-weight:700;color:var(--gray-4);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.com-agora{border-left:4px solid var(--cor);background:white;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.com-texto{font-size:13px}
+.com-passar{margin-top:10px;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.com-passar label{font-size:11px;font-weight:700;color:var(--gray-4);text-transform:uppercase;letter-spacing:.4px}
+.com-linha{display:flex;gap:6px;width:100%;flex-wrap:wrap}
+.com-linha select{flex:0 0 auto;min-width:130px}
+.com-linha input{flex:1 1 220px;min-width:0}
+.com-linha input,.com-linha select{padding:7px 9px;border:1px solid var(--gray-3);border-radius:8px;font:inherit;font-size:13px;background:white;color:inherit}
+.com-hist{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.com-item{border-left:3px solid var(--cor);background:white;border-radius:6px;padding:6px 9px}
+.com-de{font-size:12px;font-weight:700}
+.com-de em{font-weight:400;color:var(--gray-4)}
+.com-quem{font-size:11px;color:var(--gray-4)}
+.com-msg{font-size:12.5px;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.com-feito{font-size:11.5px;color:var(--green);font-weight:700;margin-top:2px}
+.btn.minhas.ligado{background:var(--teal-dark);color:white;border-color:var(--teal-dark)}
 .ficha-resumo{border-left:5px solid var(--cor);background:var(--gray-1);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
 .fr-topo{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .fr-entrega{text-align:right}
@@ -443,6 +478,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       </div>
       <div class="contadores" id="contadores"></div>
       <div class="abas-acoes">
+        <button class="btn btn-outline btn-sm minhas" id="btn-minhas" style="display:none" onclick="ligarSetor(meuSetor(),true)"></button>
         <button class="btn btn-outline btn-sm" id="btn-lixeira" onclick="alternarLixeira()">Lixeira</button>
         <button class="btn btn-outline btn-sm" onclick="imprimirCarteira()" title="Imprimir a Lista como está na tela">Imprimir</button>
       </div>
@@ -482,6 +518,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <!-- Resumo da obra: situação, entrega, etapa e financeiro (17/12/2026).
            Montado por desenharResumoDaFicha(), sempre do que está na tela. -->
       <div class="ficha-resumo" id="ficha-resumo" style="display:none"></div>
+      <div class="ficha-comunicacao" id="ficha-comunicacao"></div>
       <div class="secao">Identificação</div>
       <div class="form-grid" id="f-grid-ident">
         <div class="fg"><label>Contrato (CT) <span style="color:var(--red)">*</span></label><input id="f-ct" placeholder="Ex.: 0073"></div>
@@ -717,6 +754,18 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         </div>
       </div>
       <div id="st-lista"></div>
+
+      <div class="secao">Setores</div>
+      <div class="aviso">São os setores da <strong>Comunicação interna</strong> da ficha: a obra fica sempre com um deles (o responsável agora). Setor com obra não pode ser tirado, mas pode ser renomeado.</div>
+      <div class="form-grid" style="margin-bottom:12px">
+        <div class="fg"><label for="set-nome">Nome do setor</label><input id="set-nome" maxlength="40" placeholder="Ex.: Financeiro"></div>
+        <div class="fg"><label for="set-cor">Cor</label><select id="set-cor"></select></div>
+        <div class="fg span2"><button class="btn btn-teal btn-block" onclick="addSetor()">Acrescentar setor</button></div>
+      </div>
+      <div id="set-lista"></div>
+      <div class="secao" style="font-size:13px">Quem é de cada setor</div>
+      <div class="dica">Com o setor marcado, a pessoa vê o botão <strong>Minhas pendências</strong> e as mensagens dela saem com o setor certo.</div>
+      <div id="set-pessoas" style="margin:8px 0 14px"></div>
 
       <div class="secao">Campos extras da ficha</div>
       <div class="aviso">Serve para acrescentar uma coluna que hoje não existe na ficha, <strong>sem precisar mexer no sistema</strong>. O campo passa a aparecer na ficha de todos os contratos e entra na busca. Um campo em uso não pode ser removido — primeiro esvazie o valor nos contratos que o usam.</div>
@@ -1166,6 +1215,348 @@ function faltaData(c, qual){
   if(qual==='entrega') return !entregaParaSemaforo(c);
   if(qual==='fechamento') return !fechamentoParaSemaforo(c);
   return false;
+}
+
+// ---- COMUNICAÇÃO INTERNA ENTRE SETORES (fase 2, 17/12/2026, pedido do Vitor) ----
+// Toda obra tem uma pendência aberta: diz com qual setor está a "bola" e o
+// que falta fazer. Fica DENTRO do contrato, em c.mensagens (lista), gravada
+// pelo mesmo caminho de sempre (alterar → Worker). Não há tabela nova: o
+// Worker já passa qualquer campo da obra, e mensagens não é campo do contrato
+// (o "Ver contrato" não esconde). Campo novo e opcional: obra antiga sem ele
+// aparece como "sem responsável".
+// Cada item: {id, tipo:'pendencia'|'recado', de, para (id do setor), texto,
+//             autor, criadoEm, status:'aberta'|'feita', feitoPor, feitoEm}
+const SETORES_PADRAO=[
+  {id:'comercial',   nome:'Comercial',   cor:'azul'},
+  {id:'compras',     nome:'Compras',     cor:'teal'},
+  {id:'rh',          nome:'RH',          cor:'roxo'},
+  {id:'coordenador', nome:'Coordenador', cor:'ambar'}
+];
+// Pendência parada há MAIS que isto fica vermelha e conta no alerta do setor.
+const PENDENCIA_LIMITE_DIAS=2;
+const TEXTO_PENDENCIA_MAX=300;
+
+function setoresLista(){
+  return (Array.isArray(dados.setores)&&dados.setores.length)?dados.setores:SETORES_PADRAO;
+}
+function setorDe(id){ return setoresLista().find(function(s){ return s.id===id; })||null; }
+function nomeDoSetor(id){ const s=setorDe(id); return s?s.nome:(id?String(id):'—'); }
+function corDoSetor(id){
+  const s=setorDe(id);
+  const c=s?CORES_STATUS.find(function(x){ return x.id===s.cor; }):null;
+  return c?c.cor:'var(--gray-4)';
+}
+function mensagensDe(c){ return (c&&Array.isArray(c.mensagens))?c.mensagens:[]; }
+// A pendência que vale: a última pendência ainda aberta.
+function pendenciaAberta(c){
+  const l=mensagensDe(c);
+  for(let i=l.length-1;i>=0;i--){
+    if(l[i]&&l[i].tipo==='pendencia'&&l[i].status==='aberta') return l[i];
+  }
+  return null;
+}
+function diasParada(p){ return p?diasDesde(p.criadoEm):0; }
+function pendenciaParada(p){ return !!p && diasParada(p)>PENDENCIA_LIMITE_DIAS; }
+function textoParada(p){
+  const n=diasParada(p);
+  return n<=0?'desde hoje':(n===1?'há 1 dia':'há '+n+' dias');
+}
+// Setor de cada pessoa: cadastro em Cadastros → Setores (nome → id do setor).
+function setorDaPessoa(nome){
+  const m=(dados.setorDasPessoas&&typeof dados.setorDasPessoas==='object')?dados.setorDasPessoas:{};
+  const id=m[normNome(nome)];
+  return (id&&setorDe(id))?id:'';
+}
+function meuSetor(){ return setorDaPessoa(usuario); }
+// Resumo por setor para o Quadro: quantas obras, a mais antiga e as paradas.
+function resumoPorSetor(lista){
+  const saida={};
+  setoresLista().forEach(function(s){ saida[s.id]={obras:0, maisAntiga:0, paradas:0}; });
+  let sem=0;
+  lista.forEach(function(c){
+    if(ehFinalizada(c)) return;
+    const p=pendenciaAberta(c);
+    if(!p||!saida[p.para]){ sem++; return; }
+    const r=saida[p.para], d=diasParada(p);
+    r.obras++;
+    if(d>r.maisAntiga) r.maisAntiga=d;
+    if(pendenciaParada(p)) r.paradas++;
+  });
+  return {porSetor:saida, semResponsavel:sem};
+}
+function novoIdMensagem(){ return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function limparTextoPendencia(t){
+  return String(t||'').replace(/\s+/g,' ').trim().slice(0,TEXTO_PENDENCIA_MAX);
+}
+// Selo do setor (cor do cadastro) e "há X dias" — usado no Quadro, na Lista e na ficha.
+function seloDoSetor(id){
+  return '<span class="selo-setor" style="--cor:'+corDoSetor(id)+'">'+esc(nomeDoSetor(id))+'</span>';
+}
+function htmlResponsavel(c, comTexto){
+  const p=pendenciaAberta(c);
+  if(!p) return '<span class="td-fraco">sem responsável</span>';
+  return seloDoSetor(p.para)+' <span class="parada'+(pendenciaParada(p)?' ruim':'')+'">'+esc(textoParada(p))+'</span>'+
+    (comTexto&&p.texto?'<span class="pend-txt" title="'+esc(p.texto)+'">'+esc(p.texto)+'</span>':'');
+}
+
+// ---- COMUNICAÇÃO INTERNA NA FICHA (fase 2, 17/12/2026) ----
+// As ações gravam na hora, sem esperar o "Salvar" da ficha (como o Cobrar do
+// pedido). O "Salvar" não apaga nada daqui: lerFicha() não traz mensagens.
+// No histórico da Obra o alvo é só o CT, sem o nome do cliente.
+function fichaContrato(){
+  return fichaId?(dados.contratos||[]).find(function(x){ return x.id===fichaId; }):null;
+}
+function desenharComunicacao(){
+  const cx=document.getElementById('ficha-comunicacao');
+  if(!cx) return;
+  const c=fichaContrato();
+  if(!c){
+    cx.innerHTML='<div class="com-tit">Comunicação interna</div>'+
+      '<div class="dica">Salve a ficha primeiro. Depois dá para passar a obra para um setor.</div>';
+    return;
+  }
+  const p=pendenciaAberta(c);
+  const pode=!ehConsulta();
+  const opcoes=setoresLista().map(function(s){
+    return '<option value="'+esc(s.id)+'">'+esc(s.nome)+'</option>';
+  }).join('');
+  let h='<div class="com-tit">Comunicação interna</div>';
+  h+='<div class="com-agora" style="--cor:'+(p?corDoSetor(p.para):'var(--gray-3)')+'">'+
+    '<div class="com-rot">Responsável agora</div>';
+  if(p){
+    h+='<div>'+seloDoSetor(p.para)+' <span class="parada'+(pendenciaParada(p)?' ruim':'')+'">parada '+esc(textoParada(p))+'</span></div>'+
+      '<div class="com-texto">'+esc(p.texto||'')+'</div>'+
+      (pode?'<button type="button" class="btn btn-outline btn-sm" onclick="marcarPendenciaFeita()">✓ Marcar como feito</button>':'');
+  } else {
+    h+='<div class="dica" style="margin:0">Nenhuma pendência aberta. Passe a obra para o setor que deve agir agora.</div>';
+  }
+  h+='</div>';
+  if(pode){
+    h+='<div class="com-passar">'+
+      '<label for="com-para">Passar para…</label>'+
+      '<div class="com-linha"><select id="com-para">'+opcoes+'</select>'+
+      '<input id="com-texto" maxlength="'+TEXTO_PENDENCIA_MAX+'" placeholder="O que falta fazer. Ex.: Favor orçar material GOLD, 2 peças"></div>'+
+      '<button type="button" class="btn btn-teal btn-sm" onclick="passarObraPara()">Passar</button></div>';
+    if(p){
+      h+='<div class="com-passar">'+
+        '<label for="com-recado">Escrever mensagem para '+esc(nomeDoSetor(p.para))+'</label>'+
+        '<div class="com-linha"><input id="com-recado" maxlength="'+TEXTO_PENDENCIA_MAX+'" placeholder="Recado rápido, sem trocar de setor"></div>'+
+        '<button type="button" class="btn btn-outline btn-sm" onclick="mandarRecado()">Enviar</button></div>';
+    }
+  }
+  const hist=mensagensDe(c).slice().reverse();
+  h+='<div class="com-rot" style="margin-top:10px">Histórico</div>';
+  h+=hist.length?'<div class="com-hist">'+hist.map(function(m){
+    const quando=fmtData(String(m.criadoEm||'').slice(0,10));
+    return '<div class="com-item" style="--cor:'+corDoSetor(m.para)+'">'+
+      '<div class="com-de">'+(m.de?esc(nomeDoSetor(m.de))+' → ':'')+esc(nomeDoSetor(m.para))+
+        (m.tipo==='recado'?' <em>recado</em>':'')+'</div>'+
+      '<div class="com-quem">'+esc(quando)+' · '+esc(m.autor||'—')+'</div>'+
+      '<div class="com-msg">'+esc(m.texto||'')+'</div>'+
+      (m.status==='feita'?'<div class="com-feito">✓ feito em '+esc(fmtData(String(m.feitoEm||'').slice(0,10)))+
+        (m.feitoPor?' por '+esc(m.feitoPor):'')+'</div>':'')+
+    '</div>';
+  }).join('')+'</div>':'<div class="dica">Ainda não há mensagens nesta obra.</div>';
+  cx.innerHTML=h;
+}
+function fecharPendenciasAbertas(alvo, quando){
+  mensagensDe(alvo).forEach(function(m){
+    if(m&&m.tipo==='pendencia'&&m.status==='aberta'){
+      m.status='feita'; m.feitoPor=usuario||'—'; m.feitoEm=quando;
+    }
+  });
+}
+async function passarObraPara(){
+  const c=fichaContrato();
+  if(!c) return;
+  const para=(document.getElementById('com-para')||{}).value||'';
+  const texto=limparTextoPendencia((document.getElementById('com-texto')||{}).value);
+  if(!setorDe(para)){ aviso('Falta o setor','Escolha para qual setor a obra vai.'); return; }
+  if(!texto){ aviso('Falta a pendência','Escreva numa frase o que o setor precisa fazer.'); return; }
+  const atual=pendenciaAberta(c);
+  const de=atual?atual.para:meuSetor();
+  const id=c.id;
+  const ok=await alterar(function(base){
+    const alvo=(base.contratos||[]).find(function(x){ return x.id===id; });
+    if(!alvo) return;
+    if(!Array.isArray(alvo.mensagens)) alvo.mensagens=[];
+    const agora=agoraISO();
+    fecharPendenciasAbertas(alvo, agora);
+    alvo.mensagens.push({id:novoIdMensagem(), tipo:'pendencia', de:de||'', para:para, texto:texto,
+      autor:usuario||'—', criadoEm:agora, status:'aberta'});
+  }, {acao:'passou a obra', alvo:'CT '+(ctFormatado(c.ct)||'—'),
+      detalhe:(de?nomeDoSetor(de)+' → ':'')+nomeDoSetor(para)});
+  if(ok) desenharComunicacao();
+}
+async function marcarPendenciaFeita(){
+  const c=fichaContrato();
+  const p=pendenciaAberta(c);
+  if(!c||!p) return;
+  const id=c.id;
+  const ok=await alterar(function(base){
+    const alvo=(base.contratos||[]).find(function(x){ return x.id===id; });
+    if(!alvo) return;
+    fecharPendenciasAbertas(alvo, agoraISO());
+  }, {acao:'marcou pendência como feita', alvo:'CT '+(ctFormatado(c.ct)||'—'), detalhe:nomeDoSetor(p.para)});
+  if(ok) desenharComunicacao();
+}
+async function mandarRecado(){
+  const c=fichaContrato();
+  const p=pendenciaAberta(c);
+  if(!c||!p) return;
+  const texto=limparTextoPendencia((document.getElementById('com-recado')||{}).value);
+  if(!texto){ aviso('Falta a mensagem','Escreva o recado.'); return; }
+  const id=c.id;
+  const ok=await alterar(function(base){
+    const alvo=(base.contratos||[]).find(function(x){ return x.id===id; });
+    if(!alvo) return;
+    if(!Array.isArray(alvo.mensagens)) alvo.mensagens=[];
+    alvo.mensagens.push({id:novoIdMensagem(), tipo:'recado', de:meuSetor()||'', para:p.para, texto:texto,
+      autor:usuario||'—', criadoEm:agoraISO(), status:'aberta'});
+  }, {acao:'mandou recado', alvo:'CT '+(ctFormatado(c.ct)||'—'), detalhe:'para '+nomeDoSetor(p.para)});
+  if(ok) desenharComunicacao();
+}
+
+// ---- FILTRO POR SETOR (cartões "Responsável" e "Minhas pendências") ----
+// '' = todos; '__sem' = obras sem pendência aberta.
+let filtroSetor='';
+function bateComSetor(c){
+  if(!filtroSetor) return true;
+  const p=pendenciaAberta(c);
+  if(filtroSetor==='__sem') return !p;
+  return !!p && p.para===filtroSetor;
+}
+function ligarSetor(id, rolar){
+  filtroSetor=(filtroSetor===id)?'':id;
+  render();
+  if(rolar&&filtroSetor){
+    const alvo=document.getElementById('q-atencao');
+    if(alvo) alvo.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+}
+function botaoMinhasPendencias(){
+  const meu=meuSetor();
+  const b=document.getElementById('btn-minhas');
+  if(!b) return;
+  if(!meu){ b.style.display='none'; return; }
+  const n=ativos().filter(function(c){ const p=pendenciaAberta(c); return !ehFinalizada(c)&&p&&p.para===meu; }).length;
+  b.style.display='';
+  b.classList.toggle('ligado', filtroSetor===meu);
+  b.innerHTML='📌 Minhas pendências <b>'+n+'</b>';
+  b.title='Obras que estão com '+nomeDoSetor(meu);
+}
+
+// ---- CADASTRO DE SETORES E DE QUEM É DE CADA SETOR (fase 2, 17/12/2026) ----
+// Guardado no registro da Obra: dados.setores ([{id,nome,cor}]) e
+// dados.setorDasPessoas ({nome normalizado: id do setor}). Sem o cadastro
+// valem os quatro do SETORES_PADRAO.
+function setoresPadraoNovo(){ return SETORES_PADRAO.map(function(s){ return {id:s.id, nome:s.nome, cor:s.cor}; }); }
+function usoSetor(id){
+  return (dados.contratos||[]).filter(function(c){ const p=pendenciaAberta(c); return p&&p.para===id; }).length;
+}
+function idDeSetorNovo(nome){
+  const base=String(nome||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)||'setor';
+  let id=base, n=2;
+  while(setorDe(id)){ id=base+'-'+n; n++; }
+  return id;
+}
+function renderSetores(){
+  const el=document.getElementById('set-lista');
+  if(!el) return;
+  const cor=document.getElementById('set-cor');
+  if(cor && !cor.options.length) cor.innerHTML=CORES_STATUS.map(function(x){
+    return '<option value="'+x.id+'">'+esc(x.rotulo)+'</option>'; }).join('');
+  el.innerHTML='<div class="caixa">'+setoresLista().map(function(s){
+    const uso=usoSetor(s.id);
+    const arg=esc(JSON.stringify(s.id));
+    return '<div class="caixa-linha"><span>'+seloDoSetor(s.id)+'</span>'+
+      '<span style="display:flex;gap:5px;align-items:center">'+
+        '<span style="font-size:11px;color:var(--gray-4)">'+(uso?uso+' obra(s) com ele':'nenhuma obra')+'</span>'+
+        '<select class="set-cor-linha" onchange="mudarCorDoSetor('+arg+',this.value)">'+
+          CORES_STATUS.map(function(x){ return '<option value="'+x.id+'"'+(x.id===s.cor?' selected':'')+'>'+esc(x.rotulo)+'</option>'; }).join('')+
+        '</select>'+
+        '<button class="btn btn-outline btn-sm" onclick="renomearSetor('+arg+')">Renomear</button>'+
+        '<button class="btn btn-outline btn-sm" onclick="tirarSetor('+arg+')">Tirar</button>'+
+      '</span></div>';
+  }).join('')+'</div>';
+  const pe=document.getElementById('set-pessoas');
+  if(pe){
+    const nomes=[];
+    const vistos={};
+    (_avisaveis||[]).forEach(function(r){ const k=normNome(r.name); if(k&&!vistos[k]){ vistos[k]=1; nomes.push(r.name); } });
+    if(usuario && !vistos[normNome(usuario)]) nomes.push(usuario);
+    nomes.sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+    pe.innerHTML=nomes.length?'<div class="caixa">'+nomes.map(function(n){
+      const arg=esc(JSON.stringify(n));
+      const atual=setorDaPessoa(n);
+      return '<div class="caixa-linha"><span>'+esc(n)+'</span>'+
+        '<select onchange="mudarSetorDaPessoa('+arg+',this.value)"><option value="">— sem setor —</option>'+
+        setoresLista().map(function(s){ return '<option value="'+esc(s.id)+'"'+(s.id===atual?' selected':'')+'>'+esc(s.nome)+'</option>'; }).join('')+
+        '</select></div>';
+    }).join('')+'</div>':'<div class="dica">Nenhuma pessoa encontrada.</div>';
+  }
+}
+async function addSetor(){
+  const el=document.getElementById('set-nome');
+  const nome=String(el.value||'').replace(/\s+/g,' ').trim().slice(0,40);
+  const cor=document.getElementById('set-cor').value||'cinza';
+  if(!nome){ aviso('Falta o nome','Escreva o nome do setor.'); return; }
+  if(setoresLista().some(function(s){ return normNome(s.nome)===normNome(nome); })){ aviso('Já existe','Esse setor já está cadastrado.'); return; }
+  const id=idDeSetorNovo(nome);
+  const ok=await alterar(function(base){
+    if(!Array.isArray(base.setores)||!base.setores.length) base.setores=setoresPadraoNovo();
+    base.setores.push({id:id, nome:nome, cor:cor});
+  }, {acao:'cadastrou setor', alvo:nome});
+  if(ok){ el.value=''; renderSetores(); render(); }
+}
+async function renomearSetor(id){
+  const s=setorDe(id);
+  if(!s) return;
+  const novo=await perguntarSistema('Novo nome do setor "'+s.nome+'":', s.nome);
+  const nome=String(novo||'').replace(/\s+/g,' ').trim().slice(0,40);
+  if(!nome||nome===s.nome) return;
+  if(setoresLista().some(function(x){ return x.id!==id && normNome(x.nome)===normNome(nome); })){ aviso('Já existe','Esse setor já está cadastrado.'); return; }
+  // O id não muda: as mensagens guardam o id, então o nome novo vale nelas também.
+  const ok=await alterar(function(base){
+    if(!Array.isArray(base.setores)||!base.setores.length) base.setores=setoresPadraoNovo();
+    const x=base.setores.find(function(y){ return y.id===id; });
+    if(x) x.nome=nome;
+  }, {acao:'renomeou setor', alvo:s.nome+' → '+nome});
+  if(ok){ renderSetores(); render(); }
+}
+async function mudarCorDoSetor(id, cor){
+  if(!CORES_STATUS.some(function(x){ return x.id===cor; })) return;
+  const ok=await alterar(function(base){
+    if(!Array.isArray(base.setores)||!base.setores.length) base.setores=setoresPadraoNovo();
+    const x=base.setores.find(function(y){ return y.id===id; });
+    if(x) x.cor=cor;
+  }, {acao:'mudou a cor do setor', alvo:nomeDoSetor(id)});
+  if(ok){ renderSetores(); render(); }
+}
+async function tirarSetor(id){
+  const uso=usoSetor(id);
+  if(uso){ aviso('Setor em uso','Há '+uso+' obra(s) com pendência aberta para este setor.\n\nPasse essas obras para outro setor primeiro, ou use Renomear.'); return; }
+  if(setoresLista().length<=1){ aviso('Precisa de um','Tem de sobrar pelo menos um setor.'); return; }
+  if(!await confirmarSistema('Tirar o setor "'+nomeDoSetor(id)+'"? O histórico das obras continua guardado.')) return;
+  const nome=nomeDoSetor(id);
+  const ok=await alterar(function(base){
+    if(!Array.isArray(base.setores)||!base.setores.length) base.setores=setoresPadraoNovo();
+    base.setores=base.setores.filter(function(s){ return s.id!==id; });
+    const m=base.setorDasPessoas;
+    if(m&&typeof m==='object') Object.keys(m).forEach(function(k){ if(m[k]===id) delete m[k]; });
+  }, {acao:'tirou setor', alvo:nome});
+  if(ok){ renderSetores(); render(); }
+}
+async function mudarSetorDaPessoa(nome, id){
+  if(id && !setorDe(id)) return;
+  const k=normNome(nome);
+  if(!k) return;
+  const ok=await alterar(function(base){
+    if(!base.setorDasPessoas||typeof base.setorDasPessoas!=='object') base.setorDasPessoas={};
+    if(id) base.setorDasPessoas[k]=id; else delete base.setorDasPessoas[k];
+  }, {acao:'mudou o setor de uma pessoa', alvo:nome, detalhe:id?nomeDoSetor(id):'sem setor'});
+  if(ok){ renderSetores(); render(); }
 }
 // Da mais crítica para a mais tranquila; na mesma cor, a entrega mais
 // próxima (ou mais atrasada) primeiro. Sem data vai para o fim.
@@ -2936,6 +3327,7 @@ function filtrados(esconderFinalizadas, ignorarSituacao){
     if(fr && c.revisao!==fr) return false;
     if(!bateComPeriodo(c, periodo)) return false;
     if(porCor && !filtroSituacao[situacaoDaObra(c,hoje)]) return false;
+    if(!bateComSetor(c)) return false;
     if(!busca) return true;
     // Os campos extras entram na busca: criar uma coluna e não poder procurar
     // por ela deixaria o campo pela metade.
@@ -3034,6 +3426,10 @@ function valorParaOrdenar(col, c){
     }
     case 'cliente':  return campoTexto(c.cliente);
     case 'status':   return campoTexto(c.status);
+    case 'responsavel': {
+      const pr=pendenciaAberta(c);
+      return pr?{vazio:false, v:diasParada(pr), numero:true}:{vazio:true, v:''};
+    }
     case 'revisao':  return campoTexto(c.revisao);
     case 'coord':    return campoTexto(c.coord);
     case 'linhas':   return campoTexto(c.linhas);
@@ -3386,6 +3782,22 @@ function htmlQuadro(){
   // dinheiro gasto a mais nao se desfaz.
   const estouro=blocoEstouroDeMaterial(lista);
 
+  // 1b. Responsavel (fase 2): um cartao por setor; clique filtra.
+  const rs=resumoPorSetor(lista);
+  const responsaveis='<div class="q-tit">Responsável<span>com quem está cada obra agora</span></div><div class="q-setores">'+
+    setoresLista().map(function(s){
+      const r=rs.porSetor[s.id]||{obras:0,maisAntiga:0,paradas:0};
+      return '<div class="q-setor'+(filtroSetor===s.id?' ligado':'')+'" style="--cor:'+corDoSetor(s.id)+'" onclick="ligarSetor(\''+s.id+'\',true)" title="Mostrar só as obras com '+esc(s.nome)+'">'+
+        '<div class="q-setor-t">'+esc(s.nome)+'</div><div class="q-setor-n">'+r.obras+'</div>'+
+        '<div class="q-setor-s">'+(r.obras?'mais antiga '+(r.maisAntiga<=0?'de hoje':(r.maisAntiga===1?'há 1 dia':'há '+r.maisAntiga+' dias')):'nenhuma obra')+'</div>'+
+        (r.paradas?'<div class="q-setor-alerta">'+r.paradas+(r.paradas===1?' parada':' paradas')+' há mais de '+PENDENCIA_LIMITE_DIAS+' dias</div>':'')+
+      '</div>';
+    }).join('')+
+    (rs.semResponsavel?'<div class="q-setor sem'+(filtroSetor==='__sem'?' ligado':'')+'" style="--cor:var(--gray-4)" onclick="ligarSetor(\'__sem\',true)" title="Obras sem pendência aberta">'+
+      '<div class="q-setor-t">Sem responsável</div><div class="q-setor-n">'+rs.semResponsavel+'</div>'+
+      '<div class="q-setor-s">abra a ficha e use "Passar para…"</div></div>':'')+
+  '</div>';
+
   // 2. Precisam de atencao: da mais critica para a mais tranquila.
   const linhas=ordenarPorGravidade(lista).map(function(c){
     const sit=infoDaSituacao(situacaoDaObra(c,hoje));
@@ -3402,11 +3814,11 @@ function htmlQuadro(){
       '<div><div class="q-data">'+(entregaParaSemaforo(c)?fmtData(entregaParaSemaforo(c)):'—')+'</div>'+
         '<div class="q-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div></div>'+
       '<div><span class="q-sit">'+esc(sit.rotulo)+'</span></div>'+
-      '<div class="q-sub">'+(c.coord?'Coordenador: <strong style="color:var(--gray-6)">'+esc(c.coord)+'</strong>':'sem coordenador')+'</div>'+
+      '<div class="q-resp">'+htmlResponsavel(c,true)+'</div>'+
     '</div>';
   }).join('');
   const atencao='<div class="q-tit" id="q-atencao">Precisam de atenção<span>da mais crítica para a mais tranquila</span></div>'+
-    '<div class="q-linhas"><div class="q-cab"><span>Obra</span><span>Etapa</span><span>Entrega</span><span>Situação</span><span>Coordenador</span></div>'+
+    '<div class="q-linhas"><div class="q-cab"><span>Obra</span><span>Etapa</span><span>Entrega</span><span>Situação</span><span>Responsável</span></div>'+
     linhas+'</div>';
 
   // 3. Etapa: uma coluna por status do cadastro. Status fora do fluxo
@@ -3435,12 +3847,13 @@ function htmlQuadro(){
             '<div class="ct">CT '+esc(ctFormatado(c.ct)||'—')+'</div>'+
             '<div class="nm">'+esc(c.cliente||'—')+'</div>'+
             '<div class="pz'+((d!==null&&d<=1)?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div>'+
+            (pendenciaAberta(c)?'<div class="rs">'+seloDoSetor(pendenciaAberta(c).para)+'</div>':'')+
             '<span class="bolinha"></span></div>';
         }).join(''):'<div class="q-col-vazia">nenhuma obra</div>')+
       '</div>';
     }).join('')+'</div>';
 
-  return topo+estouro+atencao+etapas;
+  return topo+estouro+responsaveis+atencao+etapas;
 }
 
 function htmlPainel(){
@@ -3566,6 +3979,7 @@ function filtrosAtivos(){
   const tp=textoDoPeriodo(periodo);
   if(tp) saida.push({texto:tp, tirar:'periodo'});
   const cores=SITUACOES.filter(function(s){ return filtroSituacao[s.id]; });
+  if(filtroSetor) saida.push({texto:'Responsável: '+(filtroSetor==='__sem'?'sem responsável':nomeDoSetor(filtroSetor)), tirar:'setor'});
   saida.push({texto:'Situação: '+(cores.length?cores.map(function(s){ return s.rotulo; }).join(', '):'todas'),
     tirar:cores.length?'situacao':''});
   return saida;
@@ -3576,6 +3990,7 @@ function tirarFiltro(tipo){
   else if(tipo==='revisao') document.getElementById('f-revisao-filtro').value='';
   else if(tipo==='periodo') periodo={ref:periodo.ref, atalho:'', de:'', ate:''};
   else if(tipo==='situacao') filtroSituacao={verde:false, amarelo:false, vermelho:false};
+  else if(tipo==='setor') filtroSetor='';
   render();
 }
 function limparFiltros(){
@@ -3584,6 +3999,7 @@ function limparFiltros(){
   document.getElementById('f-revisao-filtro').value='';
   periodo={ref:'entrega', atalho:'', de:'', ate:''};
   filtroSituacao={verde:false, amarelo:false, vermelho:false};
+  filtroSetor='';
   render();
 }
 // Redesenha as partes da barra que mudam (a busca nao e redesenhada: perderia
@@ -3633,6 +4049,7 @@ function atualizarBarraDeFiltros(){
   if(nq) nq.textContent=filtrados(true).filter(function(c){ return !ehFinalizada(c); }).length;
   const nl=document.getElementById('aba-n-carteira');
   if(nl) nl.textContent=ativos().length;
+  try{ botaoMinhasPendencias(); }catch(e){}
 }
 
 // O que a busca do topo acha no historico. Numero sozinho ("10", "CT 0010")
@@ -3770,6 +4187,7 @@ function novoContrato(){
   if(!podeLancar()){ aviso('Modo consulta','Você está no modo consulta: pode olhar, mas não cadastrar.'); return; }
   fichaId=null;
   _manual={};
+  try{ desenharComunicacao(); }catch(e){}
   fichaDocs=[]; docsApagados={};
   document.getElementById('f-compras-agrupamento').value='separadas';
   preencherTiposDoc(); renderDocs();
@@ -3820,6 +4238,7 @@ function abrirFicha(id){
   atualizarSelectRevisao();
   renderExtrasNaFicha(c);
   preencherFichaContrato(c);
+  try{ desenharComunicacao(); }catch(e){}
   const p=(campo,v)=>{ document.getElementById(campo).value=v||''; };
   p('f-ct',ctFormatado(c.ct)); p('f-ano',c.ano); p('f-cliente',c.cliente);
   p('f-coord',c.coord); p('f-respcom',c.respCom);
@@ -5574,6 +5993,8 @@ const COLUNAS_CARTEIRA=[
   {key:'ct',      rotulo:'CT'},
   {key:'cliente', rotulo:'Cliente / Obra'},
   {key:'status',  rotulo:'Status'},
+  // Fase 2 (17/12/2026): setor com a pendência aberta e há quantos dias.
+  {key:'responsavel', rotulo:'Responsável'},
   {key:'revisao', rotulo:'Revisão'},
   {key:'coord',   rotulo:'Coord.'},
   {key:'entrega', rotulo:'Entrega'},
@@ -5969,6 +6390,8 @@ function celulaDaCarteira(col, c){
       return '<td class="td-nowrap">'+pill(c.revisao||'—',REVISAO_COR[c.revisao]||'pill-cinza')+'</td>';
     case 'coord':
       return '<td class="td-nowrap">'+esc(c.coord||'')+'</td>';
+    case 'responsavel':
+      return '<td class="td-resp">'+htmlResponsavel(c,false)+'</td>';
     case 'entrega': {
       const entregaVale=entregaParaSemaforo(c);
       if(!entregaVale) return '<td class="td-nowrap"><span class="td-fraco">—</span></td>';
@@ -7019,6 +7442,7 @@ function abrirCadastros(){
   preencherCoresStatus();
   cancelarEdicaoStatus();
   renderStatus();
+  try{ renderSetores(); }catch(e){}
   renderRevisoes();
   renderCamposExtras();
   renderTiposDoc();
