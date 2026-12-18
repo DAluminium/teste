@@ -126,6 +126,62 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 /* Ficha do negocio ja cadastrado (modelo do Vitor, 17/12/2026). O negocio novo
    nao tem a classe ficha-existente e fica como antes. */
 #ficha-ov:not(.ficha-existente) .so-existente{display:none !important}
+/* NOVO NEGOCIO ENXUTO (PDF "Referencia - Novo negocio enxuto", Vitor 18/12/2026).
+   So no negocio novo (sem .ficha-existente): os campos e IDs sao os mesmos,
+   so mudam lugar, tamanho e o que fica recolhido. */
+#ficha-ov.ficha-existente .so-novo.nn-linha-mais,#ficha-ov.ficha-existente .nn-funil,#ficha-ov.ficha-existente #o-temp-etq,#ficha-ov.ficha-existente .nn-btn-temp,#ficha-ov.ficha-existente .nn-recolhido{display:none !important}
+.nn-btn{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #93461F;color:#93461F;border-radius:8px;padding:5px 12px;font:600 12.5px/1.2 inherit;font-family:inherit;cursor:pointer}
+.nn-btn:hover{background:#FBF1EA}
+.nn-seta{font-size:10px}
+.nn-opcional{font-size:11.5px;color:var(--gray-4)}
+.nn-linha-mais{margin-top:10px}
+#ficha-ov:not(.ficha-existente) .nn-secao-negocio{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.nn-funil{display:inline-flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0}
+.nn-funil small{font-size:11px;font-weight:600;color:var(--gray-5);text-transform:uppercase}
+.nn-seg{display:inline-flex;border:1.5px solid #2F5F9E;border-radius:8px;overflow:hidden}
+.nn-seg button{border:none;background:#fff;color:#2F5F9E;font:600 12.5px/1 inherit;font-family:inherit;padding:6px 14px;cursor:pointer}
+.nn-seg button.ativo{background:#2F5F9E;color:#fff}
+#o-temp-etq{text-transform:none;letter-spacing:0}
+.nn-btn-temp{margin-left:auto;text-transform:none;letter-spacing:0}
+#ficha-ov:not(.ficha-existente) #b-cliente .form-grid,#ficha-ov:not(.ficha-existente) #o-negocio-grid{grid-template-columns:repeat(3,1fr)}
+#ficha-ov:not(.ficha-existente) #fg-nome{grid-column:span 2;order:1}
+#ficha-ov:not(.ficha-existente) #fg-telefone{order:2}
+#ficha-ov:not(.ficha-existente) #fg-cidade{order:3}
+#ficha-ov:not(.ficha-existente) #fg-origem{order:4}
+#ficha-ov:not(.ficha-existente) #fg-vendedor{order:5}
+#ficha-ov:not(.ficha-existente) #fg-email{order:6}
+#ficha-ov:not(.ficha-existente) #fg-bairro{order:7;grid-column:span 2}
+#ficha-ov:not(.ficha-existente):not(.mostra-email) #fg-email,#ficha-ov:not(.ficha-existente):not(.mostra-email) #fg-bairro{display:none}
+#ficha-ov.mostra-email #o-mais-cliente{background:#93461F;color:#fff}
+#ficha-ov:not(.ficha-existente) #fg-temperatura{order:0;grid-column:1/-1}
+#ficha-ov:not(.ficha-existente):not(.mostra-temp) #fg-temperatura{display:none}
+#ficha-ov:not(.ficha-existente) #fg-interesse{order:1;grid-column:span 2}
+#ficha-ov:not(.ficha-existente) #fg-valor{order:2}
+#ficha-ov:not(.ficha-existente) #fg-etapa{order:3}
+#ficha-ov:not(.ficha-existente) #fg-impedimento{order:4}
+#ficha-ov:not(.ficha-existente) #fg-retorno{order:5}
+#ficha-ov:not(.ficha-existente) #fg-contexto{order:6;grid-column:1/-1}
+#ficha-ov:not(.ficha-existente) #o-motivo-cx{order:7}
+#ficha-ov:not(.ficha-existente) #fg-funil,#ficha-ov:not(.ficha-existente) #b-retorno,#ficha-ov:not(.ficha-existente) #b-contatos,#ficha-ov:not(.ficha-existente) #b-obs{display:none}
+#ficha-ov:not(.ficha-existente) #o-interesse{min-height:38px;height:38px;resize:none;overflow:hidden}
+#ficha-ov:not(.ficha-existente) #o-contexto{min-height:56px}
+.nn-recolhido{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;background:#FBF4EE;border:1.5px dashed #D9B49A;border-radius:8px;padding:9px 12px;font-family:inherit;font-size:12.5px;color:#93461F;cursor:pointer;text-align:left}
+.nn-recolhido small{color:var(--gray-5);font-size:11.5px}
+.nn-acao{margin-left:auto;font-style:normal;font-weight:700}
+#ficha-ov:not(.ficha-existente) #b-indicacao>.secao,#ficha-ov:not(.ficha-existente) #b-anexos>.secao{display:none}
+#ficha-ov:not(.ficha-existente) #b-indicacao:not(.aberto)>:not(.nn-recolhido),#ficha-ov:not(.ficha-existente) #b-anexos:not(.aberto)>:not(.nn-recolhido){display:none !important}
+#ficha-ov:not(.ficha-existente) #b-indicacao.aberto,#ficha-ov:not(.ficha-existente) #b-anexos.aberto{border:1.5px solid #D9B49A;border-radius:8px;padding:0 12px 12px;margin-top:10px}
+#ficha-ov:not(.ficha-existente) .aberto>.nn-recolhido{border:none;background:none;padding:9px 0;margin-top:0}
+#ficha-ov:not(.ficha-existente) #b-autoriza .form-grid{grid-template-columns:1fr 1fr}
+#ficha-ov:not(.ficha-existente) #b-autoriza .fg.span2{grid-column:auto}
+#ficha-ov:not(.ficha-existente) #b-autoriza .dica{display:none}
+#ficha-ov:not(.ficha-existente) #b-autoriza br{display:none}
+#ficha-ov:not(.ficha-existente) #b-autoriza .marca{font-size:12px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--gray-6,#3A4049)}
+@media(max-width:760px){
+  #ficha-ov:not(.ficha-existente) #b-cliente .form-grid,#ficha-ov:not(.ficha-existente) #o-negocio-grid,#ficha-ov:not(.ficha-existente) #b-autoriza .form-grid{grid-template-columns:1fr}
+  #ficha-ov:not(.ficha-existente) .fg{grid-column:auto !important}
+  .nn-btn-temp{margin-left:0}
+}
 #ficha-ov.ficha-existente .so-novo{display:none !important}
 #ficha-ov .modal-body>div>.secao:first-child{border-top:1px solid var(--gray-2);padding-top:12px;margin-top:16px}
 #ficha-ov.ficha-existente .modal-body{display:flex;flex-direction:column}
@@ -595,19 +651,21 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <button type="button" class="btn btn-outline btn-sm" onclick="concluirCadastroFicha()">✓ Concluir edição</button></div>
       <div class="secao so-novo">Cliente</div>
       <div class="form-grid">
-        <div class="fg span2"><label for="o-cliente">Nome do cliente ou da obra *</label><input id="o-cliente" maxlength="120"></div>
-        <div class="fg"><label for="o-telefone">Telefone / WhatsApp *</label>
+        <div class="fg span2" id="fg-nome"><label for="o-cliente">Nome do cliente ou da obra *</label><input id="o-cliente" maxlength="120"></div>
+        <div class="fg" id="fg-telefone"><label for="o-telefone">Telefone / WhatsApp *</label>
           <div style="display:flex;gap:6px"><input id="o-telefone" type="tel" placeholder="69 99999-9999" style="flex:1;min-width:0">
           <button type="button" class="btn btn-whats btn-sm" onclick="whatsDaFicha()" title="Abrir conversa no WhatsApp">WhatsApp</button></div>
           <div id="o-whats-info" style="display:none;font-size:11.5px;color:var(--gray-5);margin-top:4px"></div></div>
-        <div class="fg"><label for="o-email">E-mail</label><input id="o-email" type="email" maxlength="120"></div>
-        <div class="fg"><label for="o-cidade">Cidade</label><input id="o-cidade" list="lista-cidade" maxlength="80"></div>
-        <div class="fg"><label for="o-bairro">Bairro / condomínio</label><input id="o-bairro" maxlength="80"></div>
-        <div class="fg"><label for="o-origem">Como chegou até nós *</label><select id="o-origem" onchange="mostrarOrigemOutro()"></select>
+        <div class="fg" id="fg-email"><label for="o-email">E-mail</label><input id="o-email" type="email" maxlength="120"></div>
+        <div class="fg" id="fg-cidade"><label for="o-cidade">Cidade</label><input id="o-cidade" list="lista-cidade" maxlength="80"></div>
+        <div class="fg" id="fg-bairro"><label for="o-bairro">Bairro / condomínio</label><input id="o-bairro" maxlength="80"></div>
+        <div class="fg" id="fg-origem"><label for="o-origem">Como chegou até nós *</label><select id="o-origem" onchange="mostrarOrigemOutro()"></select>
           <input id="o-origem-outro" maxlength="80" placeholder="Qual? Ex.: feira, Google, placa da obra" style="display:none;margin-top:6px"></div>
-        <div class="fg"><label for="o-vendedor">Vendedor</label><select id="o-vendedor"></select>
+        <div class="fg" id="fg-vendedor"><label for="o-vendedor">Vendedor</label><select id="o-vendedor"></select>
           <span class="dica" id="o-vendedor-dica"></span></div>
       </div>
+      <!-- NOVO NEGOCIO ENXUTO (PDF do Vitor, 18/12/2026): e-mail e bairro atras de um botao. -->
+      <div class="so-novo nn-linha-mais"><button type="button" class="nn-btn" id="o-mais-cliente" onclick="alternarEmailBairro()">＋ Adicionar e-mail e bairro <span class="nn-seta">▾</span></button> <span class="nn-opcional">opcional</span></div>
       <div class="dica so-existente" style="margin-top:8px;font-size:11.5px;color:var(--gray-4)">“Concluir edição” só fecha o bloco e atualiza o cartão. Quem grava é o <b>Salvar</b> do rodapé. Cancelar desfaz tudo.</div>
       </div>
       <div class="view-switch ficha-abas so-existente" id="f-abas">
@@ -618,17 +676,20 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       </div>
 
       <div id="b-negocio" data-aba="comercial">
-      <div class="secao">Negócio</div>
+      <div class="secao nn-secao-negocio"><span>Negócio</span>
+        <span class="so-novo nn-funil"><small>Funil</small><span class="nn-seg"><button type="button" data-funil-novo="vendas" onclick="escolherFunilNovo('vendas')">Vendas</button><button type="button" data-funil-novo="orcamentos" onclick="escolherFunilNovo('orcamentos')">Orçamentos</button></span></span>
+        <span class="so-novo etq-temp" id="o-temp-etq"></span>
+        <button type="button" class="so-novo nn-btn nn-btn-temp" onclick="alternarTemperaturaNovo()">✎ Alterar temperatura <span class="nn-seta">▾</span></button></div>
       <div class="form-grid" id="o-negocio-grid">
-        <div class="fg span2"><label for="o-interesse">O que o cliente quer</label><textarea id="o-interesse" placeholder="Ex.: 6 janelas de correr pretas e porta de entrada pivotante"></textarea></div>
-        <div class="fg span2"><label>Funil</label>
+        <div class="fg span2" id="fg-interesse"><label for="o-interesse">O que o cliente quer</label><textarea id="o-interesse" oninput="crescerInteresse()" placeholder="Ex.: 6 janelas de correr pretas e porta de entrada pivotante"></textarea></div>
+        <div class="fg span2" id="fg-funil"><label>Funil</label>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <span id="o-funil-nome" class="pill pill-azul" style="font-size:12px;padding:4px 10px"></span>
             <button type="button" class="btn btn-outline btn-sm" id="o-enviar" onclick="enviarParaOutroFunil()" title="Tira deste funil e coloca no outro">Enviar para…</button>
           </div></div>
-        <div class="fg"><label for="o-etapa">Etapa *</label><select id="o-etapa" onchange="mostrarMotivo();mostrarPrazoNaFicha()"></select></div>
-        <div class="fg"><label for="o-valor">Valor (R$) <span id="o-valor-obrig">*</span></label><input id="o-valor" inputmode="decimal" placeholder="0,00" oninput="mostrarRecebimentoNaFicha()"></div>
-        <div class="fg"><label for="o-temperatura">Temperatura</label><select id="o-temperatura" title="Automática: até 15 dias Quente, até 30 Morno, depois Frio; avançar de etapa volta a Quente. Escolha outra para fixar na mão."></select></div>
+        <div class="fg" id="fg-etapa"><label for="o-etapa">Etapa *</label><select id="o-etapa" onchange="mostrarMotivo();mostrarPrazoNaFicha()"></select></div>
+        <div class="fg" id="fg-valor"><label for="o-valor">Valor (R$) <span id="o-valor-obrig">*</span></label><input id="o-valor" inputmode="decimal" placeholder="0,00" oninput="mostrarRecebimentoNaFicha()"></div>
+        <div class="fg" id="fg-temperatura"><label for="o-temperatura">Temperatura</label><select id="o-temperatura" onchange="mostrarTemperaturaNovo()" title="Automática: até 15 dias Quente, até 30 Morno, depois Frio; avançar de etapa volta a Quente. Escolha outra para fixar na mão."></select></div>
         <!-- Previsão de fechamento escondida a pedido do Vitor (18/12/2026: "é um
              chute"). Continua na página para não apagar a data já gravada. -->
         <div class="fg" style="display:none"><label for="o-previsao">Previsão de fechamento</label><input id="o-previsao" type="date" oninput="mostrarPrazoNaFicha()" onchange="mostrarPrazoNaFicha()" title="Quando o cliente deve fechar e pagar.">
@@ -639,7 +700,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg" style="display:none"><label for="o-parcelas">Parcelas</label><input id="o-parcelas" type="number" min="1" max="60" step="1" placeholder="1 (à vista)" oninput="mostrarRecebimentoNaFicha()"></div>
         <div class="fg span2" style="display:none;margin-top:-6px"><span id="o-recebimento-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
         <div class="fg span2" id="o-motivo-cx" style="display:none"><label for="o-motivo">Por que perdemos *</label><select id="o-motivo"></select></div>
-        <div class="fg span2"><label for="o-contexto">Contextualização *</label>
+        <div class="fg span2" id="fg-contexto"><label for="o-contexto">Contextualização *</label>
           <textarea id="o-contexto" maxlength="300" placeholder="O que o cliente quer + o que já foi feito + o que está pendente e com quem. Ex.: Cliente quer 6 janelas pretas. Orçamento enviado em 05/12; aguardando retorno dele, que decide após o fim do mês."></textarea></div>
       </div>
       </div>
@@ -648,6 +709,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <!-- Indicacao (ideia do Evoluti, 14/10/2026): muitos negocios vem de
            arquiteto e engenheiro, e a comissao deles sai daqui (Relatorio).
            Nome e contato de quem indicou ficam no cofre, como os do cliente. -->
+      <button type="button" class="so-novo nn-recolhido" onclick="alternarBlocoNovo('b-indicacao')"><b><span class="nn-tri">▸</span> Indicação</b> <small>opcional · indicado por, contato e comissão</small><em class="nn-acao">+</em></button>
       <div class="secao">Indicação</div>
       <div class="form-grid">
         <div class="fg"><label for="o-ind-nome">Indicado por</label><input id="o-ind-nome" list="lista-indicadores" maxlength="120" placeholder="Ex.: Arq. Fulana"></div>
@@ -661,7 +723,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div id="b-retorno" data-aba="comercial">
       <div class="secao">Próximo retorno</div>
       <div class="form-grid" id="o-retorno-grid">
-        <div class="fg"><label for="o-retorno">Quando *</label><input id="o-retorno" type="date" oninput="if(this.value){document.getElementById('o-sem-retorno').checked=false;}">
+        <div class="fg" id="fg-retorno"><label for="o-retorno"><span class="so-existente">Quando *</span><span class="so-novo">Próximo retorno *</span></label><input id="o-retorno" type="date" oninput="if(this.value){document.getElementById('o-sem-retorno').checked=false;}">
           <label class="sem-retorno" id="o-sem-retorno-cx" title="Para o cliente que ficou de procurar a empresa: não pede data. Explique na Contextualização."><input type="checkbox" id="o-sem-retorno" onchange="marcarSemRetorno()"> Sem retorno: o cliente vai procurar</label>
           <span id="o-retorno-vencido" class="dica" style="display:none;color:var(--red)"></span></div>
         <!-- "O que fazer" escondido a pedido do Vitor (18/12/2026). Continua na
@@ -686,6 +748,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       </div>
 
       <div id="b-anexos" data-aba="anexos">
+      <button type="button" class="so-novo nn-recolhido" onclick="alternarBlocoNovo('b-anexos')"><b><span class="nn-tri">▸</span> Anexos</b> <small>opcional · arquivos e links</small><em class="nn-acao">+</em></button>
       <div class="secao so-novo">Anexos</div>
       <div id="o-docs"></div>
       <div id="o-docs-acoes" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
@@ -706,7 +769,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       </div>
       </div>
       <div id="b-autoriza" data-aba="mais">
-      <div class="secao so-existente">Autorização</div>
+      <div class="secao">Autorização</div>
       <div class="form-grid" style="margin-top:11px">
         <div class="fg span2">
           <label class="marca"><input type="checkbox" id="o-solutio"> <span>Orçamento <b>Solutio</b> — enviar para o CRM da Solutio Representações.<br><span class="dica">Vai para a Solutio tudo o que ela precisa para orçar: cliente, telefone, e-mail, endereço, o que o cliente quer, observações, anotações e anexos. Desmarcou, some de lá.</span></span></label>
@@ -4756,10 +4819,69 @@ function modoDaFicha(existente){
   ov.classList.remove('editando-cadastro');
   // O Impedimento fica logo abaixo da Contextualizacao na ficha nova; no
   // negocio novo volta para o lugar de antes, em Proximo retorno.
-  const imp=document.getElementById('fg-impedimento');
-  if(existente) document.getElementById('o-negocio-grid').appendChild(imp);
-  else document.getElementById('o-retorno-grid').insertBefore(imp, document.getElementById('fg-retorno-dica'));
+  const imp=document.getElementById('fg-impedimento'), ret=document.getElementById('fg-retorno');
+  // Negocio novo enxuto (18/12/2026): Impedimento e Proximo retorno vao para a
+  // grade do Negocio (linha Etapa · Impedimento · Proximo retorno).
+  if(existente){
+    document.getElementById('o-negocio-grid').appendChild(imp);
+    const rg=document.getElementById('o-retorno-grid'); rg.insertBefore(ret, rg.firstChild);
+  } else {
+    document.getElementById('o-negocio-grid').appendChild(imp);
+    document.getElementById('o-negocio-grid').appendChild(ret);
+  }
+  ov.classList.remove('mostra-email','mostra-temp');
+  ['b-indicacao','b-anexos'].forEach(function(id){ document.getElementById(id).classList.remove('aberto'); marcarBlocoNovo(id); });
+  document.getElementById('o-mais-cliente').innerHTML='＋ Adicionar e-mail e bairro <span class="nn-seta">▾</span>';
   mostrarAbaFicha('comercial');
+}
+// ---- NOVO NEGOCIO ENXUTO (PDF do Vitor, 18/12/2026): so tela ----
+function alternarEmailBairro(){
+  const ov=document.getElementById('ficha-ov');
+  const abre=!ov.classList.contains('mostra-email');
+  ov.classList.toggle('mostra-email', abre);
+  document.getElementById('o-mais-cliente').innerHTML=abre?'－ E-mail e bairro <span class="nn-seta">▴</span>':'＋ Adicionar e-mail e bairro <span class="nn-seta">▾</span>';
+  if(abre) document.getElementById('o-email').focus();
+}
+function marcarBlocoNovo(id){
+  const b=document.getElementById(id), aberto=b.classList.contains('aberto');
+  b.querySelector('.nn-tri').textContent=aberto?'▾':'▸';
+  b.querySelector('.nn-acao').textContent=aberto?'recolher':'+';
+}
+function alternarBlocoNovo(id){
+  document.getElementById(id).classList.toggle('aberto');
+  marcarBlocoNovo(id);
+}
+// Funil do negocio novo: a lista de Etapas mostra so as do funil escolhido.
+function escolherFunilNovo(f){
+  if(funisQueVejo().indexOf(f)<0) f=funisQueVejo()[0];
+  const et=document.getElementById('o-etapa');
+  const atual=et.value;
+  et.innerHTML=etapasDoFunil(f).map(function(e){ return '<option value="'+esc(e.id)+'">'+esc(e.nome)+'</option>'; }).join('');
+  et.value=(funilDe(atual)===f && etapaDe(atual))?atual:etapaInicialDoFunil(f);
+  document.querySelectorAll('[data-funil-novo]').forEach(function(b){
+    b.classList.toggle('ativo', b.getAttribute('data-funil-novo')===f);
+    b.style.display=funisQueVejo().indexOf(b.getAttribute('data-funil-novo'))>=0?'':'none';
+  });
+  mostrarMotivo();
+}
+function mostrarTemperaturaNovo(){
+  const v=document.getElementById('o-temperatura').value;
+  const t=v||'quente';
+  const info=temperaturaDe(t);
+  const etq=document.getElementById('o-temp-etq');
+  etq.setAttribute('style', estiloTemperatura(t));
+  etq.textContent=info?(info.icone+' '+info.nome.toUpperCase()+' · '+(v?'escolhida':'automática')):'';
+  document.getElementById('ficha-ov').classList.remove('mostra-temp');
+}
+function alternarTemperaturaNovo(){
+  const ov=document.getElementById('ficha-ov');
+  ov.classList.toggle('mostra-temp');
+  if(ov.classList.contains('mostra-temp')) document.getElementById('o-temperatura').focus();
+}
+function crescerInteresse(){
+  if(document.getElementById('ficha-ov').classList.contains('ficha-existente')) return;
+  const t=document.getElementById('o-interesse');
+  t.style.height='38px'; t.style.height=Math.max(38,t.scrollHeight+2)+'px';
 }
 function mostrarAbaFicha(aba){
   const ov=document.getElementById('ficha-ov');
@@ -4845,7 +4967,10 @@ function novoNegocio(){
   p('o-origem-outro',''); mostrarOrigemOutro();
   // O negocio novo comeca no funil de Orcamentos (a demanda que o vendedor
   // cadastra). Quem esta olhando o funil de Vendas comeca la.
-  p('o-etapa',etapaInicialDoFunil(funisQueVejo().indexOf(funilAtual)>=0?funilAtual:'orcamentos'));
+  // Novo negocio enxuto (18/12/2026): escolhe o funil no botao; Vendas e o padrao.
+  escolherFunilNovo('vendas');
+  mostrarTemperaturaNovo();
+  document.getElementById('o-interesse').style.height='';
   // O retorno automatico de 2 dias ("Primeiro retorno ao cliente") saiu a
   // pedido do Vitor (17/12/2026): quem nao usa a aba Retornos acumulava
   // retornos que nunca eram baixados. Quem quiser, marca na ficha.
@@ -4874,6 +4999,7 @@ function abrirFicha(id){
   const o=(dados.oportunidades||[]).find(function(x){ return x.id===id; });
   if(!o) return;
   anotarAcesso('abriu o negócio', alvoDoNegocio(o));
+  document.getElementById('o-interesse').style.height='';   // o Novo negocio enxuto ajusta a altura
   _anexosPendentes=[];
   fichaId=id; _notasNovas=[];
   preencherSelectsFicha(o);
