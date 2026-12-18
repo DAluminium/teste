@@ -4753,13 +4753,89 @@ async function anexarArquivoCrm(ev){
     return;
   }
   const r=await enviarVariosArquivos(arqs);
+  let gravou=false;
   if(r.docs.length){
     document.getElementById('o-doc-status').textContent='Salvando...';
-    await gravarDocsCrm(r.docs);
+    gravou=await gravarDocsCrm(r.docs);
     document.getElementById('o-doc-status').textContent='';
   }
   if(r.falhas.length) aviso('Não consegui anexar '+(r.falhas.length===1?'um arquivo':r.falhas.length+' arquivos'), r.falhas.join('\n')+
     (r.docs.length?'\n\nOs outros foram anexados.':''));
+  if(gravou && ehOrcamentista() && anexoPedeValorDoOrcamento(r.docs)) await perguntarValorDoOrcamento(o.id);
+}
+// ---- VALOR DO ORCAMENTO DEPOIS DO PDF (pedido do Ander, 18/12/2026) ----
+// O orcamentista anexou um PDF (o orcamento): abre uma janela para ele dizer o
+// valor total, que vai para o campo Valor e a vendedora ja ve. NAO e
+// obrigatorio: "Agora nao" fecha sem mudar nada.
+// Regra pura: algum dos anexos e PDF.
+function anexoPedeValorDoOrcamento(docs){
+  return (docs||[]).some(function(d){ return d && !d.link && (/pdf/i.test(d.mime||'') || /\.pdf$/i.test(d.nome||'')); });
+}
+// Devolve o valor digitado (numero > 0) ou null (fechou ou "Agora nao").
+// Texto do cliente so por textContent.
+function janelaValorDoOrcamento(o, valorAtual){
+  return new Promise(function(resolve){
+    const j=document.createElement('dialog');
+    j.style.cssText='border:0;padding:0;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);'+
+      'max-width:420px;width:calc(100vw - 32px);position:fixed;inset:0;margin:auto;height:fit-content;'+
+      'max-height:calc(100vh - 32px);overflow:auto;font-family:inherit;color:#23282F;background:#fff';
+    const campo='width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid #DEE1E5;border-radius:8px;font:inherit;font-size:14px';
+    const btn='padding:8px 16px;border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;border:1px solid ';
+    j.innerHTML='<div style="padding:14px 18px;border-bottom:1px solid #EEF0F2;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
+        '<strong style="font-size:15px">Valor total do orçamento</strong>'+
+        '<button type="button" data-x aria-label="Fechar" style="border:1px solid #DEE1E5;background:#fff;border-radius:6px;width:28px;height:28px;cursor:pointer;color:#5A6370">✕</button></div>'+
+      '<div style="padding:16px 18px">'+
+        '<div data-m style="font-size:14px;line-height:1.5"></div>'+
+        '<label style="display:block;margin-top:10px;font-size:12px;color:#5A6370">Valor total (R$)'+
+          '<input data-v type="text" inputmode="decimal" placeholder="Ex.: 12.500,00" style="'+campo+'"></label>'+
+        '<div style="font-size:12px;color:#5A6370;margin-top:6px">Não é obrigatório. A vendedora vê este valor no negócio.</div>'+
+        '<div data-erro style="display:none;color:#C0392B;font-size:12.5px;margin-top:8px"></div>'+
+      '</div>'+
+      '<div style="padding:12px 18px;border-top:1px solid #EEF0F2;display:flex;justify-content:flex-end;gap:8px">'+
+        '<button type="button" data-c style="'+btn+'#DEE1E5;background:#fff;color:#23282F">Agora não</button>'+
+        '<button type="button" data-s style="'+btn+'#994B22;background:#B0633A;color:#fff">Salvar valor</button></div>';
+    j.querySelector('[data-m]').textContent='Você anexou o PDF de '+(o.cliente||'este negócio')+'. Qual é o valor total do orçamento?';
+    const val=j.querySelector('[data-v]'), erro=j.querySelector('[data-erro]');
+    val.value=Number(valorAtual)>0?fmtValorCampo(valorAtual):'';
+    let escolha=null;
+    j.querySelector('[data-s]').onclick=function(){
+      const n=lerValor(val.value);
+      if(!(Number(n)>0)){ erro.textContent='Digite o valor, ou clique em "Agora não".'; erro.style.display=''; val.focus(); return; }
+      escolha=n;
+      j.close();
+    };
+    j.querySelector('[data-c]').onclick=function(){ j.close(); };
+    j.querySelector('[data-x]').onclick=function(){ j.close(); };
+    j.addEventListener('keydown',function(ev){ ev.stopPropagation(); if(ev.key==='Enter'){ ev.preventDefault(); j.querySelector('[data-s]').click(); } });
+    j.addEventListener('close',function(){ j.remove(); resolve(escolha); });
+    document.body.appendChild(j);
+    j.showModal();
+    val.focus(); val.select();
+  });
+}
+async function perguntarValorDoOrcamento(id){
+  const o=(dados.oportunidades||[]).find(function(x){ return x.id===id; });
+  if(!o || o.anonimizadoEm || !podeEditarNegocio(o)) return;
+  // Se a ficha esta aberta, vale o que esta digitado nela (pode nao estar salvo).
+  const campoFicha=(fichaId===id)?document.getElementById('o-valor'):null;
+  const atual=campoFicha?lerValor(campoFicha.value):o.valor;
+  const valor=await janelaValorDoOrcamento(o, atual);
+  if(valor===null) return;
+  const ok=await alterar(function(base){
+    const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
+    if(!alvo) return false;
+    alvo.valor=valor;
+    if(!Array.isArray(alvo.notas)) alvo.notas=[];
+    alvo.notas.push({id:novoId(), ts:agoraISO(), por:usuario, texto:'Valor do orçamento: '+fmtMoeda(valor)+'.'});
+    alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
+  },{acao:'informou o valor do orçamento', alvo:alvoDoNegocio(o), detalhe:fmtMoeda(valor)});
+  if(!ok) return;
+  // A ficha aberta passa a mostrar o valor novo (senao o Salvar dela gravaria o antigo).
+  if(fichaId===id){
+    const c=document.getElementById('o-valor'); if(c) c.value=fmtValorCampo(valor);
+    mostrarRecebimentoNaFicha();
+    renderNotas(negocioDaFicha());
+  }
 }
 async function anexarLinkCrm(){
   if(ehConsulta()){ aviso('Sem permissão','Você não pode anexar.'); return; }
