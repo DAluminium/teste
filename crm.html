@@ -888,7 +888,6 @@ const ETAPAS_PADRAO=[
   {id:'negociacao', nome:'Negociação',        cor:'teal',     tipo:'aberta',  funil:'vendas'},
   {id:'perto',      nome:'Perto de fechar',     cor:'verde',  tipo:'aberta',  funil:'vendas'},
   {id:'distante',   nome:'Fechamento distante', cor:'cinza',  tipo:'aberta',  funil:'vendas'},
-  {id:'aguardandocliente', nome:'Aguardando cliente', cor:'ambar', tipo:'aberta', funil:'vendas'},   // 18/12/2026
   {id:'semresposta',nome:'Sem resposta',        cor:'ambar',  tipo:'aberta',  funil:'vendas'},
   {id:'ganho',     nome:'Fechado',           cor:'verde',    tipo:'ganho',   funil:'vendas'},
   {id:'perdido',    nome:'Perdido',           cor:'vermelho', tipo:'perdido', funil:'vendas'}
@@ -902,9 +901,10 @@ const IMPEDIMENTOS=[
   {id:'prazo',       nome:'Prazo de entrega'},
   {id:'infotecnica', nome:'Falta informação técnica'},
   {id:'semresposta', nome:'Cliente sem resposta'},
-  // "Aguardando cliente" virou ETAPA em 18/12/2026 (pedido do Vitor). Quem ja
-  // tinha esse impedimento gravado continua com ele no banco; a tela mostra
-  // "—" e a ficha pede outro na proxima vez que salvar.
+  // "Aguardando cliente" foi ETAPA por algumas horas em 18/12/2026 e voltou a
+  // ser impedimento no mesmo dia (pedido do Vitor). Quem ja tinha o valor
+  // gravado volta a ver o nome.
+  {id:'aguardando',  nome:'Aguardando cliente'},
   {id:'projeto',     nome:'Mudou o projeto'},   // pedido do Vitor, 17/12/2026
   {id:'concorrencia',nome:'Concorrência'},      // pedido do Vitor, 17/12/2026
   {id:'diretoria',   nome:'Ajuda da diretoria'},// pedido do Vitor, 17/12/2026
@@ -1575,10 +1575,30 @@ const ETAPA_RETIRADA='contato', ETAPA_NO_LUGAR='visita';
 // volta para a etapa anterior (a sugestao do proprio pedido) e ganha uma
 // anotacao. Roda sempre, como a do Primeiro contato: se uma tela antiga
 // gravar a etapa de volta, ela sai de novo.
+// "Aguardando cliente" (18/12/2026, tarde): voltou a ser impedimento. Cada
+// negocio volta para a etapa de onde veio (pela anotacao "X" → "Aguardando
+// cliente"); sem essa anotacao, ou se a de origem nao existe mais, vai para
+// "Orcamento enviado". O impedimento escolhido continua (escolha do Ander);
+// so quem esta sem nenhum recebe "Aguardando cliente".
 const ETAPAS_RETIRADAS_1812=[
-  {id:'perto',       nome:'Perto de fechar', destino:'negociacao',        depoisDe:'negociacao'},
-  {id:'semresposta', nome:'Sem resposta',    destino:'aguardandocliente', depoisDe:'aguardandocliente', impedimento:'semresposta'}
+  {id:'perto',       nome:'Perto de fechar', destino:'negociacao', depoisDe:'negociacao'},
+  {id:'semresposta', nome:'Sem resposta',    destino:'orcamento',  depoisDe:'distante', impedimento:'semresposta'},
+  {id:'aguardandocliente', nome:'Aguardando cliente', destino:'orcamento', depoisDe:'distante',
+    voltaParaOrigem:true, impedimentoSeVazio:'aguardando'}
 ];
+// Regra pura: a etapa de onde o negocio entrou em `nomeRetirada` (ultima
+// anotacao no formato "X" → "nomeRetirada"), so se ainda existir e for de
+// Vendas em aberto. Senao, null.
+function etapaDeOrigem(o, nomeRetirada, etapasAtuais){
+  let origem=null;
+  (o.notas||[]).forEach(function(n){
+    const m=/"([^"]*)" → "([^"]*)"\.$/.exec(String((n&&n.texto)||''));
+    if(m && m[2]===nomeRetirada) origem=m[1];
+  });
+  if(!origem) return null;
+  return etapasAtuais.find(function(e){ return e && e.nome===origem && e.tipo==='aberta' &&
+    (e.funil||'vendas')==='vendas' && !ETAPAS_RETIRADAS_1812.some(function(r){ return r.id===e.id; }); })||null;
+}
 function tirarEtapasRetiradas(d){
   ETAPAS_RETIRADAS_1812.forEach(function(r){
     const antiga=d.etapas.find(function(e){ return e && e.id===r.id; });
@@ -1588,14 +1608,16 @@ function tirarEtapasRetiradas(d){
     if(!destino) return;
     d.oportunidades.forEach(function(o){
       if(!o || o.etapa!==r.id) return;
-      o.etapa=destino.id;
+      const vaiPara=(r.voltaParaOrigem && etapaDeOrigem(o, antiga.nome||r.nome, d.etapas)) || destino;
+      o.etapa=vaiPara.id;
       if(r.impedimento) o.impedimento=r.impedimento;
+      if(r.impedimentoSeVazio && !o.impedimento) o.impedimento=r.impedimentoSeVazio;
       if(!Array.isArray(o.notas)) o.notas=[];
       const idNota='retirada-'+r.id+'-'+o.id;
       // Texto fora do formato "X" → "Y". de proposito: nao mexe na temperatura.
       if(!o.notas.some(function(n){ return n && n.id===idNota; }))
         o.notas.push({id:idNota, ts:new Date().toISOString(), por:'Sistema', tipo:'etapa',
-          texto:'A etapa '+(antiga.nome||r.nome)+' saiu do funil: o negócio passou para '+destino.nome+(r.impedimento?' (impedimento: Cliente sem resposta)':'')+'.'});
+          texto:'A etapa '+(antiga.nome||r.nome)+' saiu do funil: o negócio passou para '+vaiPara.nome+(r.impedimento?' (impedimento: Cliente sem resposta)':'')+'.'});
     });
     d.etapas=d.etapas.filter(function(e){ return !e || e.id!==r.id; });
   });
@@ -1638,17 +1660,8 @@ function arrumar(d){
     });
     d.etapasVendas2=true;
   }
-  // Etapa "Aguardando cliente" (18/12/2026): entra uma vez, antes de "Sem
-  // resposta" (ou antes de Fechado). A marca impede que volte se removerem.
-  if(!d.etapaAguardando){
-    if(!d.etapas.some(function(e){ return e && e.id==='aguardandocliente'; })){
-      const nova=Object.assign({}, ETAPAS_PADRAO.find(function(e){ return e.id==='aguardandocliente'; }));
-      let pos=d.etapas.findIndex(function(e){ return e && e.id==='semresposta'; });
-      if(pos<0) pos=d.etapas.findIndex(function(e){ return e && (e.funil||'vendas')==='vendas' && e.tipo!=='aberta'; });
-      if(pos<0) d.etapas.push(nova); else d.etapas.splice(pos,0,nova);
-    }
-    d.etapaAguardando=true;
-  }
+  // A etapa "Aguardando cliente" (18/12/2026) saiu no mesmo dia: nao entra
+  // mais; onde ja existe, tirarEtapasRetiradas a retira.
   tirarPrimeiroContato(d);
   tirarEtapasRetiradas(d);
   if(!Array.isArray(d.origens)||!d.origens.length) d.origens=ORIGENS_PADRAO.slice();
@@ -4808,7 +4821,8 @@ async function anexarArquivoCrm(ev){
   }
   if(r.falhas.length) aviso('Não consegui anexar '+(r.falhas.length===1?'um arquivo':r.falhas.length+' arquivos'), r.falhas.join('\n')+
     (r.docs.length?'\n\nOs outros foram anexados.':''));
-  if(gravou && ehOrcamentista() && anexoPedeValorDoOrcamento(r.docs)) await perguntarValorDoOrcamento(o.id);
+  // O admin tambem ve a janela (18/12/2026, para o Ander testar como o orcamentista ve).
+  if(gravou && (ehOrcamentista() || soAdmin()) && anexoPedeValorDoOrcamento(r.docs)) await perguntarValorDoOrcamento(o.id);
 }
 // ---- VALOR DO ORCAMENTO DEPOIS DO PDF (pedido do Ander, 18/12/2026) ----
 // O orcamentista anexou um PDF (o orcamento): abre uma janela para ele dizer o
