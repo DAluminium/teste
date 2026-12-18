@@ -3316,7 +3316,11 @@ function faltaNaEtapaNova(o, etapaId){
   if(!o || !e || o.anonimizadoEm) return {impedimento:false, valor:false};
   // Valor deixou de ser obrigatorio (pedido do Ander, 18/12/2026): as
   // vendedoras so sabem o valor quando chega o orcamento.
-  return {impedimento:e.tipo==='aberta', valor:false};
+  // Impedimento so no funil de Vendas (Vitor, 18/12/2026): no de Orcamentos a
+  // etapa muda direto, como antes; impedimento nao e com os orcamentistas.
+  // Vindo de Orcamentos para Vendas tambem nao pede: quem envia e o
+  // orcamentista; a vendedora escolhe o impedimento na ficha.
+  return {impedimento:e.tipo==='aberta' && funilDe(etapaId)==='vendas' && funilDe(o.etapa)==='vendas', valor:false};
 }
 function gravarDadosDaEtapaNova(alvo, pedido){
   if(pedido.impedimento){ alvo.impedimento=pedido.impedimento; alvo.impedimentoOutro=impedimentoOutroValido(pedido.impedimento, pedido.impedimentoOutro); }
@@ -5319,7 +5323,8 @@ async function salvarFicha(){
   if(!f.contexto){ aviso('Falta a contextualização','Escreva em uma ou duas frases: o que o cliente quer, o que já foi feito e o que está pendente (e com quem).'); focarNaFicha('o-contexto'); return; }
   // Impedimento obrigatorio em negocio em aberto (pedido do Vitor, 11/12/2026).
   // Sem impedimento, escolhe "Nenhum". Fechado ou perdido nao pede.
-  if(!jaAnonimizado && etapaDe(f.etapa).tipo==='aberta' && !f.impedimento){ aviso('Falta o impedimento','Escolha o que está impedindo o negócio de avançar. Se não há nada, escolha “Nenhum”.'); focarNaFicha('o-impedimento'); return; }
+  // So no funil de Vendas (Vitor, 18/12/2026).
+  if(!jaAnonimizado && etapaDe(f.etapa).tipo==='aberta' && funilDe(f.etapa)==='vendas' && !f.impedimento){ aviso('Falta o impedimento','Escolha o que está impedindo o negócio de avançar. Se não há nada, escolha “Nenhum”.'); focarNaFicha('o-impedimento'); return; }
   // Proximo retorno obrigatorio em negocio em aberto (pedido do Vitor,
   // 18/12/2026). Data no passado so passa se ja estava gravada assim (os
   // negocios atuais mantem a data que tem).
