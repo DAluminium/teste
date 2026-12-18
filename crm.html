@@ -1038,6 +1038,7 @@ const CORES_TEMPERATURA={
   frio:  {cor:'#2F74C0', fundo:'#E6F0FB', faixa:'mais de '+DIAS_MORNO+' dias', plural:'frios'}
 };
 const ORDEM_TEMPERATURA=['quente','morno','frio'];
+const RELATORIO_POR_ETAPA=false;   // 18/12/2026: Relatorio em tabela unica por temperatura (Vitor)
 // Dias contados pela mesma data em que a temperatura comeca.
 function diasDaTemperatura(o, hoje){
   const inicio=inicioDaTemperatura(o);
@@ -3854,8 +3855,36 @@ function htmlRelatorio(){
     }
   }
 
+  // Em aberto numa tabela so (pedido do Vitor, 18/12/2026): sai o grupo por
+  // etapa; do mais quente para o mais frio e, dentro de cada temperatura, do
+  // mais recente para o mais antigo (entrada no CRM). A etapa vira uma coluna.
+  // Para voltar aos grupos por etapa: RELATORIO_POR_ETAPA=true.
+  if(!RELATORIO_POR_ETAPA && abertosTab.length){
+    const posTemp=function(o){ const i=ORDEM_TEMPERATURA.indexOf(temperaturaParaRelatorio(o, hojeRel)); return i<0?ORDEM_TEMPERATURA.length:i; };
+    const l=abertosTab.slice().sort(function(a,b){
+      const ta=posTemp(a), tb=posTemp(b);
+      if(ta!==tb) return ta-tb;
+      return String(b.criadoEm||'').localeCompare(String(a.criadoEm||''));
+    });
+    const total=l.reduce(function(t,o){ return t+(Number(o.valor)||0); },0);
+    h+='<div class="bloco rel-grupo"><div class="bloco-head"><span><b>Negócios em aberto</b> · '+l.length+' negócio'+(l.length>1?'s':'')+(total?' · '+valorInteiro(total):'')+'</span></div>'+
+      '<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
+      '<th class="c-cli">Cliente</th><th class="c-etapa">Etapa</th><th class="c-ctx">Contextualização</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th class="c-px">Próximo contato</th><th class="c-imp">Impedimento</th></tr></thead><tbody>'+
+      l.map(function(o){
+        const rc=resumoDoContexto(o), px=proximoContato(o, hojeRel);
+        return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o)+
+          '<td>'+pillDe(o.etapa)+'</td>'+
+          '<td class="rel-ctx">'+((rc.quer||rc.pendente)
+            ?(rc.quer?'<b>Quer:</b> '+esc(rc.quer)+' ':'')+(rc.pendente?'<b>Pendente:</b> '+esc(rc.pendente):'')
+            :'<span class="rel-vazio">Sem contextualização</span>')+'</td>'+
+          '<td>'+nomeVend(o)+'</td>'+
+          '<td style="white-space:nowrap;text-align:right"><b>'+valorInteiro(o.valor)+'</b></td>'+
+          '<td><span class="'+px.classe+'">'+esc(px.texto)+'</span></td>'+
+          '<td>'+(textoDoImpedimento(o)?esc(textoDoImpedimento(o)):'—')+'</td></tr>';
+      }).join('')+'</tbody></table></div></div>';
+  }
   const grupos={};
-  abertosTab.forEach(function(o){ const k=o.etapa||''; (grupos[k]=grupos[k]||[]).push(o); });
+  if(RELATORIO_POR_ETAPA) abertosTab.forEach(function(o){ const k=o.etapa||''; (grupos[k]=grupos[k]||[]).push(o); });
   Object.keys(grupos).sort(function(a,b){ return posicaoNoRelatorio(a)-posicaoNoRelatorio(b); }).forEach(function(k){
     const l=grupos[k].sort(function(a,b){ return (Number(b.valor)||0)-(Number(a.valor)||0); });
     const e=etapaDe(k);
@@ -4170,7 +4199,7 @@ function imprimirRelatorio(){
     'table.tab td{padding:5px 6px;border-bottom:1px solid #999;vertical-align:top;color:#000;word-wrap:break-word;overflow-wrap:anywhere}'+
     'table.tab tr{page-break-inside:avoid}'+
     'table.tab thead{display:table-header-group}'+
-    '.c-cli{width:19%}.c-ctx{width:37%}.c-vend{width:11%}.c-val{width:9%}.c-px{width:13%}.c-imp{width:11%}.c-mot{width:22%}'+
+    '.c-cli{width:19%}.c-etapa{width:11%}.c-ctx{width:'+(RELATORIO_POR_ETAPA?37:26)+'%}.c-vend{width:11%}.c-val{width:9%}.c-px{width:13%}.c-imp{width:11%}.c-mot{width:22%}'+
     '.neg-linha{color:#444;font-size:8.5px;margin-top:1px}'+
     '.rel-ctx{max-width:none;min-width:0;line-height:1.4}'+
     '.rel-vazio{font-style:italic;color:#444}'+
