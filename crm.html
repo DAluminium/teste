@@ -291,6 +291,90 @@ tr.bloco-temp-cab td{background:var(--tc);color:#fff;font-weight:700;font-size:1
 tr.bloco-temp-cab td span{float:right;font-weight:600;font-size:12px}
 tr.linha-temp td{background:var(--tf)}
 tr.linha-temp td:first-child{box-shadow:inset 4px 0 0 var(--tc)}
+tr.ver-mais-temp td{text-align:center;font-size:12px;font-weight:700;color:var(--tc);cursor:pointer;padding:6px}
+tr.ver-mais-temp td:hover{text-decoration:underline}
+/* Modo escuro: os tons vem no style da linha e o tema.js nao os ve (18/12/2026) */
+html[data-tema="escuro"] .linha-temp,html[data-tema="escuro"] .card-temp,html[data-tema="escuro"] .etq-temp{--tf:color-mix(in srgb,var(--tc) 22%,rgb(28,31,36)) !important}
+html[data-tema="escuro"] .etq-temp,html[data-tema="escuro"] .card-temp-num,html[data-tema="escuro"] .card-temp-nome,html[data-tema="escuro"] .card-temp-ver,html[data-tema="escuro"] tr.ver-mais-temp td{color:color-mix(in srgb,var(--tc) 65%,rgb(255,255,255)) !important}
+html[data-tema="escuro"] .card-temp-ver{background:transparent !important}
+/* ---- Quadro fisico (mural de cortica), prompt mestre do Vitor 18/12/2026 ----
+   Cores de letra do post-it em rgb(): o tema.js so troca cores em #hex, e o
+   post-it continua papel claro no modo escuro. O tema.js escurece #hex e
+   rgb(), mas nao mexe em variavel que nao esta no :root: por isso as cores
+   do papel ficam em --m-* (definidas no .mural e no .lado). */
+.mural,.lado,.gaveta{--m-letra:rgb(40,40,40);--m-forte:rgb(25,25,25);--m-valor:rgb(138,61,23);--m-vend:rgb(60,60,60);--m-vermelho:rgb(198,40,40);--m-fita:rgb(243,230,196);--m-fita-letra:rgb(59,36,22);--m-fita-sub:rgb(110,90,70);--m-vazia:rgba(50,28,10,.6)}
+.mural-aviso{border:1px dashed rgb(224,162,126);border-radius:8px;padding:7px 12px;font-size:12.5px;margin-bottom:8px;background:var(--white,#fff)}
+.mural{background-color:rgb(185,138,94);background-image:radial-gradient(rgba(60,30,10,.18) 1px,transparent 1.5px),radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.5px);background-size:9px 9px,13px 13px;background-position:0 0,4px 6px;border:12px solid rgb(107,63,31);border-radius:10px;box-shadow:inset 0 0 20px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.25);padding:10px 12px 14px;overflow-x:auto}
+.mural-grade{display:grid;grid-template-columns:40px repeat(var(--n),minmax(200px,1fr));gap:12px 14px;min-width:calc(40px + var(--n) * 214px)}
+.fita{background:var(--m-fita);color:var(--m-fita-letra);text-align:center;padding:6px 8px 5px;font-weight:800;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 2px 3px rgba(0,0,0,.25);clip-path:polygon(2% 0,98% 4%,100% 92%,1% 100%);transform:rotate(-.5deg)}
+.fita:nth-child(even){transform:rotate(.6deg)}
+.fita small{display:block;font-weight:600;text-transform:none;letter-spacing:0;font-size:11px;color:var(--m-fita-sub)}
+.faixa-rotulo{background:var(--tc);color:rgb(255,255,255);border-radius:6px;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;letter-spacing:.14em;font-size:12.5px;cursor:pointer;padding:10px 0;box-shadow:0 2px 4px rgba(0,0,0,.3);border:0;font-family:inherit}
+.faixa-recolhida{grid-column:1/-1;background:var(--tc);color:rgb(255,255,255);border:0;border-radius:6px;padding:6px 12px;font:700 12.5px inherit;font-family:inherit;text-align:left;cursor:pointer}
+.celula{min-height:110px;padding:12px 6px 4px;border-radius:6px;border-top:1px dashed rgba(60,30,10,.25)}
+.celula.solta-aqui,.enc-caixa.solta-aqui{outline:3px dashed rgb(255,255,255);outline-offset:-3px;background:rgba(255,255,255,.18)}
+.celula-vazia{color:var(--m-vazia);font-style:italic;font-size:12px;text-align:center;padding-top:34px}
+.postit{position:relative;background:var(--pi);color:var(--m-letra);padding:15px 11px 9px;box-shadow:2px 3px 6px rgba(0,0,0,.3);transform:rotate(var(--rot,0deg));cursor:pointer;font-size:12px;line-height:1.35;border-radius:2px;transition:transform .12s}
+.postit:hover{transform:rotate(0deg) scale(1.02);z-index:2}
+.postit::before{content:'';position:absolute;top:-6px;left:50%;width:13px;height:13px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgb(255,138,128),rgb(198,40,40) 60%,rgb(127,16,16));box-shadow:0 2px 3px rgba(0,0,0,.45)}
+.pilha .postit{box-shadow:2px 3px 6px rgba(0,0,0,.3),5px 5px 0 -1px var(--pi),5px 5px 1px 0 rgba(0,0,0,.18),10px 10px 0 -1px var(--pi),10px 10px 2px 0 rgba(0,0,0,.18)}
+.pi-topo{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+.pi-nome{font-weight:800;font-size:13px;color:var(--m-forte)}
+.pi-valor{font-weight:800;color:var(--m-valor)}
+.pi-vend{font-size:11.5px;color:var(--m-vend);white-space:nowrap}
+.pi-parado{color:var(--m-vermelho);font-weight:800;font-size:11px;margin-top:3px}
+.lt{position:relative;height:16px;margin:9px 4px 14px}
+.lt-trilho{position:absolute;left:0;right:0;top:7px;height:2px;background:rgba(0,0,0,.15)}
+.lt-base{position:absolute;top:6px;height:4px;background:rgb(80,88,99);border-radius:2px}
+.lt-tr{position:absolute;top:6px;height:0;border-top:3px dashed}
+.lt-p{position:absolute;top:2px;width:12px;height:12px;border-radius:50%;border:2px solid rgb(255,255,255);margin-left:-6px;box-shadow:0 0 0 1px rgba(0,0,0,.25);z-index:1}
+.lt-hoje{position:absolute;top:-3px;height:20px;width:2px;background:rgb(17,17,17);margin-left:-1px}
+.lt-hoje span{position:absolute;top:19px;left:50%;transform:translateX(-50%);background:rgb(17,17,17);color:rgb(255,255,255);font-size:9px;font-weight:700;padding:0 3px;border-radius:2px;line-height:13px}
+.lt-datas{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;font-size:10.5px;color:var(--m-vend)}
+.lt-datas b{color:var(--m-forte)}
+.lt-datas i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:0}
+.lt-grande{height:22px;margin:14px 6px 20px}
+.lt-grande .lt-p{width:16px;height:16px;margin-left:-8px;top:1px}
+.lt-grande .lt-base,.lt-grande .lt-tr{top:8px}
+.lt-grande .lt-trilho{top:9px}
+.lt-grande .lt-hoje{height:26px}
+.lt-grande .lt-hoje span{top:25px;font-size:10px}
+.btn-pilha{display:block;width:100%;margin-top:13px;border:0;border-radius:5px;background:var(--tc);color:rgb(255,255,255);font:700 12px inherit;font-family:inherit;padding:6px;cursor:pointer;box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.btn-pilha.aberta{background:rgb(31,35,40)}
+.gaveta{grid-column:1/-1;position:relative;background:rgb(255,250,246);border:2px solid var(--tc);border-radius:8px;padding:10px 12px;margin-top:2px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.gaveta::before{content:'';position:absolute;top:-11px;left:var(--seta);margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom:11px solid var(--tc)}
+.gaveta-topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.gaveta-titulo{color:var(--tc);font-weight:800;font-size:14px}
+.gaveta-sub{font-size:11.5px;color:rgb(110,110,110)}
+.gaveta-fechar{margin-left:auto;background:rgb(31,35,40);color:rgb(255,255,255);border:0;border-radius:5px;padding:5px 11px;font:700 12px inherit;font-family:inherit;cursor:pointer}
+.gaveta-grade{display:grid;grid-template-columns:repeat(6,minmax(175px,1fr));gap:18px 14px;max-height:540px;overflow:auto;padding:10px 6px 6px}
+.gaveta-rodape{text-align:center;font-size:11.5px;font-weight:700;color:var(--tc);margin-top:6px}
+.encerrados-faixa{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.enc-caixa{flex:1;min-width:200px;background:var(--white,#fff);border:1px solid var(--gray-2);border-top:4px solid var(--c);border-radius:8px;padding:8px 12px;font-size:12.5px}
+.legenda-lt{font-size:11.5px;color:var(--gray-5);margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.legenda-lt i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+html[data-tema="escuro"] .gaveta{background:rgb(40,36,33)}
+html[data-tema="escuro"] .gaveta-sub{color:rgb(190,190,190)}
+/* Painel da linha do tempo completa */
+.lado-ov{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:900;display:flex;justify-content:flex-end}
+.lado{width:min(540px,100%);height:100%;background:var(--white,#fff);overflow-y:auto;padding:16px 20px 24px;box-shadow:-4px 0 18px rgba(0,0,0,.25);border-left:6px solid var(--tc)}
+.lado-topo{display:flex;align-items:center;gap:8px}
+.lado-x{margin-left:auto;background:none;border:0;font-size:22px;cursor:pointer;color:var(--gray-5)}
+.lado h2{margin:8px 0 2px;font-size:20px}
+.lado-sub{font-size:12.5px;color:var(--gray-5)}
+.lado-cx-lt{background:var(--gray-1);border-radius:8px;padding:6px 10px 10px;margin:12px 0}
+.lado-cx-lt .lt-datas{font-size:12px;color:var(--gray-6)}
+.lado-cx-lt .lt-datas b{color:var(--gray-6)}
+.eventos{position:relative;margin:6px 0 14px;padding-left:22px}
+.eventos::before{content:'';position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--gray-2)}
+.evento{position:relative;padding:5px 0 9px;font-size:12.5px;line-height:1.4}
+.evento::before{content:'';position:absolute;left:-22px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--ev);border:2px solid var(--white,#fff);box-shadow:0 0 0 1px var(--ev)}
+.evento.oco::before{background:transparent;border:2px solid var(--ev);box-shadow:none}
+.evento b{font-size:13px}
+.evento small{color:var(--gray-5);margin-left:6px}
+.evento .ev-txt{color:var(--gray-6);white-space:pre-wrap;word-break:break-word}
+.evento.alerta .ev-txt{color:var(--red);font-weight:700}
+.lado-btns{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-24px;background:var(--white,#fff);padding:10px 0}
 
 #conteudo table.tab .pill{background:transparent;border:1.5px solid currentColor}
 </style>
@@ -2583,7 +2667,8 @@ function render(){
   else if(view==='lixeira') el.innerHTML=htmlLixeira();
   else if(view==='relatorio') el.innerHTML=htmlRelatorio();
   else if(view==='solicitacoes') el.innerHTML=htmlSolicitacoes();
-  else { el.innerHTML=htmlCartoesTemperatura()+htmlFunil(); ligarArrastar(); }
+  else { el.innerHTML=htmlCartoesTemperatura()+(QUADRO_MURAL?htmlMural():htmlFunil()); ligarArrastar(); }
+  if(_ladoId){ const aberto=ativos().find(function(x){ return x.id===_ladoId; }); if(aberto) abrirLinhaDoTempo(_ladoId); else fecharLinhaDoTempo(); }
   preencherListaCidades();
 }
 
@@ -2744,6 +2829,231 @@ function etiquetaSemContato(o){
     (p?' · prazo '+p+' dia'+(p>1?'s':''):'')+'</div>';
 }
 
+// ==== QUADRO FISICO, PILHAS E LINHA DO TEMPO (prompt mestre do Vitor, 18/12/2026) ====
+// Mural de cortica: colunas = etapas em aberto do funil, faixas = temperatura.
+// Tudo calculado com dados que o CRM ja tem; nada novo e gravado aqui.
+// Para voltar ao Quadro antigo em colunas: QUADRO_MURAL=false.
+const QUADRO_MURAL=true;
+const POSTIT_COR={quente:'#FFD8C9', morno:'#FFF1A8', frio:'#CFE5FB'};
+const COR_LT={entrada:'rgb(107,114,128)', etapa:'rgb(139,69,19)', contato:'rgb(37,99,235)', retorno:'rgb(21,128,61)', atrasado:'rgb(220,38,38)'};
+const DIAS_SEM_CONTATO_ALERTA=7;
+let pilhaAberta='';   // 'temperatura|etapa' da gaveta aberta (so uma por vez)
+function diaDe(iso){ const d=diaLocalDe(iso); return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:''; }
+function diasEntre(a, b){ return Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/86400000); }
+function ddmm(d){ return d?d.slice(8,10)+'/'+d.slice(5,7):''; }
+// Datas da linha do tempo de um negocio (regra pura).
+function datasDoNegocio(o){
+  const entrada=diaDe(o.criadoEm);
+  const mudancas=(o.notas||[]).filter(function(n){ return n && n.tipo==='etapa' && n.ts; }).map(function(n){ return String(n.ts); }).sort();
+  const etapa=diaDe(o.etapaDesde||mudancas.pop()||o.criadoEm);
+  const contatos=[diaDe(o.contatoFeitoEm), diaDe(o.ultimaConversaEm)].filter(Boolean).sort();
+  return {entrada:entrada, etapa:etapa, contato:contatos.pop()||'', retorno:/^\d{4}-\d{2}-\d{2}$/.test(String(o.retorno||''))?o.retorno:''};
+}
+// Dias parado: desde o ultimo contato (ou a entrada, se nunca houve contato).
+function diasSemContato(o, hoje){
+  const d=datasDoNegocio(o), base=d.contato||d.entrada;
+  return base?Math.max(0, diasEntre(base, hoje)):null;
+}
+function htmlLinhaDoTempo(o, hoje, grande){
+  const d=datasDoNegocio(o);
+  const pontos=[['entrada',d.entrada],['etapa',d.etapa],['contato',d.contato],['retorno',d.retorno]].filter(function(p){ return p[1]; });
+  if(!pontos.length) return '';
+  const todas=pontos.map(function(p){ return p[1]; }).concat([hoje]).sort();
+  const ini=todas[0], fim=todas[todas.length-1], total=Math.max(1, diasEntre(ini, fim));
+  const pos=function(x){ return 3+diasEntre(ini, x)/total*94; };
+  const atrasado=d.retorno && d.retorno<hoje;
+  const parado=diasSemContato(o, hoje);
+  const baseFim=d.contato||d.etapa||d.entrada;
+  let h='<div class="lt'+(grande?' lt-grande':'')+'"><div class="lt-trilho"></div>';
+  h+='<div class="lt-base" style="left:'+pos(ini)+'%;width:'+Math.max(0,pos(baseFim<hoje?baseFim:hoje)-pos(ini))+'%"></div>';
+  if(baseFim<hoje){
+    const alerta=parado!==null && parado>=DIAS_SEM_CONTATO_ALERTA;
+    h+='<div class="lt-tr" style="left:'+pos(baseFim)+'%;width:'+(pos(hoje)-pos(baseFim))+'%;border-color:'+(alerta?COR_LT.atrasado:'rgb(150,155,162)')+(alerta?'':';border-top-style:solid')+'"></div>';
+  }
+  if(d.retorno && d.retorno>hoje) h+='<div class="lt-tr" style="left:'+pos(hoje)+'%;width:'+(pos(d.retorno)-pos(hoje))+'%;border-color:'+COR_LT.retorno+'"></div>';
+  h+='<div class="lt-hoje" style="left:'+pos(hoje)+'%"><span>hoje</span></div>';
+  // Datas iguais: as bolinhas ficam lado a lado, sem uma esconder a outra.
+  const vistas={};
+  pontos.forEach(function(p){
+    const k=p[1], n=vistas[k]||0; vistas[k]=n+1;
+    const cor=p[0]==='retorno'&&atrasado?COR_LT.atrasado:COR_LT[p[0]];
+    h+='<div class="lt-p" style="left:calc('+pos(k)+'% + '+(n*(grande?13:10))+'px);background:'+cor+'" title="'+esc(rotuloLt(p[0])+' '+fmtData(k))+'"></div>';
+  });
+  h+='</div><div class="lt-datas">';
+  h+=pontos.map(function(p){
+    const cor=p[0]==='retorno'&&atrasado?COR_LT.atrasado:COR_LT[p[0]];
+    return '<span><i style="background:'+cor+'"></i>'+rotuloLt(p[0], true)+' <b'+(p[0]==='retorno'&&atrasado?' style="color:'+COR_LT.atrasado+'"':'')+'>'+ddmm(p[1])+'</b></span>';
+  }).join('')+'</div>';
+  if(parado!==null && parado>=DIAS_SEM_CONTATO_ALERTA) h+='<div class="pi-parado">⏱ '+parado+' dias sem contato</div>';
+  return h;
+}
+function rotuloLt(k, curto){
+  return {entrada:'Entrada', etapa:'Etapa', contato:curto?'Últ. contato':'Último contato', retorno:'Retorno'}[k]||k;
+}
+function primeiroNome(t){ return String(t||'').trim().split(/\s+/)[0]||'—'; }
+function rotacaoDoPostit(id){
+  let n=0; String(id).split('').forEach(function(c){ n=(n*31+c.charCodeAt(0))%997; });
+  return ((n%25)-12)/10;   // de -1,2 a +1,2 graus
+}
+function htmlPostit(o, hoje, t){
+  const vend=o.vendedorNome||nomeDoVendedor(o.vendedor);
+  return '<div class="postit" style="--pi:'+POSTIT_COR[t]+';--rot:'+rotacaoDoPostit(o.id)+'deg" draggable="'+(podeMoverNoFunil(o)?'true':'false')+'" data-id="'+esc(o.id)+'" onclick="abrirLinhaDoTempo(\''+esc(o.id)+'\')" title="Clique para ver a linha do tempo completa">'+
+    '<div class="pi-topo"><div class="pi-nome">'+esc(o.cliente||'—')+iconeTemperatura(o)+'</div></div>'+
+    '<div class="pi-topo"><span class="pi-valor">'+(Number(o.valor)>0?esc(fmtMoeda(o.valor)):'—')+'</span><span class="pi-vend">👤 '+esc(primeiroNome(vend))+'</span></div>'+
+    htmlLinhaDoTempo(o, hoje, false)+
+  '</div>';
+}
+// Ordem dentro da celula e da gaveta: do mais parado para o mais recente.
+function ordemMaisParado(hoje){
+  return function(a, b){
+    const da=diasSemContato(a, hoje), db=diasSemContato(b, hoje);
+    if(da!==db) return (db===null?-1:db)-(da===null?-1:da);
+    return String(a.criadoEm||'').localeCompare(String(b.criadoEm||''));
+  };
+}
+function faixasRecolhidas(){
+  try{ const v=JSON.parse(localStorage.getItem('dalum-crm-faixas-recolhidas')||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; }
+}
+function recolherFaixa(t){
+  const v=faixasRecolhidas(), i=v.indexOf(t);
+  if(i>=0) v.splice(i,1); else v.push(t);
+  try{ localStorage.setItem('dalum-crm-faixas-recolhidas', JSON.stringify(v)); }catch(e){}
+  render();
+}
+function abrirPilha(t, etapaId){
+  const k=t+'|'+etapaId;
+  pilhaAberta=(pilhaAberta===k)?'':k;
+  render();
+  if(pilhaAberta) setTimeout(function(){ const g=document.querySelector('.gaveta'); if(g) g.scrollIntoView({block:'nearest', behavior:'smooth'}); },30);
+}
+function htmlMural(){
+  const lista=filtrados();
+  if(!ativos().length) return vazio('Nenhum negócio ainda','Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
+  const hoje=hojeISO();
+  const inicial=etapaInicialDoFunil(funilAtual);
+  const etapaDoNegocio=function(o){ return etapaDe(o.etapa)?o.etapa:inicial; };
+  const etapas=etapasDoFunil(funilAtual);
+  const abertas=etapas.filter(function(e){ return e.tipo==='aberta'; });
+  const recolhidas=faixasRecolhidas();
+  const ordem=ordemMaisParado(hoje);
+  const n=abertas.length;
+  let h='<div class="mural-aviso">Clique em <b>"Ver mais"</b> embaixo de um post-it para abrir a pilha. Clique no post-it para ver a linha do tempo do cliente. Arraste o post-it para outra coluna para mudar a etapa.</div>';
+  h+='<div class="mural"><div class="mural-grade" style="--n:'+n+'"><div></div>';
+  h+=abertas.map(function(e){
+    const qt=lista.filter(function(o){ return etapaDoNegocio(o)===e.id && tipoDe(o)==='aberta'; }).length;
+    return '<div class="fita">'+esc(e.nome)+'<small>'+qt+' cliente'+(qt===1?'':'s')+'</small></div>';
+  }).join('');
+  ORDEM_TEMPERATURA.forEach(function(t){
+    const info=temperaturaDe(t), estilo=estiloTemperatura(t);
+    const daFaixa=lista.filter(function(o){ return tipoDe(o)==='aberta' && temperaturaDoNegocio(o, hoje)===t; });
+    if(recolhidas.indexOf(t)>=0){
+      h+='<button type="button" class="faixa-recolhida" style="'+estilo+'" onclick="recolherFaixa(\''+t+'\')">▸ '+info.icone+' '+esc(info.nome.toUpperCase())+' · '+daFaixa.length+' (clique para mostrar)</button>';
+      return;
+    }
+    h+='<button type="button" class="faixa-rotulo" style="'+estilo+'" onclick="recolherFaixa(\''+t+'\')" title="Recolher esta faixa">'+info.icone+' '+esc(info.nome.toUpperCase())+' · '+daFaixa.length+'</button>';
+    let gaveta='';
+    abertas.forEach(function(e, idx){
+      const cel=daFaixa.filter(function(o){ return etapaDoNegocio(o)===e.id; }).sort(ordem);
+      const k=t+'|'+e.id, aberta=(pilhaAberta===k);
+      h+='<div class="celula" data-etapa="'+esc(e.id)+'">';
+      if(!cel.length) h+='<div class="celula-vazia">nenhum cliente</div>';
+      else{
+        h+='<div class="'+(cel.length>1?'pilha':'')+'">'+htmlPostit(cel[0], hoje, t)+'</div>';
+        if(cel.length>1) h+='<button type="button" class="btn-pilha'+(aberta?' aberta':'')+'" style="'+estilo+'" onclick="abrirPilha(\''+t+'\',\''+esc(e.id)+'\')">'+
+          (aberta?'▲ Fechar pilha':'▼ Ver mais '+(cel.length-1)+' cliente'+(cel.length-1===1?'':'s'))+'</button>';
+      }
+      h+='</div>';
+      if(aberta && cel.length>1){
+        gaveta='<div class="gaveta" style="'+estilo+';--seta:calc(54px + ('+idx+' + .5) * (100% - 54px) / '+n+')">'+
+          '<div class="gaveta-topo"><span class="gaveta-titulo">'+info.icone+' '+esc(info.nome.toUpperCase())+' · '+esc(e.nome.toUpperCase())+' · '+cel.length+' clientes</span>'+
+          '<span class="gaveta-sub">ordenados do mais parado para o mais recente</span>'+
+          '<button type="button" class="gaveta-fechar" onclick="abrirPilha(\''+t+'\',\''+esc(e.id)+'\')">▲ Fechar pilha</button></div>'+
+          '<div class="gaveta-grade">'+cel.map(function(o){ return htmlPostit(o, hoje, t); }).join('')+'</div>'+
+          (cel.length>12?'<div class="gaveta-rodape">↓ role para ver os outros '+(cel.length-12)+' clientes desta pilha</div>':'')+
+        '</div>';
+      }
+    });
+    h+=gaveta;
+  });
+  h+='</div></div>';
+  // Fechados e perdidos ficam fora das faixas; continuam recebendo o arraste.
+  const corte=somaDias(hoje,-60);
+  h+='<div class="encerrados-faixa">'+etapas.filter(function(e){ return e.tipo!=='aberta'; }).map(function(e){
+    const doGrupo=lista.filter(function(o){ return o.etapa===e.id && String(o.fechadoEm||o.atualizadoEm||'')>=corte; });
+    const soma=doGrupo.reduce(function(a,o){ return a+(Number(o.valor)||0); },0);
+    return '<div class="enc-caixa" data-etapa="'+esc(e.id)+'" style="--c:'+corDe(e.id)+'"><b>'+esc(e.nome)+'</b> · '+doGrupo.length+' nos últimos 60 dias'+
+      (soma?' · '+esc(fmtMoeda(soma)):'')+'<div class="neg-linha">Arraste um post-it para cá. A lista completa fica na Lista.</div></div>';
+  }).join('')+'</div>';
+  h+='<div class="legenda-lt"><b>Linha do tempo:</b><span><i style="background:'+COR_LT.entrada+'"></i>Entrada</span><span><i style="background:'+COR_LT.etapa+'"></i>Mudou para a etapa atual</span>'+
+    '<span><i style="background:'+COR_LT.contato+'"></i>Último contato</span><span><i style="background:'+COR_LT.retorno+'"></i>Próximo retorno</span>'+
+    '<span><i style="background:'+COR_LT.atrasado+'"></i>Retorno atrasado</span><span><b>┃</b> hoje</span><span style="color:'+COR_LT.atrasado+'">- - - parado sem contato ('+DIAS_SEM_CONTATO_ALERTA+'+ dias)</span></div>';
+  h+='<div style="font-size:11.5px;color:var(--gray-4);margin-top:6px">No celular, abra o negócio e troque a etapa. Para passar para o funil de '+(funilAtual==='orcamentos'?'Vendas':'Orçamentos')+', abra a ficha e use <b>Enviar para</b>.</div>';
+  return h;
+}
+// ---- Painel da linha do tempo completa (fase 3) ----
+let _ladoId='';
+function abrirLinhaDoTempo(id){
+  const o=ativos().find(function(x){ return x.id===id; });
+  if(!o) return;
+  _ladoId=id;
+  let ov=document.getElementById('lado-ov');
+  if(!ov){
+    ov=document.createElement('div'); ov.id='lado-ov'; ov.className='lado-ov';
+    ov.addEventListener('click', function(ev){ if(ev.target===ov) fecharLinhaDoTempo(); });
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', function(ev){ if(ev.key==='Escape' && document.getElementById('lado-ov') && !document.querySelector('dialog[open]')) fecharLinhaDoTempo(); });
+  }
+  ov.innerHTML=htmlPainelLinhaDoTempo(o);
+}
+function fecharLinhaDoTempo(){
+  const ov=document.getElementById('lado-ov'); if(ov) ov.remove();
+  _ladoId='';
+}
+function eventosDoNegocio(o, hoje){
+  const d=datasDoNegocio(o), ev=[];
+  let txtHoje='sem retorno marcado';
+  if(d.retorno && d.retorno<hoje) txtHoje='retorno atrasado há '+diasEntre(d.retorno, hoje)+' dia'+(diasEntre(d.retorno, hoje)>1?'s':'');
+  else if(d.retorno) txtHoje='próximo retorno '+(d.retorno===hoje?'hoje':'em '+fmtData(d.retorno));
+  ev.push({dia:hoje, cor:(d.retorno && d.retorno<hoje)?COR_LT.atrasado:'rgb(17,17,17)', titulo:'Hoje, '+ddmm(hoje), sub:txtHoje,
+    texto:d.contato?(d.contato===hoje?'Contato feito hoje.':'Nenhum contato desde '+ddmm(d.contato)+'.'):'Nenhum contato registrado ainda.'});
+  const parado=diasSemContato(o, hoje), base=d.contato||d.entrada;
+  if(parado!==null && parado>=DIAS_SEM_CONTATO_ALERTA) ev.push({cor:COR_LT.atrasado, oco:true, alerta:true, titulo:ddmm(base)+' → '+ddmm(hoje), texto:parado+' dias sem contato'});
+  const notas=(o.notas||[]).filter(function(n){ return n && n.ts; }).slice().sort(function(a,b){ return String(b.ts).localeCompare(String(a.ts)); }).slice(0,80);
+  notas.forEach(function(n){
+    const etapa=n.tipo==='etapa';
+    ev.push({cor:etapa?COR_LT.etapa:COR_LT.contato, titulo:fmtData(diaDe(n.ts)),
+      sub:(etapa?'Mudança de etapa':'Contato / anotação')+(n.por && n.por!=='Sistema'?' · '+primeiroNome(nomeDoVendedor(n.por)):''), texto:String(n.texto||'')});
+  });
+  if(d.entrada) ev.push({cor:COR_LT.entrada, titulo:fmtData(d.entrada), sub:'Entrada no CRM', texto:o.origem?'Origem: '+textoDaOrigem(o)+'.':''});
+  return ev;
+}
+function htmlPainelLinhaDoTempo(o){
+  const hoje=hojeISO();
+  const t=temperaturaDoNegocio(o, hoje);
+  const vend=o.vendedorNome||nomeDoVendedor(o.vendedor);
+  const sub=[o.origem?textoDaOrigem(o):'', String(o.cidade||'').trim(), Number(o.valor)>0?fmtMoeda(o.valor):'', vend?'👤 '+vend:''].filter(Boolean).join(' · ');
+  const id=esc(o.id);
+  return '<div class="lado" style="'+(estiloTemperatura(t)||'--tc:var(--gray-4)')+'" role="dialog" aria-label="Linha do tempo do cliente">'+
+    '<div class="lado-topo">'+etiquetaTemperatura(o, hoje)+' '+pillDe(o.etapa)+'<button type="button" class="lado-x" onclick="fecharLinhaDoTempo()" title="Fechar">×</button></div>'+
+    '<h2>'+esc(o.cliente||'—')+'</h2><div class="lado-sub">'+esc(sub)+'</div>'+
+    '<div class="lado-cx-lt">'+htmlLinhaDoTempo(o, hoje, true)+'</div>'+
+    '<div style="font-weight:800;font-size:14px;margin-top:4px">Linha do tempo completa</div>'+
+    '<div class="eventos">'+eventosDoNegocio(o, hoje).map(function(e){
+      return '<div class="evento'+(e.oco?' oco':'')+(e.alerta?' alerta':'')+'" style="--ev:'+e.cor+'"><b>'+esc(e.titulo)+'</b>'+(e.sub?'<small>'+esc(e.sub)+'</small>':'')+
+        (e.texto?'<div class="ev-txt">'+esc(e.texto)+'</div>':'')+'</div>';
+    }).join('')+'</div>'+
+    '<div class="lado-btns">'+
+      (numeroWhats(o.telefone)?'<button type="button" class="btn btn-whats btn-sm" onclick="whatsDoNegocio(ativos().find(function(x){return x.id===\''+id+'\';}))">WhatsApp</button>':'')+
+      (tipoDe(o)==='aberta'?'<button type="button" class="btn btn-outline btn-sm" onclick="registrarContatoDoPainel(\''+id+'\')" title="Anota o contato (data, quem fez e o que foi falado) e marca o próximo retorno">+ Registrar contato</button>':'')+
+      '<button type="button" class="btn btn-outline btn-sm" onclick="fecharLinhaDoTempo();abrirFicha(\''+id+'\')">Abrir ficha</button>'+
+    '</div></div>';
+}
+// "+ Registrar contato" usa a mesma janela do "✓ Feito": grava a anotacao com
+// data e quem fez, o contato feito e o proximo retorno (campos que ja existem).
+async function registrarContatoDoPainel(id){
+  await retornoFeito(id);
+  if(_ladoId===id) abrirLinhaDoTempo(id);
+}
 // Cartoes Quente/Morno/Frio (18/12/2026): contam os negocios em aberto que os
 // outros filtros deixam passar. Clicar filtra; clicar de novo mostra tudo.
 function htmlCartoesTemperatura(){
@@ -2805,11 +3115,12 @@ function htmlFunil(){
 // a ficha, porque o motivo e obrigatorio.
 let _arrastando=null;
 function ligarArrastar(){
-  document.querySelectorAll('.neg[draggable="true"]').forEach(function(c){
-    c.addEventListener('dragstart',function(ev){ _arrastando=c.dataset.id; try{ ev.dataTransfer.setData('text/plain',_arrastando); }catch(e){} });
-    c.addEventListener('dragend',function(){ _arrastando=null; document.querySelectorAll('.coluna.solta-aqui').forEach(function(x){ x.classList.remove('solta-aqui'); }); });
+  // 18/12/2026: tambem os post-its do mural, as celulas e as caixas de encerrados.
+  document.querySelectorAll('.neg[draggable="true"],.postit[draggable="true"]').forEach(function(c){
+    c.addEventListener('dragstart',function(ev){ ev.stopPropagation(); _arrastando=c.dataset.id; try{ ev.dataTransfer.setData('text/plain',_arrastando); }catch(e){} });
+    c.addEventListener('dragend',function(){ _arrastando=null; document.querySelectorAll('.solta-aqui').forEach(function(x){ x.classList.remove('solta-aqui'); }); });
   });
-  document.querySelectorAll('.coluna').forEach(function(col){
+  document.querySelectorAll('.coluna,.celula,.enc-caixa').forEach(function(col){
     col.addEventListener('dragover',function(ev){ if(_arrastando){ ev.preventDefault(); col.classList.add('solta-aqui'); } });
     col.addEventListener('dragleave',function(){ col.classList.remove('solta-aqui'); });
     col.addEventListener('drop',function(ev){
@@ -3100,9 +3411,26 @@ function htmlLista(){
       return '<tr class="bloco-temp-cab" style="'+estilo+'" onclick="recolherBloco(\''+b.id+'\')" title="'+(fechado?'Mostrar':'Recolher')+' este bloco"><td colspan="'+colunas+'">'+
           esc(titulo)+' · '+b.itens.length+' cliente'+(b.itens.length>1?'s':'')+
           '<span>'+(c?esc(fmtMoeda(soma))+' em aberto · ':'')+(fechado?'▸ mostrar':'▾ recolher')+'</span></td></tr>'+
-        (fechado?'':b.itens.map(function(o){ return linhaDaLista(o, hojeLista, comVendedor, estilo, !!c); }).join(''));
+        (fechado?'':(function(){
+          // "+ ver mais" (pedido do Vitor, 18/12/2026): cada bloco mostra as
+          // primeiras LISTA_POR_BLOCO linhas; clicar mostra o resto.
+          const todos=blocosAbertosLista.indexOf(b.id)>=0;
+          const mostrar=todos?b.itens:b.itens.slice(0, LISTA_POR_BLOCO);
+          const resto=b.itens.length-mostrar.length;
+          const nome=c?c.plural:'encerrados';
+          return mostrar.map(function(o){ return linhaDaLista(o, hojeLista, comVendedor, estilo, !!c); }).join('')+
+            (resto>0?'<tr class="ver-mais-temp" style="'+estilo+'" onclick="verMaisDoBloco(\''+b.id+'\')"><td colspan="'+colunas+'">+ ver mais '+resto+' '+nome+'</td></tr>':
+             (todos && b.itens.length>LISTA_POR_BLOCO?'<tr class="ver-mais-temp" style="'+estilo+'" onclick="verMaisDoBloco(\''+b.id+'\')"><td colspan="'+colunas+'">− mostrar menos</td></tr>':''));
+        })());
     }).join('')+'</tbody></table></div>'+
     '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+lista.length+' negócio'+(lista.length>1?'s':'')+'.</div>';
+}
+const LISTA_POR_BLOCO=3;
+let blocosAbertosLista=[];
+function verMaisDoBloco(id){
+  const i=blocosAbertosLista.indexOf(id);
+  if(i>=0) blocosAbertosLista.splice(i,1); else blocosAbertosLista.push(id);
+  render();
 }
 // Blocos recolhidos da Lista: a escolha fica salva neste navegador.
 function blocosRecolhidos(){
