@@ -528,8 +528,10 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div id="b-retorno" data-aba="comercial">
       <div class="secao">Próximo retorno</div>
       <div class="form-grid" id="o-retorno-grid">
-        <div class="fg"><label for="o-retorno">Quando</label><input id="o-retorno" type="date"></div>
-        <div class="fg"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
+        <div class="fg"><label for="o-retorno">Quando *</label><input id="o-retorno" type="date"></div>
+        <!-- "O que fazer" escondido a pedido do Vitor (18/12/2026). Continua na
+             página para não apagar o texto já gravado. -->
+        <div class="fg" style="display:none"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
         <div class="fg" id="fg-impedimento"><label for="o-impedimento">Impedimento *</label><select id="o-impedimento" onchange="mostrarImpedimentoOutro()"><option value="">—</option></select>
           <input id="o-impedimento-outro" maxlength="120" placeholder="Qual? Escreva o que está segurando o negócio" style="display:none;margin-top:6px"></div>
         <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir. Deixe em branco se não houver retorno combinado.</span></div>
@@ -688,11 +690,12 @@ const ETAPAS_PADRAO=[
   {id:'negociacao', nome:'Negociação',        cor:'teal',     tipo:'aberta',  funil:'vendas'},
   {id:'perto',      nome:'Perto de fechar',     cor:'verde',  tipo:'aberta',  funil:'vendas'},
   {id:'distante',   nome:'Fechamento distante', cor:'cinza',  tipo:'aberta',  funil:'vendas'},
+  {id:'aguardandocliente', nome:'Aguardando cliente', cor:'ambar', tipo:'aberta', funil:'vendas'},   // 18/12/2026
   {id:'semresposta',nome:'Sem resposta',        cor:'ambar',  tipo:'aberta',  funil:'vendas'},
   {id:'ganho',     nome:'Fechado',           cor:'verde',    tipo:'ganho',   funil:'vendas'},
   {id:'perdido',    nome:'Perdido',           cor:'vermelho', tipo:'perdido', funil:'vendas'}
 ];
-const ETAPAS_QUE_ESFRIAM=['distante','semresposta'];
+const ETAPAS_QUE_ESFRIAM=['distante','aguardandocliente','semresposta'];
 // IMPEDIMENTO (pedido de 11/12/2026): o que esta segurando o negocio agora.
 // A vendedora escolhe ao registrar o contato (ou na ficha); zera quando a
 // etapa muda (aplicarEtapa). Lista fixa, sem texto livre.
@@ -701,7 +704,9 @@ const IMPEDIMENTOS=[
   {id:'prazo',       nome:'Prazo de entrega'},
   {id:'infotecnica', nome:'Falta informação técnica'},
   {id:'semresposta', nome:'Cliente sem resposta'},
-  {id:'aguardando',  nome:'Aguardando cliente'},
+  // "Aguardando cliente" virou ETAPA em 18/12/2026 (pedido do Vitor). Quem ja
+  // tinha esse impedimento gravado continua com ele no banco; a tela mostra
+  // "—" e a ficha pede outro na proxima vez que salvar.
   {id:'projeto',     nome:'Mudou o projeto'},   // pedido do Vitor, 17/12/2026
   {id:'concorrencia',nome:'Concorrência'},      // pedido do Vitor, 17/12/2026
   {id:'diretoria',   nome:'Ajuda da diretoria'},// pedido do Vitor, 17/12/2026
@@ -833,7 +838,7 @@ function sugerirContexto(o){
     const t=String(nota.texto).trim();
     partes.push('Última anotação ('+fmtData(diaLocalDe(nota.ts))+'): '+(t.length>140?t.slice(0,140)+'…':t)+(/[.!?…]$/.test(t)?'':'.'));
   }
-  if(o.retorno && tipoDe(o)==='aberta') partes.push('Pendente: '+(o.retornoOQue?String(o.retornoOQue).trim():'retorno ao cliente')+' em '+fmtData(o.retorno)+'.');
+  if(o.retorno && tipoDe(o)==='aberta') partes.push('Pendente: retorno ao cliente em '+fmtData(o.retorno)+'.');
   return partes.length?partes.join(' '):'';
 }
 // ---- PROXIMO CONTATO, DIAS E RESUMO (pedido de 11/12/2026) ----
@@ -1360,6 +1365,17 @@ function arrumar(d){
     });
     d.etapasVendas2=true;
   }
+  // Etapa "Aguardando cliente" (18/12/2026): entra uma vez, antes de "Sem
+  // resposta" (ou antes de Fechado). A marca impede que volte se removerem.
+  if(!d.etapaAguardando){
+    if(!d.etapas.some(function(e){ return e && e.id==='aguardandocliente'; })){
+      const nova=Object.assign({}, ETAPAS_PADRAO.find(function(e){ return e.id==='aguardandocliente'; }));
+      let pos=d.etapas.findIndex(function(e){ return e && e.id==='semresposta'; });
+      if(pos<0) pos=d.etapas.findIndex(function(e){ return e && (e.funil||'vendas')==='vendas' && e.tipo!=='aberta'; });
+      if(pos<0) d.etapas.push(nova); else d.etapas.splice(pos,0,nova);
+    }
+    d.etapaAguardando=true;
+  }
   tirarPrimeiroContato(d);
   if(!Array.isArray(d.origens)||!d.origens.length) d.origens=ORIGENS_PADRAO.slice();
   if(!Array.isArray(d.motivosPerda)||!d.motivosPerda.length) d.motivosPerda=MOTIVOS_PADRAO.slice();
@@ -1864,14 +1880,12 @@ function janelaContatoWhats(cliente, opcoes){
         '<div data-px style="margin-top:14px;padding-top:12px;border-top:1px solid #EEF0F2">'+
           '<div style="font-size:13px;font-weight:600;margin-bottom:4px">Próximo contato</div>'+
           '<div style="display:flex;gap:12px;flex-wrap:wrap">'+
-            '<label style="flex:0 1 170px;font-size:12px;color:#5A6370">Data'+
+            '<label style="flex:0 1 170px;font-size:12px;color:#5A6370">Data *'+
               '<input data-d type="date" style="'+campo+'"></label>'+
-            '<label style="'+rotulo+'">O que fazer (opcional)'+
-              '<input data-oq type="text" maxlength="140" placeholder="Ex.: ligar para saber se aprovou" style="'+campo+'"></label>'+
           '</div>'+
           '<label style="display:block;margin-top:10px;font-size:12px;color:#5A6370">Impedimento: o que está segurando o negócio agora'+
             '<select data-i style="'+campo+'"><option value="">Escolha…</option></select></label>'+
-          '<div style="font-size:11.5px;color:#9AA1AB;margin-top:6px">O retorno marcado sai da lista. Deixe a data em branco se não houver próximo contato combinado.</div>'+
+          '<div style="font-size:11.5px;color:#9AA1AB;margin-top:6px">O retorno marcado sai da lista e o novo entra na data escolhida.</div>'+
         '</div>'+
         '<div data-erro style="display:none;color:#C0392B;font-size:12.5px;margin-top:8px"></div>'+
       '</div>'+
@@ -1882,7 +1896,8 @@ function janelaContatoWhats(cliente, opcoes){
       ? 'WhatsApp com '+(cliente||'o cliente')+'. Isso guarda a data da última conversa com o cliente.'
       : 'Contato feito com '+(cliente||'o cliente')+'. Tudo fica na ficha do cliente: o texto em “Contatos feitos” e a data em “Próximo retorno”.';
     const sel=j.querySelector('[data-r]'), qual=j.querySelector('[data-q]'), erro=j.querySelector('[data-erro]');
-    const px=j.querySelector('[data-px]'), dt=j.querySelector('[data-d]'), oq=j.querySelector('[data-oq]'), imp=j.querySelector('[data-i]');
+    const px=j.querySelector('[data-px]'), dt=j.querySelector('[data-d]'), imp=j.querySelector('[data-i]');
+    dt.oninput=function(){ dt.style.borderColor=''; erro.style.display='none'; };
     if(sel) respostasContato().forEach(function(x){
       const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; sel.appendChild(op);
     });
@@ -1970,11 +1985,12 @@ function janelaContatoWhats(cliente, opcoes){
         proximo={data:'', oque:'', impedimento:''};
       } else if(daBaixa()){
         const d=String(dt.value||'');
-        if(d && d<hojeISO()){ mostrar('A data do próximo contato não pode ser antes de hoje.', dt); return; }
+        if(!d){ dt.style.borderColor='#C0392B'; mostrar('Escolha a data do próximo retorno', dt); return; }
+        if(d<hojeISO()){ dt.style.borderColor='#C0392B'; mostrar('A data do próximo retorno não pode ser antes de hoje.', dt); return; }
         if(!impedimentoDe(imp.value)){ mostrar('Escolha o impedimento (se nada segura o negócio, escolha "Nenhum").', imp); return; }
         const outroTxt=impedimentoOutroValido(imp.value, impOutro.value);
         if(imp.value==='outros' && !outroTxt){ mostrar('Escreva qual é o impedimento.', impOutro); return; }
-        proximo={data:d, oque:String(oq.value||'').trim().slice(0,140), impedimento:imp.value, impedimentoOutro:outroTxt};
+        proximo={data:d, impedimento:imp.value, impedimentoOutro:outroTxt};
       }
       escolha={resposta:resposta, obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300), proximo:proximo, mudanca:mudanca};
       j.close();
@@ -1993,7 +2009,6 @@ function janelaContatoWhats(cliente, opcoes){
 // o campo `retorno`) e o impedimento. `contatoFeitoEm` e o mesmo nos dois.
 function darBaixaNoRetorno(alvo, proximo){
   alvo.retorno=proximo.data||'';
-  alvo.retornoOQue=proximo.data?(proximo.oque||''):'';
   alvo.impedimento=proximo.impedimento||'';
   alvo.impedimentoOutro=impedimentoOutroValido(proximo.impedimento, proximo.impedimentoOutro);
   alvo.contatoFeitoEm=agoraISO(); alvo.contatoFeitoPor=usuario;
@@ -2978,7 +2993,7 @@ function htmlLista(){
         '<td>'+pillDe(o.etapa)+(o.motivoPerda?'<div class="neg-linha">'+esc(o.motivoPerda)+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap;text-align:right">'+(Number(o.valor)>0?esc(fmtMoeda(o.valor)):'—')+'</td>'+
         '<td style="white-space:nowrap"><span class="'+px.classe+'">'+esc(px.texto)+'</span>'+
-          (px.grupo!==4 && o.retornoOQue?'<div class="neg-linha" style="white-space:normal;max-width:220px">'+esc(o.retornoOQue)+'</div>':'')+'</td>'+
+'</td>'+
         '<td>'+(textoDoImpedimento(o)?esc(textoDoImpedimento(o)):'—')+'</td>'+
         (comVendedor?'<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td>':'')+
         '<td style="white-space:nowrap">'+(o.criadoEm?esc(fmtData(o.criadoEm)):'—')+'</td>'+
@@ -3013,7 +3028,7 @@ function htmlRetornos(){
       g[1].map(function(o){
         return '<div class="linha-ret">'+
           '<div class="quem" onclick="abrirFicha(\''+esc(o.id)+'\')"><span class="neg-nome">'+esc(o.cliente||'—')+'</span> '+pillDe(o.etapa)+
-            '<div class="neg-linha">'+fmtData(o.retorno)+(o.retornoOQue?' · '+esc(o.retornoOQue):'')+'</div>'+linhaDoVendedor(o)+'</div>'+
+            '<div class="neg-linha">'+fmtData(o.retorno)+'</div>'+linhaDoVendedor(o)+'</div>'+
           (numeroWhats(o.telefone)?'<button class="btn btn-whats btn-sm" onclick="whatsDoNegocio(ativos().find(function(x){return x.id===\''+esc(o.id)+'\';}))">WhatsApp</button>':'')+
           '<button class="btn btn-outline btn-sm" onclick="retornoFeito(\''+esc(o.id)+'\')" title="Anota que o retorno foi feito e tira da lista">✓ Feito</button>'+
         '</div>';
@@ -3036,7 +3051,7 @@ async function retornoFeito(id){
     if(!alvo) return false;
     if(!Array.isArray(alvo.notas)) alvo.notas=[];
     alvo.notas.push({id:novoId(), ts:agoraISO(), por:usuario,
-      texto:'Retorno feito'+(alvo.retornoOQue?' ('+alvo.retornoOQue+')':'')+(r.obs?': '+r.obs:'')+
+      texto:'Retorno feito'+(r.obs?': '+r.obs:'')+
         (r.mudanca && r.mudanca.porque?' · Motivo da perda ('+r.mudanca.motivoPerda+'): '+r.mudanca.porque:'')+
         (etapaNova && etapaNova.tipo!=='aberta'?'':textoDoProximo(r.proximo))});
     // A etapa vem antes da baixa: aplicarEtapa zera o impedimento da etapa antiga.
@@ -3241,14 +3256,13 @@ function htmlRelatorio(){
       '<th class="c-cli">Cliente</th><th class="c-ctx">Contextualização</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th class="c-px">Próximo contato</th><th class="c-imp">Impedimento</th></tr></thead><tbody>'+
       l.map(function(o){
         const rc=resumoDoContexto(o), px=proximoContato(o, hojeRel);
-        const oque=String(o.retornoOQue||'').trim();
         return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o)+
           '<td class="rel-ctx">'+((rc.quer||rc.pendente)
             ?(rc.quer?'<b>Quer:</b> '+esc(rc.quer)+' ':'')+(rc.pendente?'<b>Pendente:</b> '+esc(rc.pendente):'')
             :'<span class="rel-vazio">Sem contextualização</span>')+'</td>'+
           '<td>'+nomeVend(o)+'</td>'+
           '<td style="white-space:nowrap;text-align:right"><b>'+valorInteiro(o.valor)+'</b></td>'+
-          '<td><span class="'+px.classe+'">'+esc(px.texto)+'</span>'+(px.grupo===3 && oque?' ('+esc(oque.length>40?oque.slice(0,39)+'…':oque)+')':'')+'</td>'+
+          '<td><span class="'+px.classe+'">'+esc(px.texto)+'</span></td>'+
           '<td>'+(textoDoImpedimento(o)?esc(textoDoImpedimento(o)):'—')+'</td></tr>';
       }).join('')+'</tbody></table></div></div>';
   });
@@ -3436,7 +3450,7 @@ function htmlRelatorio(){
 // cadastraveis). As que nao estao na lista vem depois: Vendas antes de
 // Orcamentos, a mais avancada do funil primeiro.
 const ORDEM_ETAPAS_RELATORIO=['pertodefechar','negociacao','orcamentoenviado','fechamentodistante',
-  'semresposta','visitamedicao','enviarorcamento','faltainformacao','primeirocontato'];
+  'aguardandocliente','semresposta','visitamedicao','enviarorcamento','faltainformacao','primeirocontato'];
 function posicaoNoRelatorio(etapaId){
   const e=etapaDe(etapaId);
   if(!e) return 9999;
@@ -4494,6 +4508,14 @@ async function salvarFicha(){
   // Impedimento obrigatorio em negocio em aberto (pedido do Vitor, 11/12/2026).
   // Sem impedimento, escolhe "Nenhum". Fechado ou perdido nao pede.
   if(!jaAnonimizado && etapaDe(f.etapa).tipo==='aberta' && !f.impedimento){ aviso('Falta o impedimento','Escolha o que está impedindo o negócio de avançar. Se não há nada, escolha “Nenhum”.'); focarNaFicha('o-impedimento'); return; }
+  // Proximo retorno obrigatorio em negocio em aberto (pedido do Vitor,
+  // 18/12/2026). Data no passado so passa se ja estava gravada assim (os
+  // negocios atuais mantem a data que tem).
+  if(!jaAnonimizado && etapaDe(f.etapa).tipo==='aberta'){
+    if(!f.retorno){ aviso('Falta a data do próximo retorno','Escolha a data do próximo retorno.'); focarNaFicha('o-retorno'); return; }
+    const antes=fichaId?(((dados.oportunidades||[]).find(function(x){ return x.id===fichaId; })||{}).retorno||''):'';
+    if(f.retorno<hojeISO() && f.retorno!==antes){ aviso('Data no passado','A data do próximo retorno não pode ser antes de hoje.'); focarNaFicha('o-retorno'); return; }
+  }
   if(f.impedimento==='outros' && !f.impedimentoOutro){ aviso('Falta o impedimento','Você escolheu “Outros”: escreva qual é o impedimento.'); focarNaFicha('o-impedimento-outro'); return; }
   // Guarda contra CPF digitado por engano (LGPD: o CRM nao guarda documento).
   const juntos=[f.obs,f.interesse,f.cliente,f.contexto,f.origemOutro].concat(_notasNovas.map(function(n){ return n.texto; })).join(' ');
