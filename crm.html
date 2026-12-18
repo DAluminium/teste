@@ -253,6 +253,45 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 .busca-cx .busca{width:100%;padding-left:32px}
 .painel .filtro{font-weight:600}
 table.tab th{background:#3B2416;color:#fff;border-bottom:0}
+/* Abas grandes, filtros legiveis, temperatura (prompt mestre do Vitor, 18/12/2026) */
+.abas-tela{display:flex;gap:10px;margin:0 0 14px}
+.aba-tela{flex:1 1 0;min-width:0;position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 12px;background:#fff;border:1px solid #D5D8DD;border-radius:10px;font-family:inherit;text-align:left;cursor:pointer;color:var(--gray-6)}
+.aba-tela:hover{border-color:#93461F}
+.aba-tela>i{font-style:normal;font-size:19px;width:34px;height:34px;border-radius:8px;background:#F7EEE8;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.aba-tela>span>b{display:block;font-size:15px;font-weight:700;line-height:1.2}
+.aba-tela>span>small{display:block;font-size:11px;color:var(--gray-5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aba-tela>span{min-width:0}
+.aba-tela.active{background:#93461F;border-color:#93461F;color:#fff;box-shadow:0 4px 12px rgba(147,70,31,.35)}
+.aba-tela.active>i{background:rgba(255,255,255,.18)}
+.aba-tela.active>span>small{color:rgba(255,255,255,.85)}
+.aba-tela.active::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#93461F}
+.aba-tela.tem-pendente:not(.active){border-color:#E8A49A}
+.aba-tela #conta-retornos .conta,.aba-tela #conta-solicitacoes .conta{position:absolute;top:-9px;right:-6px;min-width:26px;line-height:22px;font-size:12.5px;border-radius:11px;margin:0;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+@media(max-width:760px){
+  .abas-tela{overflow-x:auto;padding:8px 2px 10px;margin-top:-6px}
+  .aba-tela{flex:0 0 auto;min-height:44px}
+  .aba-tela>span>small{display:none}
+}
+.toolbar.painel{border:1px solid #E3D3C8}
+.painel .campo>label{font-size:11px;font-weight:700;color:var(--gray-6)}
+.painel .filtro,.painel .busca{font-size:13px;min-height:38px;border-color:#B8BDC4}
+.cards-temp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.card-temp{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--gray-2);border-top:4px solid var(--tc);border-radius:10px;padding:10px 14px;cursor:pointer;font-family:inherit;text-align:left;color:var(--gray-6)}
+.card-temp:hover{box-shadow:var(--shadow)}
+.card-temp.on{background:var(--tf);box-shadow:0 0 0 2px var(--tc)}
+.card-temp.apagado{opacity:.55}
+.card-temp>i{font-style:normal;font-size:24px;width:44px;height:44px;border-radius:10px;background:var(--tf);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card-temp-num{font-size:26px;font-weight:800;color:var(--tc);line-height:1}
+.card-temp-nome{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--tc);text-transform:uppercase}
+.card-temp-sub{font-size:11.5px;color:var(--gray-5)}
+.card-temp-ver{margin-left:auto;font-size:11px;font-weight:700;color:var(--tc);border:1px solid var(--tc);border-radius:12px;padding:3px 9px;white-space:nowrap;background:#fff}
+@media(max-width:760px){.cards-temp{grid-template-columns:1fr}.card-temp-ver{display:none}}
+.etq-temp{display:inline-block;white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.03em;color:var(--tc);background:var(--tf);border:1px solid var(--tc);border-radius:12px;padding:2px 8px}
+tr.bloco-temp-cab td{background:var(--tc);color:#fff;font-weight:700;font-size:13px;cursor:pointer;padding:7px 12px}
+tr.bloco-temp-cab td span{float:right;font-weight:600;font-size:12px}
+tr.linha-temp td{background:var(--tf)}
+tr.linha-temp td:first-child{box-shadow:inset 4px 0 0 var(--tc)}
+
 #conteudo table.tab .pill{background:transparent;border:1.5px solid currentColor}
 </style>
 <script>
@@ -354,15 +393,16 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <button class="aba-funil" id="fb-orcamentos" onclick="setFunil('orcamentos')">📐 Orçamentos <em id="qt-orcamentos"></em></button>
       <button class="aba-funil" id="fb-vendas" onclick="setFunil('vendas')">🤝 Vendas <em id="qt-vendas"></em></button>
     </div>
+    <!-- Abas grandes em linha propria (prompt mestre do Vitor, 18/12/2026) -->
+    <nav class="abas-tela" aria-label="Telas do CRM">
+      <button class="aba-tela" id="vb-funil" onclick="setView('funil')"><i>📋</i><span><b>Quadro</b><small>Funil por etapa</small></span></button>
+      <button class="aba-tela" id="vb-lista" onclick="setView('lista')"><i>📄</i><span><b>Lista</b><small>Todos os clientes em tabela</small></span></button>
+      <button class="aba-tela" id="vb-retornos" onclick="setView('retornos')"><i>🔔</i><span><b>Retornos</b><small>Contatos para fazer hoje</small></span><span id="conta-retornos"></span></button>
+      <button class="aba-tela" id="vb-relatorio" onclick="setView('relatorio')"><i>📊</i><span><b>Relatório</b><small>Resumo comercial</small></span></button>
+      <button class="aba-tela" id="vb-lixeira" data-so-gestor onclick="setView('lixeira')"><i>🗑️</i><span><b>Lixeira</b><small>Negócios excluídos</small></span></button>
+      <button class="aba-tela" id="vb-solicitacoes" style="display:none" onclick="setView('solicitacoes')"><i>💬</i><span><b>Solicitações</b><small>Feedback da equipe</small></span><span id="conta-solicitacoes"></span></button>
+    </nav>
     <div class="toolbar painel">
-      <div class="view-switch">
-        <button class="view-btn" id="vb-funil" onclick="setView('funil')">Quadro</button>
-        <button class="view-btn" id="vb-lista" onclick="setView('lista')">Lista</button>
-        <button class="view-btn" id="vb-retornos" onclick="setView('retornos')">Retornos<span id="conta-retornos"></span></button>
-        <button class="view-btn" id="vb-relatorio" onclick="setView('relatorio')">Relatório</button>
-        <button class="view-btn" id="vb-lixeira" data-so-gestor onclick="setView('lixeira')">Lixeira</button>
-        <button class="view-btn" id="vb-solicitacoes" style="display:none" onclick="setView('solicitacoes')">Solicitações<span id="conta-solicitacoes"></span></button>
-      </div>
       <div class="campo campo-busca"><label for="busca">Buscar</label>
         <div class="busca-cx"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
         <input class="busca" id="busca" placeholder="Cliente, telefone ou cidade..." oninput="render()"></div></div>
@@ -817,6 +857,30 @@ function temperaturaParaRelatorio(o, hoje){
   if(m && m!=='fervendo' && temperaturaDe(m)) return m;
   const dia=String(o.fechadoEm||'').slice(0,10);
   return /^\d{4}-\d{2}-\d{2}$/.test(dia)?temperaturaNaData(o, dia):'';
+}
+// Cores e faixas para a tela (prompt mestre do Vitor, 18/12/2026). So exibe:
+// a regra continua em temperaturaDoNegocio.
+const CORES_TEMPERATURA={
+  quente:{cor:'#D9481C', fundo:'#FDECE6', faixa:'menos de '+DIAS_QUENTE+' dias', plural:'quentes'},
+  morno: {cor:'#B7791F', fundo:'#FDF4DC', faixa:DIAS_QUENTE+' a '+DIAS_MORNO+' dias', plural:'mornos'},
+  frio:  {cor:'#2F74C0', fundo:'#E6F0FB', faixa:'mais de '+DIAS_MORNO+' dias', plural:'frios'}
+};
+const ORDEM_TEMPERATURA=['quente','morno','frio'];
+// Dias contados pela mesma data em que a temperatura comeca.
+function diasDaTemperatura(o, hoje){
+  const inicio=inicioDaTemperatura(o);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return null;
+  return Math.max(0, Math.round((Date.UTC(+hoje.slice(0,4),+hoje.slice(5,7)-1,+hoje.slice(8,10))-
+    Date.UTC(+inicio.slice(0,4),+inicio.slice(5,7)-1,+inicio.slice(8,10)))/86400000));
+}
+function estiloTemperatura(t){
+  const c=CORES_TEMPERATURA[t]; return c?'--tc:'+c.cor+';--tf:'+c.fundo:'';
+}
+function etiquetaTemperatura(o, hoje){
+  const t=temperaturaDoNegocio(o, hoje), info=temperaturaDe(t);
+  if(!info || !CORES_TEMPERATURA[t]) return '—';
+  const d=diasDaTemperatura(o, hoje);
+  return '<span class="etq-temp" style="'+estiloTemperatura(t)+'">'+info.icone+' '+esc(info.nome.toUpperCase())+(d===null?'':' · '+d+'d')+'</span>';
 }
 function iconeTemperatura(o){
   const t=temperaturaDe(temperaturaDoNegocio(o, hojeISO()));
@@ -2157,7 +2221,16 @@ function preencherFiltroVendedor(){
 
 // ================= O QUE APARECE =================
 function ativos(){ return (dados.oportunidades||[]).filter(function(o){ return !o.excluido; }); }
-function filtrados(){
+// Filtro dos cartoes de temperatura (18/12/2026): '' ou quente/morno/frio.
+// Vale no Quadro e na Lista; com ele ligado, so negocios em aberto.
+let filtroTemperatura='';
+function filtrarTemperatura(t){
+  filtroTemperatura=(filtroTemperatura===t)?'':t;
+  render();
+}
+function filtrados(semTemperatura){
+  const usaTemp=!semTemperatura && filtroTemperatura && (view==='funil'||view==='lista');
+  const hojeTemp=hojeISO();
   const busca=normTexto((document.getElementById('busca')||{}).value||'').trim();
   const vend=(podeGerenciar()||ehOrcamentista())?((document.getElementById('f-vendedor')||{}).value||''):'';
   const etapa=(view==='lista')?((document.getElementById('f-etapa')||{}).value||''):'__todas';
@@ -2169,6 +2242,7 @@ function filtrados(){
     if(vend && o.vendedor!==vend) return false;
     if(per){ const c=dataDoFiltroDePeriodo(o); if(!c || c<per.de || c>per.ate) return false; }
     if(!etapaPassaNoFiltro(o, etapa)) return false;
+    if(usaTemp && temperaturaDoNegocio(o, hojeTemp)!==filtroTemperatura) return false;
     if(!busca) return true;
     return normTexto([o.cliente,o.telefone,o.email,o.cidade,o.bairro,o.interesse,o.origem,o.vendedorNome].join(' ')).indexOf(busca)>=0;
   });
@@ -2504,12 +2578,12 @@ function render(){
   renderLembrete();
   const el=document.getElementById('conteudo');
   if(!el) return;
-  if(view==='lista') el.innerHTML=htmlLista();
+  if(view==='lista') el.innerHTML=htmlCartoesTemperatura()+htmlLista();
   else if(view==='retornos') el.innerHTML=htmlRetornos();
   else if(view==='lixeira') el.innerHTML=htmlLixeira();
   else if(view==='relatorio') el.innerHTML=htmlRelatorio();
   else if(view==='solicitacoes') el.innerHTML=htmlSolicitacoes();
-  else { el.innerHTML=htmlFunil(); ligarArrastar(); }
+  else { el.innerHTML=htmlCartoesTemperatura()+htmlFunil(); ligarArrastar(); }
   preencherListaCidades();
 }
 
@@ -2574,6 +2648,7 @@ function renderNumeros(){
     cardDaMeta(vend);
   const c=document.getElementById('conta-retornos');
   if(c) c.innerHTML=venc.length?'<span class="conta">'+venc.length+'</span>':'';
+  const bRet=document.getElementById('vb-retornos'); if(bRet) bRet.classList.toggle('tem-pendente', venc.length>0);
 }
 // Meta do mes: o vendedor ve a dele; o gerente ve a da equipe (ou a do
 // vendedor escolhido no filtro). Sem meta cadastrada, o cartao nao aparece.
@@ -2669,6 +2744,23 @@ function etiquetaSemContato(o){
     (p?' · prazo '+p+' dia'+(p>1?'s':''):'')+'</div>';
 }
 
+// Cartoes Quente/Morno/Frio (18/12/2026): contam os negocios em aberto que os
+// outros filtros deixam passar. Clicar filtra; clicar de novo mostra tudo.
+function htmlCartoesTemperatura(){
+  const hoje=hojeISO();
+  const abertos=filtrados(true).filter(function(o){ return tipoDe(o)==='aberta'; });
+  return '<div class="cards-temp">'+ORDEM_TEMPERATURA.map(function(t){
+    const c=CORES_TEMPERATURA[t], info=temperaturaDe(t);
+    const dele=abertos.filter(function(o){ return temperaturaDoNegocio(o, hoje)===t; });
+    const soma=dele.reduce(function(a,o){ return a+(Number(o.valor)||0); },0);
+    const cls=filtroTemperatura===t?' on':(filtroTemperatura?' apagado':'');
+    return '<button type="button" class="card-temp'+cls+'" style="'+estiloTemperatura(t)+'" onclick="filtrarTemperatura(\''+t+'\')" title="'+(filtroTemperatura===t?'Mostrar todos de novo':'Mostrar só os '+c.plural)+'">'+
+      '<i>'+info.icone+'</i><div><div class="card-temp-num">'+dele.length+'</div>'+
+      '<div class="card-temp-nome">'+esc(info.nome)+'</div>'+
+      '<div class="card-temp-sub">'+esc(c.faixa)+' · '+esc(fmtMoeda(soma))+'</div></div>'+
+      '<span class="card-temp-ver">'+(filtroTemperatura===t?'Ver todos ✕':'Ver só '+c.plural+' →')+'</span></button>';
+  }).join('')+'</div>';
+}
 function htmlFunil(){
   const lista=filtrados();
   if(!ativos().length) return vazio('Nenhum negócio ainda','Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
@@ -2973,20 +3065,61 @@ function htmlLista(){
   }
   const hojeLista=hojeISO();
   // Sem escolha ("Escolha opção"): pela data de entrada, do mais recente ao mais antigo (Vitor, 11/12/2026).
-  const ordem=(document.getElementById('f-ordem')||{}).value||'entrada';
-  const lista=filtrados().sort(function(a,b){ return compararDaLista(a, b, ordem, hojeLista); });
+  // Blocos por temperatura (18/12/2026): sem "Ordenar" escolhido, dentro de cada
+  // bloco vem do mais antigo (mais dias na temperatura) para o mais recente.
+  const ordemEscolhida=(document.getElementById('f-ordem')||{}).value||'';
+  const lista=filtrados().sort(function(a,b){
+    if(!ordemEscolhida){
+      const da=diasDaTemperatura(a, hojeLista), db=diasDaTemperatura(b, hojeLista);
+      if(da!==db) return (db===null?-1:db)-(da===null?-1:da);
+      return String(a.criadoEm||'').localeCompare(String(b.criadoEm||''));
+    }
+    return compararDaLista(a, b, ordemEscolhida, hojeLista);
+  });
   if(!lista.length) return vazio('Nada encontrado', ativos().length?'Mude a busca ou os filtros.':'Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
   const comVendedor=(podeGerenciar()||ehOrcamentista());
+  const colunas=(comVendedor?10:9);
+  const recolhidos=blocosRecolhidos();
+  const blocos=ORDEM_TEMPERATURA.map(function(t){
+    return {id:t, itens:lista.filter(function(o){ return temperaturaDoNegocio(o, hojeLista)===t; })};
+  });
+  // Fechados e perdidos nao tem temperatura: ficam num bloco proprio, no fim.
+  blocos.push({id:'encerrados', itens:lista.filter(function(o){ return !CORES_TEMPERATURA[temperaturaDoNegocio(o, hojeLista)]; })});
   // Colunas de 11/12/2026: sairam Cidade (vai embaixo do nome), Pagamento (fica
   // na ficha) e Ultima conversa; entraram Proximo contato e Impedimento.
+  // 18/12/2026: entra a coluna Temp. no inicio.
   return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
-    '<th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th><th>Próximo contato</th><th>Impedimento</th>'+
+    '<th>Temp.</th><th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th><th>Próximo contato</th><th>Impedimento</th>'+
     (comVendedor?'<th>Vendedor</th>':'')+'<th>Entrada</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
-    lista.map(function(o){
+    blocos.filter(function(b){ return b.itens.length; }).map(function(b){
+      const c=CORES_TEMPERATURA[b.id], info=temperaturaDe(b.id);
+      const fechado=recolhidos.indexOf(b.id)>=0;
+      const soma=b.itens.reduce(function(a,o){ return a+(Number(o.valor)||0); },0);
+      const estilo=c?estiloTemperatura(b.id):'--tc:#5A6370;--tf:#fff';
+      const titulo=c?info.icone+' '+info.nome.toUpperCase():'ENCERRADOS (fechados e perdidos)';
+      return '<tr class="bloco-temp-cab" style="'+estilo+'" onclick="recolherBloco(\''+b.id+'\')" title="'+(fechado?'Mostrar':'Recolher')+' este bloco"><td colspan="'+colunas+'">'+
+          esc(titulo)+' · '+b.itens.length+' cliente'+(b.itens.length>1?'s':'')+
+          '<span>'+(c?esc(fmtMoeda(soma))+' em aberto · ':'')+(fechado?'▸ mostrar':'▾ recolher')+'</span></td></tr>'+
+        (fechado?'':b.itens.map(function(o){ return linhaDaLista(o, hojeLista, comVendedor, estilo, !!c); }).join(''));
+    }).join('')+'</tbody></table></div>'+
+    '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+lista.length+' negócio'+(lista.length>1?'s':'')+'.</div>';
+}
+// Blocos recolhidos da Lista: a escolha fica salva neste navegador.
+function blocosRecolhidos(){
+  try{ const v=JSON.parse(localStorage.getItem('dalum-crm-blocos-recolhidos')||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; }
+}
+function recolherBloco(id){
+  const v=blocosRecolhidos(), i=v.indexOf(id);
+  if(i>=0) v.splice(i,1); else v.push(id);
+  try{ localStorage.setItem('dalum-crm-blocos-recolhidos', JSON.stringify(v)); }catch(e){}
+  render();
+}
+function linhaDaLista(o, hojeLista, comVendedor, estilo, tingida){
       const px=proximoContato(o, hojeLista);
       const dias=diasNoCrm(o, hojeLista);
       const sub=[o.origem?textoDaOrigem(o):'', String(o.cidade||'').trim()].filter(Boolean).join(' · ');
-      return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+
+      return '<tr'+(tingida?' class="linha-temp" style="'+estilo+'"':'')+' onclick="abrirFicha(\''+esc(o.id)+'\')">'+
+        '<td style="white-space:nowrap">'+etiquetaTemperatura(o, hojeLista)+'</td>'+
         '<td><b>'+esc(o.cliente||'—')+'</b>'+iconeTemperatura(o)+(sub?'<div class="neg-linha">'+esc(sub)+'</div>':'')+'</td>'+
         '<td style="white-space:nowrap"><span class="tel-lista">'+(o.telefone?esc(telefoneParaTela(o.telefone)):'—')+'</span>'+
           (numeroWhats(o.telefone)?'<button type="button" class="whats-ic" style="vertical-align:middle;margin-left:4px" title="Abrir conversa no WhatsApp" aria-label="Abrir conversa no WhatsApp" onclick="whatsDaLista(event,\''+esc(o.id)+'\')">'+ICONE_WHATS+'</button>':'')+'</td>'+
@@ -3000,8 +3133,6 @@ function htmlLista(){
         '<td style="white-space:nowrap;text-align:right" title="'+(o.criadoEm?'Entrou no CRM em '+esc(fmtData(o.criadoEm)):'')+'">'+
           '<b>'+(dias===null?'—':dias+(tipoDe(o)!=='aberta'?' dia'+(dias===1?'':'s'):''))+'</b>'+
           '<div class="neg-linha">'+esc(textoDiasNaEtapa(o, hojeLista))+'</div></td></tr>';
-    }).join('')+'</tbody></table></div>'+
-    '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+lista.length+' negócio'+(lista.length>1?'s':'')+'.</div>';
 }
 function compararDaLista(a, b, ordem, hoje){
   // Padrao desde 11/12/2026 (pedido do Vitor): quem entrou por ultimo vem primeiro.
