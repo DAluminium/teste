@@ -137,7 +137,9 @@ body.vista-carteira .main{max-width:none}
 @media(max-width:900px){.q-cab{display:none}.q-linha{grid-template-columns:1fr 1fr}}
 
 /* LISTA: a situacao na primeira coluna, com a faixa de cor */
-td.td-sit{border-left:4px solid var(--cor);white-space:nowrap}
+td.td-sit{border-left:4px solid var(--cor);white-space:nowrap;width:30px;text-align:center;padding-left:6px;padding-right:6px}
+.sit-bolinha{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--cor);vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+th.th-sit{width:30px;padding-left:6px;padding-right:6px;text-align:center}
 .td-prazo{display:block;font-size:11px;color:var(--gray-4);font-weight:400}
 .td-prazo.ruim{color:var(--red);font-weight:700}
 
@@ -3630,10 +3632,13 @@ function htmlCarteira(){
     const arg=JSON.stringify(col.key).replace(/"/g,'&quot;');
     const gestor=podeGerenciar();
     const fixa=COLUNAS_SEMPRE.indexOf(col.key)>=0;
-    return '<th class="th-ordena'+(ativa?' ativa':'')+'" onclick="ordenarPor('+arg+')" '+
+    // A coluna da Situação é só a bolinha: o título "Situação" ocupava mais
+    // que ela. Fica um ponto cinza no cabeçalho, que ainda ordena.
+    const titulo=col.key==='situacao'?'&#9679;':esc(col.rotulo);
+    return '<th class="th-ordena'+(col.key==='situacao'?' th-sit':'')+(ativa?' ativa':'')+'" onclick="ordenarPor('+arg+')" '+
       (gestor?'draggable="true" ondragstart="arrastarColuna(event,'+arg+')" ondragover="sobreColuna(event)" '+
         'ondrop="soltarColuna(event,'+arg+')" ondragend="fimArrasto()" ':'')+
-      'title="'+(ativa&&ordemCarteira.dir===-1&&col.key!=='entrega'?'Clique para voltar à ordem normal (Entrega)':'Ordenar por '+esc(col.rotulo))+(gestor?' · arraste para mudar de lugar':'')+'">'+esc(col.rotulo)+seta+
+      'title="'+(ativa&&ordemCarteira.dir===-1&&col.key!=='entrega'?'Clique para voltar à ordem normal (Entrega)':'Ordenar por '+esc(col.rotulo))+(gestor?' · arraste para mudar de lugar':'')+'">'+titulo+seta+
       (gestor&&!fixa?'<button type="button" class="th-x" title="Esconder esta coluna" '+
         'onclick="event.stopPropagation();esconderColuna('+arg+')">&times;</button>':'')+
       '</th>';
@@ -3679,6 +3684,11 @@ function imprimirCarteira(){
   const copia=tab.cloneNode(true);
   copia.querySelectorAll('button,input,select').forEach(function(x){ x.remove(); });
   copia.querySelectorAll('[onclick]').forEach(function(x){ x.removeAttribute('onclick'); });
+  // No papel a cor pode não sair: a bolinha da Situação vira o nome escrito.
+  copia.querySelectorAll('.sit-bolinha').forEach(function(x){
+    x.replaceWith(document.createTextNode(x.getAttribute('aria-label')||''));
+  });
+  copia.querySelectorAll('th.th-sit').forEach(function(x){ x.textContent='Situação'; });
   const filtros=[];
   const busca=(document.getElementById('busca')||{}).value||'';
   if(busca.trim()) filtros.push('busca: "'+busca.trim()+'"');
@@ -6251,16 +6261,23 @@ function colunasDaCarteira(todas){
     saida.splice(pos,0,col);
   });
   if(todas) return saida;
-  return saida.filter(function(col){
+  const vistas=saida.filter(function(col){
     if(COLUNAS_SO_NA_FICHA.indexOf(col.key)>=0) return false;
     return COLUNAS_SEMPRE.indexOf(col.key)>=0 || lay.ocultas.indexOf(col.key)<0;
   });
+  // Observações fica sempre por último (pedido do Vitor, 18/12/2026), mesmo
+  // com campos da ficha ou extras encaixados depois dela.
+  const iObs=vistas.findIndex(function(col){ return col.key==='obs'; });
+  if(iObs>=0) vistas.push(vistas.splice(iObs,1)[0]);
+  return vistas;
 }
 // Sairam da Lista em 17/12/2026 (pedido do Vitor): ficam so na ficha. Continuam
 // em COLUNAS_CARTEIRA porque os campos extras se encaixam "depois de Peças" e
 // a ordem gravada aponta para elas — tirar de la mudaria o lugar desses campos.
 // "Prazo" virou a linha de baixo da Entrega ("faltam X dias").
-const COLUNAS_SO_NA_FICHA=['linhas','pecas','obs','prazo'];
+// Observações VOLTOU à Lista em 18/12/2026 (vídeo do Vitor), sempre como a
+// última coluna (ver colunasDaCarteira).
+const COLUNAS_SO_NA_FICHA=['linhas','pecas','prazo'];
 // Fixas escondidas, para oferecer "mostrar de novo". Campo da ficha e campo
 // extra não entram aqui: esconder um deles é tirá-lo da tabela no cadastro dele.
 function colunasEscondidas(){
@@ -6444,7 +6461,10 @@ function celulaDaCarteira(col, c){
   switch(col.key){
     case 'situacao': {
       const sit=infoDaSituacao(situacaoDaObra(c));
-      return '<td class="td-sit" style="--cor:'+sit.cor+'"><span class="q-sit" style="--cor:'+sit.cor+'" title="'+esc(textoDosMotivos(c))+'">'+esc(sit.rotulo)+'</span></td>';
+      // Só a cor desde 18/12/2026 (vídeo do Vitor): a etiqueta escrita
+      // ocupava a largura de que a Observação precisa. O nome da situação
+      // continua no title (com os motivos) e no aria-label, para leitor de tela.
+      return '<td class="td-sit" style="--cor:'+sit.cor+'"><span class="sit-bolinha" style="--cor:'+sit.cor+'" role="img" aria-label="'+esc(sit.rotulo)+'" title="'+esc(sit.rotulo+' · '+textoDosMotivos(c))+'"></span></td>';
     }
     case 'ct':
       return '<td class="td-ct">'+esc(ctFormatado(c.ct)||'—')+'<span class="td-ano">'+esc(c.ano||'')+'</span></td>';
