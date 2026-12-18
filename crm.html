@@ -44,6 +44,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:1rem}
 .px-atrasado,.px-semdata{color:var(--red);font-weight:600}
 .px-hoje{color:var(--amber);font-weight:600}
+.px-semretorno{color:var(--gray-4,#7A828C);font-style:italic}
+.fg label.sem-retorno{display:flex !important;justify-content:flex-start;text-align:left;font-size:12.5px;text-transform:none;letter-spacing:0;color:inherit;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;cursor:pointer;color:inherit;text-transform:none;letter-spacing:0;font-weight:500}
+.fg .sem-retorno input{width:auto !important;margin:0;flex:0 0 auto}
 .rel-ctx{min-width:260px;max-width:440px;line-height:1.45}
 .rel-vazio{color:var(--gray-4);font-style:italic}
 .card{background:white;border-radius:10px;box-shadow:var(--shadow);padding:13px 14px;border-left:4px solid var(--gray-3)}
@@ -657,13 +660,14 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div id="b-retorno" data-aba="comercial">
       <div class="secao">Próximo retorno</div>
       <div class="form-grid" id="o-retorno-grid">
-        <div class="fg"><label for="o-retorno">Quando *</label><input id="o-retorno" type="date"></div>
+        <div class="fg"><label for="o-retorno">Quando *</label><input id="o-retorno" type="date" oninput="if(this.value){document.getElementById('o-sem-retorno').checked=false;}">
+          <label class="sem-retorno" title="Para o cliente que ficou de procurar a empresa: não pede data. Explique na Contextualização."><input type="checkbox" id="o-sem-retorno" onchange="marcarSemRetorno()"> Sem retorno: o cliente vai procurar</label></div>
         <!-- "O que fazer" escondido a pedido do Vitor (18/12/2026). Continua na
              página para não apagar o texto já gravado. -->
         <div class="fg" style="display:none"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
         <div class="fg" id="fg-impedimento"><label for="o-impedimento">Impedimento *</label><select id="o-impedimento" onchange="mostrarImpedimentoOutro()"><option value="">—</option></select>
           <input id="o-impedimento-outro" maxlength="120" placeholder="Qual? Escreva o que está segurando o negócio" style="display:none;margin-top:6px"></div>
-        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir. Deixe em branco se não houver retorno combinado.</span></div>
+        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir. Se o cliente ficou de procurar a empresa, marque <b>Sem retorno</b> e explique na Contextualização.</span></div>
       </div>
 
       </div>
@@ -1016,9 +1020,14 @@ function diaMesCurto(iso, hoje){
   if(p.length<3) return '';
   return p[2]+'/'+p[1]+(p[0]!==String(hoje||'').slice(0,4)?'/'+p[0]:'');
 }
+// "Sem retorno: o cliente vai procurar" (pedido do Vitor, 18/12/2026): o
+// negocio em aberto fica sem data de proposito. Campo `semRetorno` (opcional,
+// padrao falso); vale so enquanto nao ha data marcada.
+function semRetornoMarcado(o){ return !!(o && o.semRetorno && !String(o.retorno||'').trim()); }
 // grupo: 0 atrasado, 1 sem data, 2 hoje, 3 proximas datas, 4 encerrado.
 function proximoContato(o, hoje){
   if(!o || tipoDe(o)!=='aberta') return {texto:'—', classe:'', grupo:4, chave:''};
+  if(semRetornoMarcado(o)) return {texto:'Sem retorno (cliente procura)', classe:'px-semretorno', grupo:3, chave:'9999'};
   const r=String(o.retorno||'').slice(0,10);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(r)) return {texto:'Sem data', classe:'px-semdata', grupo:1, chave:''};
   if(r<hoje){
@@ -2095,6 +2104,8 @@ function janelaContatoWhats(cliente, opcoes){
       : 'Contato feito com '+(cliente||'o cliente')+'. Tudo fica na ficha do cliente: o texto em “Contatos feitos” e a data em “Próximo retorno”.';
     const sel=j.querySelector('[data-r]'), qual=j.querySelector('[data-q]'), erro=j.querySelector('[data-erro]');
     const px=j.querySelector('[data-px]'), dt=j.querySelector('[data-d]'), imp=j.querySelector('[data-i]');
+    // "Sem retorno" fica so na ficha (o Vitor, 18/12/2026): aqui a data continua obrigatoria.
+    const sr={checked:false};
     dt.oninput=function(){ dt.style.borderColor=''; erro.style.display='none'; };
     if(sel) respostasContato().forEach(function(x){
       const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; sel.appendChild(op);
@@ -2182,13 +2193,13 @@ function janelaContatoWhats(cliente, opcoes){
       if(encerra()){
         proximo={data:'', oque:'', impedimento:''};
       } else if(daBaixa()){
-        const d=String(dt.value||'');
-        if(!d){ dt.style.borderColor='#C0392B'; mostrar('Escolha a data do próximo retorno', dt); return; }
-        if(d<hojeISO()){ dt.style.borderColor='#C0392B'; mostrar('A data do próximo retorno não pode ser antes de hoje.', dt); return; }
+        const d=sr.checked?'':String(dt.value||'');
+        if(!d && !sr.checked){ dt.style.borderColor='#C0392B'; mostrar('Escolha a data do próximo retorno', dt); return; }
+        if(d && d<hojeISO()){ dt.style.borderColor='#C0392B'; mostrar('A data do próximo retorno não pode ser antes de hoje.', dt); return; }
         if(!impedimentoDe(imp.value)){ mostrar('Escolha o impedimento (se nada segura o negócio, escolha "Nenhum").', imp); return; }
         const outroTxt=impedimentoOutroValido(imp.value, impOutro.value);
         if(imp.value==='outros' && !outroTxt){ mostrar('Escreva qual é o impedimento.', impOutro); return; }
-        proximo={data:d, impedimento:imp.value, impedimentoOutro:outroTxt};
+        proximo={data:d, semRetorno:!d, impedimento:imp.value, impedimentoOutro:outroTxt};
       }
       escolha={resposta:resposta, obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300), proximo:proximo, mudanca:mudanca};
       j.close();
@@ -2207,6 +2218,7 @@ function janelaContatoWhats(cliente, opcoes){
 // o campo `retorno`) e o impedimento. `contatoFeitoEm` e o mesmo nos dois.
 function darBaixaNoRetorno(alvo, proximo){
   alvo.retorno=proximo.data||'';
+  alvo.semRetorno=!!(proximo.semRetorno && !proximo.data);
   alvo.impedimento=proximo.impedimento||'';
   alvo.impedimentoOutro=impedimentoOutroValido(proximo.impedimento, proximo.impedimentoOutro);
   alvo.contatoFeitoEm=agoraISO(); alvo.contatoFeitoPor=usuario;
@@ -2214,7 +2226,7 @@ function darBaixaNoRetorno(alvo, proximo){
 }
 function textoDoProximo(proximo){
   if(!proximo) return '';
-  return ' · próximo contato: '+(proximo.data?fmtData(proximo.data):'sem data');
+  return ' · próximo contato: '+(proximo.data?fmtData(proximo.data):(proximo.semRetorno?'sem retorno, o cliente vai procurar':'sem data'));
 }
 function registrarResultadoWhats(id, resposta, obs, proximo){
   const o=ativos().find(function(x){ return x.id===id; });
@@ -3742,7 +3754,7 @@ function htmlRelatorio(){
     if(faltaValorPerdido.length) avisosRel.push([faltaValorPerdido, ' perdido(s) sem valor: o valor dos perdidos fica menor do que foi.']);
     const semContexto=abertosTab.filter(function(o){ return !o.contexto && !o.interesse; });
     if(semContexto.length) avisosRel.push([semContexto, ' em aberto sem contextualização.']);
-    const semData=abertosTab.filter(function(o){ return !o.retorno; });
+    const semData=abertosTab.filter(function(o){ return !o.retorno && !semRetornoMarcado(o); });
     if(semData.length) avisosRel.push([semData, ' em aberto sem data de próximo contato.']);
     const semImpedimento=abertosTab.filter(function(o){ return !impedimentoDe(o.impedimento); });
     if(semImpedimento.length) avisosRel.push([semImpedimento, ' em aberto sem impedimento marcado.']);
@@ -4817,6 +4829,7 @@ function novoNegocio(){
   ['o-cliente','o-telefone','o-email','o-cidade','o-bairro','o-interesse','o-valor','o-retorno','o-retorno-oque','o-obs','o-nota',
    'o-temperatura','o-previsao','o-pagamento','o-parcelas','o-ind-nome','o-ind-contato','o-ind-comissao']
     .forEach(function(id){ p(id,''); });
+  document.getElementById('o-sem-retorno').checked=false; marcarSemRetorno();
   mostrarTemperaturaAutomatica(null);   // negocio novo entra na automatica (quente)
   mostrarContatoWhatsNaFicha(null);
   document.getElementById("o-contexto").value="";
@@ -4861,7 +4874,7 @@ function abrirFicha(id){
   p('o-cidade',o.cidade); p('o-bairro',o.bairro); p('o-origem',o.origem||''); p('o-origem-outro',o.origemOutro||''); mostrarOrigemOutro();
   p('o-interesse',o.interesse); p('o-valor',fmtValorCampo(o.valor));
   p('o-etapa',etapaDe(o.etapa)?o.etapa:etapaInicialDoFunil(funilDoNegocio(o))); p('o-motivo',o.motivoPerda||'');
-  p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); preencherImpedimentoDaFicha(o.impedimento); p('o-impedimento-outro',o.impedimentoOutro||''); mostrarImpedimentoOutro(); p('o-obs',o.obs); p('o-nota','');
+  p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); document.getElementById('o-sem-retorno').checked=semRetornoMarcado(o); marcarSemRetorno(); preencherImpedimentoDaFicha(o.impedimento); p('o-impedimento-outro',o.impedimentoOutro||''); mostrarImpedimentoOutro(); p('o-obs',o.obs); p('o-nota','');
   mostrarContatoWhatsNaFicha(o);
   document.getElementById("o-contexto").value=o.contexto||"";
   mostrarTemperaturaAutomatica(o);
@@ -4951,6 +4964,7 @@ function travarFicha(travar){
     if(el.id==='o-vendedor' && !podeGerenciar() && !(ehOrcamentista() && !fichaId)) { el.disabled=true; return; }
     el.disabled=travar;
   });
+  if(!travar) marcarSemRetorno();   // a data fica travada se "Sem retorno" estiver marcado
 }
 async function fecharFicha(){
   if(_notasNovas.length && !await confirmarSistema('Há contato anotado que ainda não foi salvo.\n\nFechar e perder essa anotação?')) return;
@@ -4959,6 +4973,12 @@ async function fecharFicha(){
   fichaId=null; _notasNovas=[]; _anexosPendentes=[];
 }
 
+function marcarSemRetorno(){
+  const cx=document.getElementById('o-sem-retorno'), dt=document.getElementById('o-retorno');
+  if(cx.checked) dt.value='';
+  dt.disabled=cx.checked;
+  dt.style.opacity=cx.checked?'.5':'';
+}
 function lerFicha(){
   const v=function(id){ return String(document.getElementById(id).value||'').trim(); };
   return {
@@ -4966,7 +4986,8 @@ function lerFicha(){
     cidade:v('o-cidade'), bairro:v('o-bairro'), origem:v('o-origem'), origemOutro:ehOrigemOutro(v('o-origem'))?v('o-origem-outro').slice(0,80):'',
     interesse:document.getElementById('o-interesse').value.trim(),
     valor:lerValor(v('o-valor')), etapa:v('o-etapa'), motivoPerda:v('o-motivo'),
-    retorno:v('o-retorno'), retornoOQue:v('o-retorno-oque'), impedimento:(impedimentoDe(v('o-impedimento'))?v('o-impedimento'):''), impedimentoOutro:impedimentoOutroValido(v('o-impedimento'), v('o-impedimento-outro')),
+    retorno:(document.getElementById('o-sem-retorno').checked?'':v('o-retorno')),
+    semRetorno:!!(document.getElementById('o-sem-retorno').checked && !v('o-retorno')), retornoOQue:v('o-retorno-oque'), impedimento:(impedimentoDe(v('o-impedimento'))?v('o-impedimento'):''), impedimentoOutro:impedimentoOutroValido(v('o-impedimento'), v('o-impedimento-outro')),
     obs:document.getElementById('o-obs').value.trim(),
     contexto:document.getElementById('o-contexto').value.trim().slice(0,300),
     vendedor:(podeGerenciar()||ehOrcamentista())?v('o-vendedor'):usuarioLogin,
@@ -5021,9 +5042,9 @@ async function salvarFicha(){
   // 18/12/2026). Data no passado so passa se ja estava gravada assim (os
   // negocios atuais mantem a data que tem).
   if(!jaAnonimizado && etapaDe(f.etapa).tipo==='aberta'){
-    if(!f.retorno){ aviso('Falta a data do próximo retorno','Escolha a data do próximo retorno.'); focarNaFicha('o-retorno'); return; }
+    if(!f.retorno && !f.semRetorno){ aviso('Falta a data do próximo retorno','Escolha a data do próximo retorno ou marque “Sem retorno: o cliente vai procurar”.'); focarNaFicha('o-retorno'); return; }
     const antes=fichaId?(((dados.oportunidades||[]).find(function(x){ return x.id===fichaId; })||{}).retorno||''):'';
-    if(f.retorno<hojeISO() && f.retorno!==antes){ aviso('Data no passado','A data do próximo retorno não pode ser antes de hoje.'); focarNaFicha('o-retorno'); return; }
+    if(f.retorno && f.retorno<hojeISO() && f.retorno!==antes){ aviso('Data no passado','A data do próximo retorno não pode ser antes de hoje.'); focarNaFicha('o-retorno'); return; }
   }
   if(f.impedimento==='outros' && !f.impedimentoOutro){ aviso('Falta o impedimento','Você escolheu “Outros”: escreva qual é o impedimento.'); focarNaFicha('o-impedimento-outro'); return; }
   // Guarda contra CPF digitado por engano (LGPD: o CRM nao guarda documento).
