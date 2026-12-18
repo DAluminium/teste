@@ -657,13 +657,14 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div id="b-retorno" data-aba="comercial">
       <div class="secao">Próximo retorno</div>
       <div class="form-grid" id="o-retorno-grid">
-        <div class="fg"><label for="o-retorno">Quando *</label><input id="o-retorno" type="date"></div>
+        <div class="fg"><label for="o-retorno">Quando *</label><input id="o-retorno" type="date">
+          <span id="o-retorno-vencido" class="dica" style="display:none;color:var(--red)"></span></div>
         <!-- "O que fazer" escondido a pedido do Vitor (18/12/2026). Continua na
              página para não apagar o texto já gravado. -->
         <div class="fg" style="display:none"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
         <div class="fg" id="fg-impedimento"><label for="o-impedimento">Impedimento *</label><select id="o-impedimento" onchange="mostrarImpedimentoOutro()"><option value="">—</option></select>
           <input id="o-impedimento-outro" maxlength="120" placeholder="Qual? Escreva o que está segurando o negócio" style="display:none;margin-top:6px"></div>
-        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir. Deixe em branco se não houver retorno combinado.</span></div>
+        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir.</span></div>
       </div>
 
       </div>
@@ -4817,6 +4818,7 @@ function novoNegocio(){
   ['o-cliente','o-telefone','o-email','o-cidade','o-bairro','o-interesse','o-valor','o-retorno','o-retorno-oque','o-obs','o-nota',
    'o-temperatura','o-previsao','o-pagamento','o-parcelas','o-ind-nome','o-ind-contato','o-ind-comissao']
     .forEach(function(id){ p(id,''); });
+  document.getElementById('o-retorno-vencido').style.display='none';
   mostrarTemperaturaAutomatica(null);   // negocio novo entra na automatica (quente)
   mostrarContatoWhatsNaFicha(null);
   document.getElementById("o-contexto").value="";
@@ -4861,7 +4863,14 @@ function abrirFicha(id){
   p('o-cidade',o.cidade); p('o-bairro',o.bairro); p('o-origem',o.origem||''); p('o-origem-outro',o.origemOutro||''); mostrarOrigemOutro();
   p('o-interesse',o.interesse); p('o-valor',fmtValorCampo(o.valor));
   p('o-etapa',etapaDe(o.etapa)?o.etapa:etapaInicialDoFunil(funilDoNegocio(o))); p('o-motivo',o.motivoPerda||'');
-  p('o-retorno',o.retorno); p('o-retorno-oque',o.retornoOQue); preencherImpedimentoDaFicha(o.impedimento); p('o-impedimento-outro',o.impedimentoOutro||''); mostrarImpedimentoOutro(); p('o-obs',o.obs); p('o-nota','');
+  // Retorno que ja passou abre vazio (o Vitor, 18/12/2026): a vendedora escolhe
+  // a nova data. A data antiga continua gravada ate alguem salvar.
+  const retVencido=!!(o.retorno && tipoDe(o)==='aberta' && String(o.retorno).slice(0,10)<hojeISO());
+  p('o-retorno',retVencido?'':o.retorno);
+  const avRet=document.getElementById('o-retorno-vencido');
+  avRet.textContent=retVencido?'O retorno de '+fmtData(o.retorno)+' já passou: escolha a nova data.':'';
+  avRet.style.display=retVencido?'block':'none';
+  p('o-retorno-oque',o.retornoOQue); preencherImpedimentoDaFicha(o.impedimento); p('o-impedimento-outro',o.impedimentoOutro||''); mostrarImpedimentoOutro(); p('o-obs',o.obs); p('o-nota','');
   mostrarContatoWhatsNaFicha(o);
   document.getElementById("o-contexto").value=o.contexto||"";
   mostrarTemperaturaAutomatica(o);
