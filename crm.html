@@ -289,12 +289,12 @@ table.tab th{background:#3B2416;color:#fff;border-bottom:0}
 .etq-temp{display:inline-block;white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.03em;color:var(--tc);background:var(--tf);border:1px solid var(--tc);border-radius:12px;padding:2px 8px}
 tr.bloco-temp-cab td{background:var(--tc);color:#fff;font-weight:700;font-size:13px;cursor:pointer;padding:7px 12px}
 tr.bloco-temp-cab td span{float:right;font-weight:600;font-size:12px}
-tr.linha-temp td{background:var(--tf)}
+/* Fundo tingido das linhas saiu a pedido do Vitor (18/12/2026): fica so a faixa. */
 tr.linha-temp td:first-child{box-shadow:inset 4px 0 0 var(--tc)}
 tr.ver-mais-temp td{text-align:center;font-size:12px;font-weight:700;color:var(--tc);cursor:pointer;padding:6px}
 tr.ver-mais-temp td:hover{text-decoration:underline}
 /* Modo escuro: os tons vem no style da linha e o tema.js nao os ve (18/12/2026) */
-html[data-tema="escuro"] .linha-temp,html[data-tema="escuro"] .card-temp,html[data-tema="escuro"] .etq-temp{--tf:color-mix(in srgb,var(--tc) 22%,rgb(28,31,36)) !important}
+html[data-tema="escuro"] .card-temp,html[data-tema="escuro"] .etq-temp{--tf:color-mix(in srgb,var(--tc) 22%,rgb(28,31,36)) !important}
 html[data-tema="escuro"] .etq-temp,html[data-tema="escuro"] .card-temp-num,html[data-tema="escuro"] .card-temp-nome,html[data-tema="escuro"] .card-temp-ver,html[data-tema="escuro"] tr.ver-mais-temp td{color:color-mix(in srgb,var(--tc) 65%,rgb(255,255,255)) !important}
 html[data-tema="escuro"] .card-temp-ver{background:transparent !important}
 /* ---- Quadro fisico (mural de cortica), prompt mestre do Vitor 18/12/2026 ----
@@ -889,10 +889,24 @@ function avancouDeEtapa(deId, paraId){
   if(ETAPAS_QUE_ESFRIAM.indexOf(paraId)>=0) return false;
   if(ETAPAS_QUE_ESFRIAM.indexOf(deId)>=0){ const e=etapaDe(paraId); return !!e && e.tipo==='aberta'; }
   const l=etapasDoFunil(fa).map(function(e){ return e.id; });
-  const a=l.indexOf(deId), b=l.indexOf(paraId);
+  // Etapa retirada conta como se estivesse logo depois da que tomou o lugar.
+  const posicao=function(id){
+    const i=l.indexOf(id); if(i>=0) return i;
+    const r=ETAPAS_RETIRADAS_1812.find(function(x){ return x.id===id; });
+    const j=r?l.indexOf(r.depoisDe):-1;
+    return j>=0?j+0.5:-1;
+  };
+  const a=posicao(deId), b=posicao(paraId);
   return a>=0 && b>=0 && b>a;
 }
-function etapaPeloNome(nome){ return etapas().find(function(e){ return e.nome===nome; })||null; }
+function etapaPeloNome(nome){
+  const e=etapas().find(function(x){ return x.nome===nome; });
+  if(e) return e;
+  // Etapas retiradas em 18/12/2026: o nome continua conhecido, para a
+  // temperatura de quem passou por elas nao mudar.
+  const r=ETAPAS_RETIRADAS_1812.find(function(x){ return x.nome===nome; });
+  return r?{id:r.id, nome:r.nome, tipo:'aberta', funil:'vendas'}:null;
+}
 // A data em que a contagem comeca: a entrada ou o ultimo avanco de etapa.
 function inicioDaTemperatura(o){
   let inicio=String(o.criadoEm||'').slice(0,10);
@@ -1475,6 +1489,36 @@ function etapasPadraoNovas(){ return ETAPAS_ORCAMENTO_PADRAO.concat(ETAPAS_PADRA
 // a tela tira de novo. Etapa criada no Cadastros tem id aleatorio ('e...'),
 // entao isto nunca apaga uma etapa nova com o mesmo nome.
 const ETAPA_RETIRADA='contato', ETAPA_NO_LUGAR='visita';
+// "Perto de fechar" e "Sem resposta" sairam do funil em 18/12/2026 (prompt
+// mestre do Vitor, confirmado por ele). Nenhum negocio e apagado: cada um
+// volta para a etapa anterior (a sugestao do proprio pedido) e ganha uma
+// anotacao. Roda sempre, como a do Primeiro contato: se uma tela antiga
+// gravar a etapa de volta, ela sai de novo.
+const ETAPAS_RETIRADAS_1812=[
+  {id:'perto',       nome:'Perto de fechar', destino:'negociacao',        depoisDe:'negociacao'},
+  {id:'semresposta', nome:'Sem resposta',    destino:'aguardandocliente', depoisDe:'aguardandocliente', impedimento:'semresposta'}
+];
+function tirarEtapasRetiradas(d){
+  ETAPAS_RETIRADAS_1812.forEach(function(r){
+    const antiga=d.etapas.find(function(e){ return e && e.id===r.id; });
+    if(!antiga) return;
+    const destino=d.etapas.find(function(e){ return e && e.id===r.destino; }) ||
+      d.etapas.find(function(e){ return e && e.id!==r.id && (e.funil||'vendas')==='vendas' && e.tipo==='aberta'; });
+    if(!destino) return;
+    d.oportunidades.forEach(function(o){
+      if(!o || o.etapa!==r.id) return;
+      o.etapa=destino.id;
+      if(r.impedimento) o.impedimento=r.impedimento;
+      if(!Array.isArray(o.notas)) o.notas=[];
+      const idNota='retirada-'+r.id+'-'+o.id;
+      // Texto fora do formato "X" → "Y". de proposito: nao mexe na temperatura.
+      if(!o.notas.some(function(n){ return n && n.id===idNota; }))
+        o.notas.push({id:idNota, ts:new Date().toISOString(), por:'Sistema', tipo:'etapa',
+          texto:'A etapa '+(antiga.nome||r.nome)+' saiu do funil: o negócio passou para '+destino.nome+(r.impedimento?' (impedimento: Cliente sem resposta)':'')+'.'});
+    });
+    d.etapas=d.etapas.filter(function(e){ return !e || e.id!==r.id; });
+  });
+}
 function tirarPrimeiroContato(d){
   if(!d.etapas.some(function(e){ return e && e.id===ETAPA_RETIRADA; })) return;
   const destino=d.etapas.find(function(e){ return e && e.id===ETAPA_NO_LUGAR; }) ||
@@ -1525,6 +1569,7 @@ function arrumar(d){
     d.etapaAguardando=true;
   }
   tirarPrimeiroContato(d);
+  tirarEtapasRetiradas(d);
   if(!Array.isArray(d.origens)||!d.origens.length) d.origens=ORIGENS_PADRAO.slice();
   if(!Array.isArray(d.motivosPerda)||!d.motivosPerda.length) d.motivosPerda=MOTIVOS_PADRAO.slice();
   return d;
