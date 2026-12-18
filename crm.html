@@ -2963,7 +2963,9 @@ function etiquetaSemContato(o){
 // Mural de cortica: colunas = etapas em aberto do funil, faixas = temperatura.
 // Tudo calculado com dados que o CRM ja tem; nada novo e gravado aqui.
 // Para voltar ao Quadro antigo em colunas: QUADRO_MURAL=false.
-const QUADRO_MURAL=true;
+// 18/12/2026: desligado a pedido do Vitor (as vendedoras nao se adaptaram ao
+// mural); voltou o Quadro em colunas. Os cartoes de temperatura continuam.
+const QUADRO_MURAL=false;
 const POSTIT_COR={quente:'#FFD8C9', morno:'#FFF1A8', frio:'#CFE5FB'};
 const COR_LT={entrada:'rgb(107,114,128)', etapa:'rgb(139,69,19)', contato:'rgb(37,99,235)', retorno:'rgb(21,128,61)', atrasado:'rgb(220,38,38)'};
 const DIAS_SEM_CONTATO_ALERTA=7;
@@ -3511,6 +3513,20 @@ function htmlLista(){
   // Blocos por temperatura (18/12/2026): sem "Ordenar" escolhido, dentro de cada
   // bloco vem do mais antigo (mais dias na temperatura) para o mais recente.
   const ordemEscolhida=(document.getElementById('f-ordem')||{}).value||'';
+  const comVendedorSimples=(podeGerenciar()||ehOrcamentista());
+  // Lista SEM blocos (o Vitor pediu a volta, 18/12/2026: as vendedoras nao se
+  // adaptaram). Tabela unica como antes, com a coluna Temp.; os cartoes de
+  // temperatura em cima continuam. Para voltar aos blocos: LISTA_EM_BLOCOS=true.
+  if(!LISTA_EM_BLOCOS){
+    const simples=filtrados().sort(function(a,b){ return compararDaLista(a, b, ordemEscolhida||'entrada', hojeLista); });
+    if(!simples.length) return vazio('Nada encontrado', ativos().length?'Mude a busca ou os filtros.':'Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
+    return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
+      '<th>Temp.</th><th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th><th>Próximo contato</th><th>Impedimento</th>'+
+      (comVendedorSimples?'<th>Vendedor</th>':'')+'<th>Entrada</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
+      simples.map(function(o){ return linhaDaLista(o, hojeLista, comVendedorSimples, '', false); }).join('')+
+      '</tbody></table></div>'+
+      '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+simples.length+' negócio'+(simples.length>1?'s':'')+'.</div>';
+  }
   const lista=filtrados().sort(function(a,b){
     if(!ordemEscolhida){
       const da=diasDaTemperatura(a, hojeLista), db=diasDaTemperatura(b, hojeLista);
@@ -3558,6 +3574,7 @@ function htmlLista(){
     '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+lista.length+' negócio'+(lista.length>1?'s':'')+'.</div>';
 }
 const LISTA_POR_BLOCO=3;
+const LISTA_EM_BLOCOS=false;   // 18/12/2026: blocos por temperatura desligados (Vitor)
 let blocosAbertosLista=[];
 function verMaisDoBloco(id){
   const i=blocosAbertosLista.indexOf(id);
