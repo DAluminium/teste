@@ -2396,8 +2396,9 @@ async function carregarVendedores(){
     // vende. So volta a aparecer se algum negocio estiver em nome dele (ver
     // vendedoresConhecidos), senao esses negocios sumiriam do filtro.
     _vendedores=((d&&d.usuarios)||[]).filter(function(u){
+      // Admin marcado "Vende" entra (pedido do Ander, 18/12/2026, para a Aretusa).
       return u && u.active!==false && u.username && Array.isArray(u.modulos) && u.modulos.indexOf('crm')>=0 &&
-        String(u.role||'').toLowerCase()!=='admin';
+        (String(u.role||'').toLowerCase()!=='admin' || u.vende===true);
     }).map(function(u){ return {u:String(u.username).toLowerCase(), n:u.name||u.username, w:u.whatsapp||'', r:String(u.role||'').toLowerCase(),
       vende:(typeof u.vende==='boolean')?u.vende:undefined}; });
   }catch(e){}
