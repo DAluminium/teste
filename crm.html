@@ -3825,8 +3825,9 @@ function htmlRelatorio(){
   const abertosTab=(!sit || sit==='aberta')?abertosRel:[];
   const valorInteiro=function(v){ return Number(v)>0?'R$ '+Math.round(Number(v)).toLocaleString('pt-BR'):'—'; };
   // Na tela e no papel so o icone de temperatura vai junto do nome (sem legenda).
-  const celCliente=function(o){
-    const t=temperaturaDe(temperaturaParaRelatorio(o, hojeRel));
+  // semTemperatura: "Negocios encerrados" sem o icone (pedido do Vitor, 18/12/2026).
+  const celCliente=function(o, semTemperatura){
+    const t=semTemperatura?null:temperaturaDe(temperaturaParaRelatorio(o, hojeRel));
     return '<td class="c-cli"><b>'+(t?'<span title="'+esc(t.nome)+'">'+t.icone+'</span> ':'')+esc(o.cliente||'—')+'</b>'+
       (o.origem?'<div class="neg-linha"><i>'+esc(textoDaOrigem(o))+'</i></div>':'')+'</td>';
   };
@@ -3891,7 +3892,7 @@ function htmlRelatorio(){
       (enc.length?'<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
         '<th class="c-cli">Cliente</th><th>Resultado</th><th class="c-mot">Motivo</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th>Entrou</th><th>Encerrou</th></tr></thead><tbody>'+
         enc.map(function(o){
-          return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o)+
+          return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o, true)+
             '<td>'+(tipoDe(o)==='ganho'?'Fechado':'Perdido')+'</td>'+
             '<td>'+(o.motivoPerda?esc(o.motivoPerda):'—')+'</td>'+
             '<td>'+nomeVend(o)+'</td>'+
