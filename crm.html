@@ -276,8 +276,13 @@ table.tab th{background:#3B2416;color:#fff;border-bottom:0}
 .painel .campo>label{font-size:11px;font-weight:700;color:var(--gray-6)}
 .painel .filtro,.painel .busca{font-size:13px;min-height:38px;border-color:#B8BDC4}
 .cards-temp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.card-temp{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--gray-2);border-top:4px solid var(--tc);border-radius:10px;padding:10px 14px;cursor:pointer;font-family:inherit;text-align:left;color:var(--gray-6)}
-.card-temp:hover{box-shadow:var(--shadow)}
+.card-temp{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E3E5E8;border-top:4px solid var(--tc);box-shadow:0 2px 8px rgba(0,0,0,.09);border-radius:10px;padding:10px 14px;cursor:pointer;font-family:inherit;text-align:left;color:var(--gray-6)}
+.card-temp:hover{box-shadow:0 4px 12px rgba(0,0,0,.14)}
+/* Borda escrita com var() vira branca no modo escuro (o tema.js nao a entende):
+   aqui as bordas usam cor fixa. Sombra leve no claro (pedido do Vitor, 18/12/2026). */
+.tabela-cx{box-shadow:0 2px 8px rgba(0,0,0,.08)}
+html[data-tema="escuro"] .card-temp{border-color:color-mix(in srgb,var(--tc) 35%,rgb(40,44,52)) !important;box-shadow:none}
+html[data-tema="escuro"] .tabela-cx{box-shadow:none}
 .card-temp.on{background:var(--tf);box-shadow:0 0 0 2px var(--tc)}
 .card-temp.apagado{opacity:.55}
 .card-temp>i{font-style:normal;font-size:24px;width:44px;height:44px;border-radius:10px;background:var(--tf);display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -350,7 +355,7 @@ html[data-tema="escuro"] .card-temp-ver{background:transparent !important}
 .gaveta-grade{display:grid;grid-template-columns:repeat(6,minmax(175px,1fr));gap:18px 14px;max-height:540px;overflow:auto;padding:10px 6px 6px}
 .gaveta-rodape{text-align:center;font-size:11.5px;font-weight:700;color:var(--tc);margin-top:6px}
 .encerrados-faixa{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
-.enc-caixa{flex:1;min-width:200px;background:var(--white,#fff);border:1px solid var(--gray-2);border-top:4px solid var(--c);border-radius:8px;padding:8px 12px;font-size:12.5px}
+.enc-caixa{flex:1;min-width:200px;background:var(--white,#fff);border:1px solid #E3E5E8;border-top:4px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.08);border-radius:8px;padding:8px 12px;font-size:12.5px}
 .legenda-lt{font-size:11.5px;color:var(--gray-5);margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .legenda-lt i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 html[data-tema="escuro"] .gaveta{background:rgb(40,36,33)}
