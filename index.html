@@ -2648,6 +2648,7 @@ function renderUserList(){
       <button class="act" onclick="toggleUsuario(${i})" title="${u.active!==false?'Desativar':'Ativar'}">${u.active!==false?'🔒':'🔓'}</button>
       <button class="act act-del" onclick="removeUsuario(${i})"><svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>`
       :soModulosDe(u)?`<button class="act act-edit" onclick="editUsuario(${i})" title="Mudar os módulos"><svg class="icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>`
+      :podeMarcarVendeEm(u)?`<button class="act" onclick="alternarVendeDoAdmin(${i})" title="${vendeNoCrm(u)?'Tirar do CRM como vendedor':'Aparecer no CRM como vendedor'}" style="width:auto;padding:0 8px;font-size:11px;white-space:nowrap">${vendeNoCrm(u)?'💼 Tirar Vende':'💼 Marcar Vende'}</button>`
       :`<span style="font-size:10.5px;color:var(--gray-4);white-space:nowrap" title="${String(u.username||'').toLowerCase()===meuUsuario()?'Para trocar a própria senha, use Alterar minha senha':'Cadastrado por outra pessoa, ou acima de você na hierarquia'}">${String(u.username||'').toLowerCase()===meuUsuario()?'você':'não é seu'}</span>`}
     </div>`).join('');
 }
@@ -2878,6 +2879,27 @@ async function salvarEdicaoUsuario(){
   fecharEdicaoUsuario();
   renderUserList();
   avisoSistema('Usuário atualizado! ✅');
+}
+
+// Admin marca "Vende" em OUTRO admin (Ander, 18/12/2026, para a Aretusa).
+// O resto do cadastro de um admin continua fechado para os outros admins.
+// O proprio cadastro o Worker nao deixa mudar, por isso fica de fora.
+function podeMarcarVendeEm(u){
+  return !!u && souAdmin() && nivelDe(u.role)===NIVEL.admin &&
+         String(u.username||'').toLowerCase()!==meuUsuario();
+}
+async function alternarVendeDoAdmin(idx){
+  const u=portalData.usuarios[idx];
+  if(!podeMarcarVendeEm(u)){ avisoSistema('Você não pode mudar este usuário.'); return; }
+  const vende=!vendeNoCrm(u);
+  u.vende=vende;
+  if(vende){
+    if(!Array.isArray(u.modulos)) u.modulos=['compras'];
+    if(u.modulos.indexOf('crm')<0) u.modulos.push('crm');
+  }
+  await savePortalData();
+  renderUserList();
+  avisoSistema(vende?'Pronto: '+u.name+' aparece como vendedor no CRM. ✅':'Pronto: '+u.name+' saiu da lista de vendedores do CRM.');
 }
 
 async function toggleUsuario(idx){
