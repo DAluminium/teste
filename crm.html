@@ -359,7 +359,6 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <button class="view-btn" id="vb-funil" onclick="setView('funil')">Quadro</button>
         <button class="view-btn" id="vb-lista" onclick="setView('lista')">Lista</button>
         <button class="view-btn" id="vb-retornos" onclick="setView('retornos')">Retornos<span id="conta-retornos"></span></button>
-        <button class="view-btn" id="vb-parados" data-so-gestor onclick="setView('parados')" title="Negócios em aberto sem mudar de etapa há muito tempo">Parados<span id="conta-parados"></span></button>
         <button class="view-btn" id="vb-relatorio" onclick="setView('relatorio')">Relatório</button>
         <button class="view-btn" id="vb-lixeira" data-so-gestor onclick="setView('lixeira')">Lixeira</button>
         <button class="view-btn" id="vb-solicitacoes" style="display:none" onclick="setView('solicitacoes')">Solicitações<span id="conta-solicitacoes"></span></button>
@@ -497,7 +496,9 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label for="o-etapa">Etapa *</label><select id="o-etapa" onchange="mostrarMotivo();mostrarPrazoNaFicha()"></select></div>
         <div class="fg"><label for="o-valor">Valor (R$) <span id="o-valor-obrig">*</span></label><input id="o-valor" inputmode="decimal" placeholder="0,00" oninput="mostrarRecebimentoNaFicha()"></div>
         <div class="fg"><label for="o-temperatura">Temperatura</label><select id="o-temperatura" title="Automática: até 15 dias Quente, até 30 Morno, depois Frio; avançar de etapa volta a Quente. Escolha outra para fixar na mão."></select></div>
-        <div class="fg"><label for="o-previsao">Previsão de fechamento</label><input id="o-previsao" type="date" oninput="mostrarPrazoNaFicha()" onchange="mostrarPrazoNaFicha()" title="Quando o cliente deve fechar e pagar.">
+        <!-- Previsão de fechamento escondida a pedido do Vitor (18/12/2026: "é um
+             chute"). Continua na página para não apagar a data já gravada. -->
+        <div class="fg" style="display:none"><label for="o-previsao">Previsão de fechamento</label><input id="o-previsao" type="date" oninput="mostrarPrazoNaFicha()" onchange="mostrarPrazoNaFicha()" title="Quando o cliente deve fechar e pagar.">
           <span id="o-previsao-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
         <!-- Forma de pagamento e Parcelas escondidas a pedido do Vitor (17/12/2026).
              Continuam na página para manter o que já está gravado em cada negócio. -->
@@ -2147,7 +2148,7 @@ function filtrados(){
   const etapa=(view==='lista')?((document.getElementById('f-etapa')||{}).value||''):'__todas';
   // Quadro e Lista mostram um funil por vez; Retornos e Lixeira, os dois.
   const soDoFunil=(view==='funil'||view==='lista');
-  const per=(view==='parados')?null:periodoDaTela();   // Parados e a foto de agora
+  const per=periodoDaTela();
   return ativos().filter(function(o){
     if(soDoFunil && funilDoNegocio(o)!==funilAtual) return false;
     if(vend && o.vendedor!==vend) return false;
@@ -2180,11 +2181,13 @@ function setFunil(f){
   render();
 }
 function setView(v){
-  if((v==='lixeira'||v==='parados') && !podeGerenciar()) v='funil';
+  // A aba Parados (17/12/2026) saiu em 18/12/2026: decidiram manter os Retornos.
+  if(v==='parados') v='retornos';
+  if(v==='lixeira' && !podeGerenciar()) v='funil';
   if(v==='solicitacoes' && String(papel||'').toLowerCase()!=='admin') v='funil';
   view=v;
   try{ localStorage.setItem('dalum-crm-view',v); }catch(e){}
-  ['funil','lista','retornos','parados','relatorio','lixeira','solicitacoes'].forEach(function(x){
+  ['funil','lista','retornos','relatorio','lixeira','solicitacoes'].forEach(function(x){
     const b=document.getElementById('vb-'+x); if(b) b.classList.toggle('active',x===v);
   });
   document.getElementById('cx-etapa').style.display=(v==='lista')?'':'none';
@@ -2488,7 +2491,6 @@ function render(){
   if(!el) return;
   if(view==='lista') el.innerHTML=htmlLista();
   else if(view==='retornos') el.innerHTML=htmlRetornos();
-  else if(view==='parados') el.innerHTML=htmlParados();
   else if(view==='lixeira') el.innerHTML=htmlLixeira();
   else if(view==='relatorio') el.innerHTML=htmlRelatorio();
   else if(view==='solicitacoes') el.innerHTML=htmlSolicitacoes();
@@ -2498,7 +2500,11 @@ function render(){
 
 // Cartao "A receber" (item 6 do Vitor). So aparece quando ha algo a mostrar,
 // para nao ocupar espaco enquanto ninguem preencheu forma de pagamento.
+// Previsao de recebimento saiu junto com a previsao de fechamento (18/12/2026):
+// a conta das vendas em aberto parte dessa data. Ligar so se a data voltar.
+const MOSTRAR_PREVISAO_RECEBIMENTO=false;
 function cardAReceber(lista, hoje){
+  if(!MOSTRAR_PREVISAO_RECEBIMENTO && !RECEBIDO_PELO_FINANCEIRO) return '';
   const rec=resumoRecebimentos(lista, hoje);
   if(!RECEBIDO_PELO_FINANCEIRO){
     if(!rec.previsto) return '';
@@ -2553,9 +2559,6 @@ function renderNumeros(){
     cardDaMeta(vend);
   const c=document.getElementById('conta-retornos');
   if(c) c.innerHTML=venc.length?'<span class="conta">'+venc.length+'</span>':'';
-  const cp=document.getElementById('conta-parados');
-  if(cp){ const np=podeGerenciar()?ativos().filter(function(o){ return estaParado(o, hoje); }).length:0;
-    cp.innerHTML=np?'<span class="conta">'+np+'</span>':''; }
 }
 // Meta do mes: o vendedor ve a dele; o gerente ve a da equipe (ou a do
 // vendedor escolhido no filtro). Sem meta cadastrada, o cartao nao aparece.
@@ -3047,99 +3050,6 @@ async function retornoFeito(id){
      detalhe:[etapaNova?'etapa: '+etapaNova.nome:'', r.proximo.data?'próximo: '+fmtData(r.proximo.data):''].filter(Boolean).join(' · ')});
 }
 
-// ---- PARADOS (pedido do Vitor, 17/12/2026) ----
-// Negocio em aberto que esta na mesma etapa ha DIAS_PARADO dias ou mais. As
-// vendedoras atualizam a ficha (etapa e contextualizacao), entao quem ve esta
-// tela (gerente e admin) sabe onde parou. Sai daqui sozinho ao mudar de etapa.
-const DIAS_PARADO=15;
-// Desde quando esta na etapa atual: `etapaDesde` (gravado ao mudar) ou, em
-// negocio antigo, a ultima anotacao de mudanca de etapa, ou a entrada no CRM.
-function entradaNaEtapa(o){
-  if(o.etapaDesde) return o.etapaDesde;
-  const mud=(o.notas||[]).filter(function(n){ return n && n.tipo==='etapa' && n.ts; })
-    .map(function(n){ return String(n.ts); }).sort();
-  return mud.length?mud[mud.length-1]:o.criadoEm;
-}
-function diasParado(o, hoje){
-  if(tipoDe(o)!=='aberta') return null;
-  const n=diasDesdeData(entradaNaEtapa(o), hoje);
-  return n===null?null:Math.max(0,n);
-}
-function estaParado(o, hoje){ const n=diasParado(o, hoje); return n!==null && n>=DIAS_PARADO; }
-function htmlParados(){
-  const hoje=hojeISO();
-  const lista=filtrados().filter(function(o){ return estaParado(o, hoje); })
-    .sort(function(a,b){ return diasParado(b,hoje)-diasParado(a,hoje); });
-  if(!lista.length) return vazio('Nenhum negócio parado','Nenhum negócio em aberto está na mesma etapa há '+DIAS_PARADO+' dias ou mais.');
-  return '<div style="display:flex;align-items:flex-start;gap:10px;margin:0 0 10px">'+
-      '<div class="dica" style="flex:1;font-size:12.5px;color:var(--gray-5)">Negócios em aberto que estão na mesma etapa há <b>'+DIAS_PARADO+' dias ou mais</b>, '+
-      'do mais parado para o menos. Saem daqui quando mudam de etapa. Clique para abrir a ficha.</div>'+
-      '<button class="btn" type="button" onclick="imprimirParados()" title="Folha A4 só com esta tabela">🖨 Imprimir</button></div>'+
-    '<div class="tabela-cx"><table class="tab"><thead><tr><th>Cliente</th><th>Etapa</th><th>Parado há</th><th>Contextualização</th><th>Impedimento</th><th>Valor</th><th>Vendedor</th></tr></thead><tbody>'+
-    lista.map(function(o){
-      const d=diasParado(o,hoje);
-      return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')" style="cursor:pointer"><td><b>'+esc(o.cliente||'—')+'</b></td>'+
-        '<td>'+pillDe(o.etapa)+'</td>'+
-        '<td style="white-space:nowrap;font-weight:700;color:'+(d>=2*DIAS_PARADO?'var(--red)':'var(--amber)')+'">'+d+' dias</td>'+
-        '<td style="min-width:220px;font-size:12.5px">'+(o.contexto?esc(o.contexto):'<span style="color:var(--gray-4)">sem contextualização</span>')+'</td>'+
-        '<td>'+(textoDoImpedimento(o)?esc(textoDoImpedimento(o)):'—')+'</td>'+
-        '<td style="white-space:nowrap">'+(fmtMoeda(o.valor)||'—')+'</td>'+
-        '<td>'+esc(o.vendedorNome||o.vendedor||'')+'</td></tr>';
-    }).join('')+'</tbody></table></div>';
-}
-
-// Impressao dos Parados (pedido do Vitor, 17/12/2026: ele imprime e entrega).
-// Monta a folha a partir dos dados, nao da tela: so a tabela, sem telefone.
-function imprimirParados(){
-  if(!podeGerenciar()) return;
-  const hoje=hojeISO();
-  const lista=filtrados().filter(function(o){ return estaParado(o, hoje); })
-    .sort(function(a,b){ return diasParado(b,hoje)-diasParado(a,hoje); });
-  if(!lista.length){ aviso('Nada para imprimir','Nenhum negócio parado com os filtros da tela.'); return; }
-  const w=window.open('','_blank');
-  if(!w){ aviso('Janela bloqueada','O navegador bloqueou a janela de impressão. Libere janelas para este site e tente de novo.'); return; }
-  const filtros=[];
-  const fn=(FUNIS.find(function(f){ return f.id===funilAtual; })||{}).nome;
-  if(fn) filtros.push('funil: '+fn);
-  const busca=((document.getElementById('busca')||{}).value||'').trim();
-  if(busca) filtros.push('busca: "'+busca+'"');
-  const sv=document.getElementById('f-vendedor');
-  if(sv && sv.value && sv.selectedIndex>=0) filtros.push('vendedor: '+sv.options[sv.selectedIndex].text);
-  const COBRE='#B75B1C';
-  const css='@page{size:A4 landscape;margin:10mm 11mm}*{box-sizing:border-box;margin:0;padding:0}'+
-    'body{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:9.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
-    '.topo{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1.5px solid '+COBRE+';margin-bottom:10px}'+
-    '.topo img{width:26px;height:26px}.topo .marca{font-size:15px;font-weight:700;letter-spacing:.04em}'+
-    '.topo .tit{font-size:10px;color:#555}.topo .dir{margin-left:auto;text-align:right;font-size:9.5px;color:#555;line-height:1.45}'+
-    '.sub{font-size:9.5px;margin-bottom:8px}'+
-    'table{border-collapse:collapse;width:100%;font-size:9.5px}'+
-    'th{text-align:left;padding:5px 6px;font-size:7.5px;text-transform:uppercase;letter-spacing:.03em;font-weight:700;border-top:1.5px solid #000;border-bottom:1.5px solid #000}'+
-    'td{padding:5px 6px;border-bottom:1px solid #999;vertical-align:top;overflow-wrap:break-word}'+
-    'tr{page-break-inside:avoid}thead{display:table-header-group}'+
-    '.n{white-space:nowrap}.forte{font-weight:700}.vazio{font-style:italic;color:#444}';
-  const linhas=lista.map(function(o){
-    const imp=textoDoImpedimento(o);
-    return '<tr><td class="forte" style="width:17%">'+esc(o.cliente||'—')+'</td>'+
-      '<td style="width:11%">'+esc((etapaDe(o.etapa)||{}).nome||o.etapa||'')+'</td>'+
-      '<td class="n forte">'+diasParado(o,hoje)+' dias</td>'+
-      '<td style="width:34%">'+(o.contexto?esc(o.contexto):'<span class="vazio">sem contextualização</span>')+'</td>'+
-      '<td style="width:12%">'+(imp?esc(imp):'—')+'</td>'+
-      '<td class="n">'+esc(fmtMoeda(o.valor)||'—')+'</td>'+
-      '<td style="width:11%">'+esc(o.vendedorNome||o.vendedor||'')+'</td></tr>';
-  }).join('');
-  w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">'+
-    '<title>Daluminium · Negócios parados</title><style>'+css+'</style></head><body>'+
-    '<div class="topo"><img src="'+LOGO_DALUMINIUM+'" alt=""><div><div class="marca">DALUMINIUM</div><div class="tit">Negócios parados</div></div>'+
-      '<div class="dir">impresso em '+esc(new Date().toLocaleDateString('pt-BR'))+(filtros.length?'<br>'+esc(filtros.join(' · ')):'')+'</div></div>'+
-    '<div class="sub">'+lista.length+(lista.length===1?' negócio em aberto':' negócios em aberto')+' na mesma etapa há '+DIAS_PARADO+' dias ou mais, do mais parado para o menos.</div>'+
-    '<table><thead><tr><th>Cliente</th><th>Etapa</th><th>Parado há</th><th>Contextualização</th><th>Impedimento</th><th>Valor</th><th>Vendedor</th></tr></thead><tbody>'+
-    linhas+'</tbody></table></body></html>');
-  w.document.close();
-  w.focus();
-  setTimeout(function(){ w.print(); },500);
-  anotarAcesso('imprimiu os negócios parados', 'CRM · '+lista.length+' negócios');
-}
-
 function htmlLixeira(){
   const lista=(dados.oportunidades||[]).filter(function(o){ return o.excluido; });
   if(!lista.length) return vazio('Lixeira vazia','Negócios excluídos aparecem aqui e podem ser restaurados.');
@@ -3194,7 +3104,7 @@ function mudarPeriodoTela(campo, valor){
 function mostrarFiltroPeriodo(){
   const sel=document.getElementById('f-periodo'), box=document.getElementById('f-periodo-datas');
   if(!sel||!box) return;
-  const vale=(view!=='relatorio' && view!=='lixeira' && view!=='solicitacoes' && view!=='parados');
+  const vale=(view!=='relatorio' && view!=='lixeira' && view!=='solicitacoes');
   document.getElementById('cx-periodo').style.display=vale?'':'none';
   box.style.display=(vale && _tela.periodo==='pers')?'inline-flex':'none';
   document.getElementById('f-periodo-de').value=_tela.de||'';
@@ -3418,7 +3328,7 @@ function htmlRelatorio(){
   // So na tela (11/12/2026): o papel segue o modelo da chefe, sem este quadro.
   const rec=resumoRecebimentos(r.base, hojeISO());
   const meses=Object.keys(rec.porMes).sort();
-  if(meses.length || rec.recebido){
+  if((MOSTRAR_PREVISAO_RECEBIMENTO || RECEBIDO_PELO_FINANCEIRO) && (meses.length || rec.recebido)){
     const nomeMes=function(m){ return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5,7)-1]+'/'+m.slice(0,4); };
     const din=function(v){ return v?fmtMoeda(v):'—'; };
     const comFechadas=RECEBIDO_PELO_FINANCEIRO;
@@ -3550,14 +3460,13 @@ function exportarPlanilha(){
   const cel=function(v){ const s=String(v==null?'':v); return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
   const num=function(n){ return (n===''||n==null||!isFinite(Number(n)))?'':String(Math.round(Number(n)*100)/100).replace('.',','); };
   const sit={aberta:'Em aberto', ganho:'Fechado', perdido:'Perdido'};
-  const cab=['Cliente','Vendedor','Funil','Etapa','Situação','Valor','Origem','Cidade','Temperatura','Indicado por','Comissão (%)','Comissão (R$)','Motivo da perda','Entrou em','Fechou/perdeu em','Previsão de fechamento','Forma de pagamento','Parcelas','Recebimento total em'];
+  const cab=['Cliente','Vendedor','Funil','Etapa','Situação','Valor','Origem','Cidade','Temperatura','Indicado por','Comissão (%)','Comissão (R$)','Motivo da perda','Entrou em','Fechou/perdeu em','Forma de pagamento','Parcelas'];
   const linhas=lista.map(function(o){
     const t=temperaturaDe(temperaturaDoNegocio(o, hojeISO())), i=o.indicacao||{};
     return [o.cliente, o.vendedorNome||nomeDoVendedor(o.vendedor), nomeDoFunil(funilDoNegocio(o)), (etapaDe(o.etapa)||{}).nome||'', sit[tipoDe(o)]||'',
       num(o.valor), o.origem, o.cidade, t?t.nome:'', i.nome||'', i.comissao?num(i.comissao):'', comissaoDe(o)?num(comissaoDe(o)):'',
       o.motivoPerda||'', fmtData(o.criadoEm), tipoDe(o)!=='aberta'?fmtData(o.fechadoEm):'',
-      fmtData(o.previsaoFechamento),
-      (formaPagamentoDe(o.formaPagamento)||{}).nome||'', formaPagamentoDe(o.formaPagamento)?parcelasDe(o):'', fmtData(dataDoRecebimento(o))].map(cel).join(';');
+      (formaPagamentoDe(o.formaPagamento)||{}).nome||'', formaPagamentoDe(o.formaPagamento)?parcelasDe(o):''].map(cel).join(';');
   });
   const p=r.p;
   const nome='crm-relatorio-'+(p.de<'2000'?'tudo':p.de)+'-a-'+(p.ate>'9000'?hojeISO():p.ate)+'.csv';
