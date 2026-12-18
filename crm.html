@@ -3298,7 +3298,9 @@ async function moverParaEtapa(id, etapaId){
 function faltaNaEtapaNova(o, etapaId){
   const e=etapaDe(etapaId);
   if(!o || !e || o.anonimizadoEm) return {impedimento:false, valor:false};
-  return {impedimento:e.tipo==='aberta', valor:funilDe(etapaId)==='vendas' && !(Number(o.valor)>0)};
+  // Valor deixou de ser obrigatorio (pedido do Ander, 18/12/2026): as
+  // vendedoras so sabem o valor quando chega o orcamento.
+  return {impedimento:e.tipo==='aberta', valor:false};
 }
 function gravarDadosDaEtapaNova(alvo, pedido){
   if(pedido.impedimento){ alvo.impedimento=pedido.impedimento; alvo.impedimentoOutro=impedimentoOutroValido(pedido.impedimento, pedido.impedimentoOutro); }
@@ -4254,7 +4256,7 @@ function mostrarOrigemOutro(){
 function mostrarMotivo(){
   const e=etapaDe(document.getElementById('o-etapa').value);
   const obrigValor=document.getElementById('o-valor-obrig');
-  if(obrigValor) obrigValor.style.display=funilDe(document.getElementById('o-etapa').value)==='vendas'?'':'none';
+  if(obrigValor) obrigValor.style.display='none'; // valor opcional desde 18/12/2026
   document.getElementById('o-motivo-cx').style.display=(e&&e.tipo==='perdido')?'':'none';
   const g=e&&e.tipo==='ganho';
   document.getElementById('ficha-btn-obra').style.display=(g && fichaId && podeLevarParaObra())?'':'none';
@@ -5170,9 +5172,8 @@ async function salvarFicha(){
   if(f.indicacao && !f.indicacao.nome){ aviso('Falta quem indicou','Preencha o nome de quem indicou, ou apague o contato.'); focarNaFicha('o-ind-nome'); return; }
   const e=etapaDe(f.etapa);
   if(e && e.tipo==='perdido' && !f.motivoPerda){ aviso('Falta o motivo','Escolha por que o negócio foi perdido — é isso que mostra onde melhorar.'); focarNaFicha('o-motivo'); return; }
-  // Valor obrigatorio no funil de Vendas (pedido do Ander, 10/12/2026). No de
-  // Orcamentos o valor ainda nao existe: e o orcamentista que vai calcular.
-  if(!jaAnonimizado && funilDe(f.etapa)==='vendas' && !(Number(f.valor)>0)){ aviso('Falta o valor','Preencha o valor do negócio (o valor do orçamento).'); focarNaFicha('o-valor'); return; }
+  // Valor obrigatorio no funil de Vendas (10/12/2026) saiu em 18/12/2026, a
+  // pedido do Ander: o valor so e conhecido quando chega o orcamento.
   // Origem obrigatoria; "Outro" pede o texto (11/12/2026).
   if(!f.origem){ aviso('Falta a origem','Escolha como o cliente chegou até nós.'); focarNaFicha('o-origem'); return; }
   if(ehOrigemOutro(f.origem) && !f.origemOutro){ aviso('Falta a origem','Você escolheu “Outro”: escreva qual foi a origem.'); focarNaFicha('o-origem-outro'); return; }
