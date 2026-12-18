@@ -700,7 +700,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg" style="display:none"><label for="o-parcelas">Parcelas</label><input id="o-parcelas" type="number" min="1" max="60" step="1" placeholder="1 (à vista)" oninput="mostrarRecebimentoNaFicha()"></div>
         <div class="fg span2" style="display:none;margin-top:-6px"><span id="o-recebimento-dica" style="font-size:11.5px;color:var(--gray-5)"></span></div>
         <div class="fg span2" id="o-motivo-cx" style="display:none"><label for="o-motivo">Por que perdemos *</label><select id="o-motivo"></select></div>
-        <div class="fg span2" id="fg-contexto"><label for="o-contexto">Contextualização *</label>
+        <div class="fg span2" id="fg-contexto"><label for="o-contexto">Contextualização<span id="o-contexto-obrig"> *</span></label>
           <textarea id="o-contexto" maxlength="300" placeholder="O que o cliente quer + o que já foi feito + o que está pendente e com quem. Ex.: Cliente quer 6 janelas pretas. Orçamento enviado em 05/12; aguardando retorno dele, que decide após o fim do mês."></textarea></div>
       </div>
       </div>
@@ -729,7 +729,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <!-- "O que fazer" escondido a pedido do Vitor (18/12/2026). Continua na
              página para não apagar o texto já gravado. -->
         <div class="fg" style="display:none"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
-        <div class="fg" id="fg-impedimento"><label for="o-impedimento">Impedimento *</label><select id="o-impedimento" onchange="mostrarImpedimentoOutro()"><option value="">—</option></select>
+        <div class="fg" id="fg-impedimento"><label for="o-impedimento">Impedimento<span id="o-impedimento-obrig"> *</span></label><select id="o-impedimento" onchange="mostrarImpedimentoOutro()"><option value="">—</option></select>
           <input id="o-impedimento-outro" maxlength="120" placeholder="Qual? Escreva o que está segurando o negócio" style="display:none;margin-top:6px"></div>
         <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir.</span></div>
       </div>
@@ -4323,6 +4323,10 @@ function mostrarMotivo(){
   if(obrigValor) obrigValor.style.display='none'; // valor opcional desde 18/12/2026
   document.getElementById('o-motivo-cx').style.display=(e&&e.tipo==='perdido')?'':'none';
   const g=e&&e.tipo==='ganho';
+  // Fechado: contextualizacao e impedimento nao sao obrigatorios (Vitor, 18/12/2026).
+  const oc=document.getElementById('o-contexto-obrig'); if(oc) oc.style.display=g?'none':'';
+  const oi=document.getElementById('o-impedimento-obrig');
+  if(oi) oi.style.display=(e && e.tipo==='aberta' && funilDe(e.id)==='vendas')?'':'none';
   document.getElementById('ficha-btn-obra').style.display=(g && fichaId && podeLevarParaObra())?'':'none';
   // O nome do funil acompanha a etapa escolhida (no negocio novo, ela decide).
   const fn=document.getElementById('o-funil-nome');
@@ -5320,7 +5324,8 @@ async function salvarFicha(){
   if(ehOrigemOutro(f.origem) && !f.origemOutro){ aviso('Falta a origem','Você escolheu “Outro”: escreva qual foi a origem.'); focarNaFicha('o-origem-outro'); return; }
   // Etapa e contextualizacao sao obrigatorias (pedido do Ander, 10/12/2026).
   if(!etapaDe(f.etapa)){ aviso('Falta a etapa','Escolha a etapa do negócio.'); focarNaFicha('o-etapa'); return; }
-  if(!f.contexto){ aviso('Falta a contextualização','Escreva em uma ou duas frases: o que o cliente quer, o que já foi feito e o que está pendente (e com quem).'); focarNaFicha('o-contexto'); return; }
+  // Fechado nao pede (Vitor, 18/12/2026).
+  if(!f.contexto && etapaDe(f.etapa).tipo!=='ganho'){ aviso('Falta a contextualização','Escreva em uma ou duas frases: o que o cliente quer, o que já foi feito e o que está pendente (e com quem).'); focarNaFicha('o-contexto'); return; }
   // Impedimento obrigatorio em negocio em aberto (pedido do Vitor, 11/12/2026).
   // Sem impedimento, escolhe "Nenhum". Fechado ou perdido nao pede.
   // So no funil de Vendas (Vitor, 18/12/2026).
