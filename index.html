@@ -1531,6 +1531,7 @@ function showPortal(nome, modulos, isAdmin){
   registrarSessaoPortal(nome, sessionStorage.getItem('portal-admin-key')||nome);
   carregarAvisaveis();   // quem pode receber relato
   carregarLembretes();   // o que ficou marcado para hoje
+  verAvisosDeEntrada();  // so o Admin: quando a Aretusa entrou
   ajustarBotaoCadastros();
   startSessionCheckPortal();
   renderModulos(modulos);
@@ -3322,6 +3323,56 @@ function meuLogin(){ return String(sessionStorage.getItem('portal-admin-key')||s
 function meusLembretes(){ return _lembretes.filter(function(l){ return String(l.user||'').toLowerCase()===meuLogin(); }); }
 function hojeISO(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
 
+// ---- AVISO QUANDO A ARETUSA ENTRA (pedido do Ander, 19/12/2026) ----
+// Ela continua admin, mas entra so com a senha (sem autenticador). So o
+// usuario 'admin' ve este aviso. O Worker le no caderno ('avisos-de-entrada');
+// aqui guardamos so ATE QUANDO ja foi visto (data), nada de pessoal.
+const ENTRADAS_VISTAS='dalum-entradas-vistas';
+let _avisoEntradaRelogio=null;
+async function verAvisosDeEntrada(){
+  if(meuUsuario()!=='admin') return;
+  if(!_avisoEntradaRelogio) _avisoEntradaRelogio=setInterval(verAvisosDeEntrada,5*60*1000);
+  let desde=''; try{ desde=localStorage.getItem(ENTRADAS_VISTAS)||''; }catch(e){}
+  let j=null;
+  try{
+    const r=await fetch(WORKER_URL,{method:'POST',cache:'no-store',
+      headers:cabecalhos(sistemaDe('compras'),{'Content-Type':'application/json','X-Action':'avisos-de-entrada'}),
+      body:JSON.stringify({desde:desde})});
+    if(!r.ok) return;
+    j=await r.json();
+  }catch(e){ return; }
+  const lista=(j&&Array.isArray(j.entradas))?j.entradas:[];
+  let caixa=document.getElementById('aviso-entrada');
+  if(!lista.length){ if(caixa) caixa.remove(); return; }
+  if(!caixa){
+    caixa=document.createElement('div');
+    caixa.id='aviso-entrada';
+    caixa.setAttribute('role','status');
+    caixa.style.cssText='position:fixed;left:16px;bottom:16px;z-index:900;max-width:360px;background:#fff;border:1px solid #B9770E;border-left:5px solid #B9770E;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.18);padding:12px 14px;font-size:13.5px;line-height:1.45;color:#2c3e50';
+    document.body.appendChild(caixa);
+  }
+  caixa.textContent='';
+  const tit=document.createElement('div');
+  tit.style.cssText='font-weight:700;margin-bottom:4px';
+  tit.textContent='Entrada no sistema';
+  caixa.appendChild(tit);
+  lista.slice(0,5).forEach(function(x){
+    const d=new Date(x.t);
+    const linha=document.createElement('div');
+    linha.textContent=(String(x.n||x.u||'').split(' ')[0]||'Alguém')+' entrou em '+
+      d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+
+      (x.amb==='teste'?' (teste)':'');
+    caixa.appendChild(linha);
+  });
+  if(lista.length>5){ const m=document.createElement('div'); m.textContent='e mais '+(lista.length-5)+'.'; caixa.appendChild(m); }
+  const ok=document.createElement('button');
+  ok.type='button'; ok.className='btn btn-outline btn-sm'; ok.style.marginTop='8px';
+  ok.textContent='Ok, visto';
+  const maisNova=lista[0].t;
+  ok.onclick=function(){ try{ localStorage.setItem(ENTRADAS_VISTAS,maisNova); }catch(e){} caixa.remove(); };
+  caixa.appendChild(ok);
+}
+
 async function carregarLembretes(){
   try{
     const r=await fetch(WORKER_URL+'?t='+Date.now(),{cache:'no-store',headers:cabecalhos(SISTEMA_LEMBRETES)});
@@ -3859,6 +3910,7 @@ function voltarPortal(){
   if(nome) registrarSessaoPortal(nome, sessionStorage.getItem('portal-admin-key')||nome);
   carregarAvisaveis();   // quem pode receber relato
   carregarLembretes();   // o que ficou marcado para hoje
+  verAvisosDeEntrada();  // so o Admin: quando a Aretusa entrou
 }
 function abrirModulo(url,titulo){
   document.getElementById('portal').style.display='none';
