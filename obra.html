@@ -4305,7 +4305,7 @@ function novoContrato(){
 function abrirFicha(id){
   const c=(dados.contratos||[]).find(function(x){ return x.id===id; });
   if(!c) return;
-  anotarAcesso('abriu a ficha', alvoDoContrato(c));
+  anotarAcesso('abriu a ficha', alvoDoContrato(c), {id:c.id});
   fichaId=id;
   _manual={projEntrada:!!c.projEntrada, entrega:!!c.entrega};
   document.getElementById('f-compras-agrupamento').value=modoCompras(c);
@@ -5109,7 +5109,7 @@ async function abrirContrato(){
   const c=(dados.contratos||[]).find(function(x){ return x.id===fichaId; });
   if(!c){ aviso('Contrato não encontrado','Recarregue a tela e tente de novo.'); return; }
   _contratoId=c.id;
-  anotarAcesso('gerou o contrato', alvoDoContrato(c));
+  anotarAcesso('gerou o contrato', alvoDoContrato(c), {id:c&&c.id});
   montarContrato();
   document.getElementById('ctr-ov').classList.add('open');
 }
@@ -5383,7 +5383,7 @@ async function baixarContratoComProposta(){
     a.href=url; a.download=nome;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); },60000);
-    anotarAcesso('baixou o contrato com a proposta', alvoDoContrato(c));
+    anotarAcesso('baixou o contrato com a proposta', alvoDoContrato(c), {id:c&&c.id});
     aviso('Baixado: contrato + proposta',
       'O arquivo tem o contrato e, no fim, '+(props.length>1?'as propostas':'a proposta')+'.\n\n'+
       'Atenção: este arquivo NÃO tem senha, porque juntar páginas e proteger não funcionam no mesmo arquivo.\n\n'+
@@ -5416,7 +5416,7 @@ async function baixarContratoComSenha(){
     const doc=montarPdfContrato(jsPDFctor, modelo, d, {senha:senha, logo:LOGO_DALUMINIUM, contrato:c});
     const nome=('Contrato '+(d.numero||'')+' - '+(d.clienteNome||'')).replace(/[\\/:*?"<>|]/g,'-').trim().slice(0,110)+'.pdf';
     doc.save(nome);
-    anotarAcesso('baixou o PDF com senha', alvoDoContrato(c));
+    anotarAcesso('baixou o PDF com senha', alvoDoContrato(c), {id:c&&c.id});
     aviso('PDF baixado, com senha',
       'A senha para abrir é o CPF/CNPJ do cliente, SÓ NÚMEROS:\n\n'+senha+'\n\n'+
       'Avise o cliente ao enviar o arquivo. Sem a senha ninguém abre, nem quem receber por engano.');
@@ -9234,11 +9234,14 @@ function mostrarCompras(c){
 //
 // Anotar NUNCA pode atrapalhar quem esta usando: o pedido vai solto e um
 // erro aqui e ignorado de proposito.
-function anotarAcesso(acao, alvo){
+// `extra` leva o codigo (id) ou a quantidade: o Worker monta o alvo a partir
+// deles e confere a acao numa lista fechada (19/12/2026). O `alvo` em texto
+// so vale enquanto a producao nao liga ANOTACAO_FECHADA_NA_PRODUCAO.
+function anotarAcesso(acao, alvo, extra){
   try{
     fetch(WORKER,{method:'POST',cache:'no-store',
       headers:cabecalhos({'Content-Type':'application/json','X-Action':'anotar-acesso'}),
-      body:JSON.stringify({acao:acao, alvo:alvo})}).catch(function(){});
+      body:JSON.stringify(Object.assign({acao:acao, alvo:alvo}, extra||{}))}).catch(function(){});
   }catch(e){}
 }
 function alvoDoContrato(c){

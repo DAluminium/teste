@@ -2127,7 +2127,7 @@ async function carregarClientes() {
     try {
       fetch(WORKER_URL, { method: 'POST', cache: 'no-store',
         headers: cabecalhos(sistemaDe(crm ? 'crm' : 'obra'), { 'Content-Type': 'application/json', 'X-Action': 'anotar-acesso' }),
-        body: JSON.stringify({ acao: 'abriu a lista de clientes', alvo: 'Cadastros · ' + _clientes.length + ' cliente(s)' }) }).catch(function () {});
+        body: JSON.stringify({ acao: 'abriu a lista de clientes', alvo: 'Cadastros · ' + _clientes.length + ' cliente(s)', quantidade: _clientes.length }) }).catch(function () {});
     } catch (e) {}
   }
 }

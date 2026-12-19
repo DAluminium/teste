@@ -1552,11 +1552,14 @@ async function sairDoCrm(){
 
 // Registro de quem abriu cada negocio (o mesmo da Obra; so o admin le, pela
 // Obra). Falha aqui nunca atrapalha o trabalho.
-function anotarAcesso(acao, alvo){
+// `extra` leva o codigo (id) ou a quantidade: o Worker monta o alvo a partir
+// deles e confere a acao numa lista fechada (19/12/2026). O `alvo` em texto
+// so vale enquanto a producao nao liga ANOTACAO_FECHADA_NA_PRODUCAO.
+function anotarAcesso(acao, alvo, extra){
   try{
     fetch(WORKER,{method:'POST',cache:'no-store',
       headers:cabecalhos({'Content-Type':'application/json','X-Action':'anotar-acesso'}),
-      body:JSON.stringify({acao:acao, alvo:alvo})}).catch(function(){});
+      body:JSON.stringify(Object.assign({acao:acao, alvo:alvo}, extra||{}))}).catch(function(){});
   }catch(e){}
 }
 function alvoDoNegocio(o){
@@ -4151,7 +4154,7 @@ function exportarPlanilha(){
   a.href=URL.createObjectURL(blob); a.download=nome;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); },5000);
-  anotarAcesso('baixou a planilha do relatório', 'CRM · '+lista.length+' negócio(s)');
+  anotarAcesso('baixou a planilha do relatório', 'CRM · '+lista.length+' negócio(s)', {quantidade:lista.length});
 }
 
 // O relatorio em papel — ou em PDF, escolhendo "Salvar como PDF" no destino da
@@ -5177,7 +5180,7 @@ function novoNegocio(){
 function abrirFicha(id){
   const o=(dados.oportunidades||[]).find(function(x){ return x.id===id; });
   if(!o) return;
-  anotarAcesso('abriu o negócio', alvoDoNegocio(o));
+  anotarAcesso('abriu o negócio', alvoDoNegocio(o), {id:o&&o.id});
   document.getElementById('o-interesse').style.height='';   // o Novo negocio enxuto ajusta a altura
   _anexosPendentes=[];
   fichaId=id; _notasNovas=[];
