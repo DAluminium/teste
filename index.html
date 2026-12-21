@@ -2326,15 +2326,19 @@ function veTodosOsUsuarios(){
   const eu=(portalData.usuarios||[]).find(function(x){ return String((x&&x.username)||'').toLowerCase()===meuUsuario(); });
   return !!(eu && eu.active!==false && eu.veTodosUsuarios===true);
 }
+// Usuarios de teste (21/12/2026, pedido do Ander): login comecando com
+// "teste." so aparece e so e editado pelo admin.
+function usuarioDeTeste(u){ return /^teste\./.test(String((u&&u.username)||'').toLowerCase()); }
 function podeMexerEm(u){
   if(meuNivel() <= nivelDe(u && u.role)) return false;
+  if(usuarioDeTeste(u) && !souAdmin()) return false;
   return souAdmin() || criouEsse(u) || veTodosOsUsuarios();
 }
 // Gerente geral muda SO os modulos (e o "so para consultar") dos outros
 // gerentes (16/12/2026, escolha do Ander). Senha, funcao, nome, WhatsApp e
 // desativar seguem so com o admin. O Worker confere de novo.
 function soModulosDe(u){
-  return veTodosOsUsuarios() && nivelDe(u && u.role)===NIVEL.gerente &&
+  return veTodosOsUsuarios() && nivelDe(u && u.role)===NIVEL.gerente && !usuarioDeTeste(u) &&
          String((u&&u.username)||'').toLowerCase()!==meuUsuario();
 }
 let _soModulos=false;
@@ -2622,6 +2626,7 @@ function renderUserList(){
   const visiveis=portalData.usuarios
     .map(function(u,i){ return {u:u, i:i}; })
     .filter(function(x){
+      if(usuarioDeTeste(x.u) && !souAdmin()) return false;
       return souAdmin() || criouEsse(x.u) ||
              (veTodosOsUsuarios() && nivelDe(x.u&&x.u.role)<NIVEL.admin) ||
              String((x.u&&x.u.username)||'').toLowerCase()===meuUsuario();
