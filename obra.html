@@ -1138,6 +1138,9 @@ const SITUACOES=[
 const PESO_DA_COR={vermelho:3, amarelo:2, verde:1};
 function nomeDeStatus(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toUpperCase(); }
 function ehFinalizada(c){ return nomeDeStatus(c&&c.status)==='FINALIZADA'; }
+// Obra parada não corre contra o prazo (pedido do Vitor, 21/12/2026: "está
+// paralisada mas ainda está como crítico"). Fica cinza, fora das três cores.
+function ehParalisada(c){ return nomeDeStatus(c&&c.status)==='PARALISADA'; }
 function andamentoReal(c){
   const v=ANDAMENTO_POR_STATUS[nomeDeStatus(c&&c.status)];
   return typeof v==='number'?v:null;
@@ -1194,6 +1197,7 @@ function corDoAndamento(c, hoje){
 function situacaoDaObra(c, hoje){
   hoje=hoje||hojeISO();
   if(ehFinalizada(c)) return 'finalizada';
+  if(ehParalisada(c)) return 'paralisada';
   const a=corDoPrazo(c,hoje);
   const entrega=entregaParaSemaforo(c), falta=entrega?diasEntre(hoje,entrega):null;
   const b=(falta!==null && falta>SEMAFORO.diasSoPelaData)?null:corDoAndamento(c,hoje);
@@ -1206,6 +1210,7 @@ function situacaoDaObra(c, hoje){
 function motivosDaSituacao(c, hoje){
   hoje=hoje||hojeISO();
   if(ehFinalizada(c)) return ['Obra finalizada.'];
+  if(ehParalisada(c)) return ['Obra paralisada: fica fora da conta da cor (no prazo, atenção, crítico) até voltar a andar.'];
   const m=[], entrega=entregaParaSemaforo(c);
   const falta=entrega?diasEntre(hoje,entrega):null;
   const daConta=entregaEhDaConta(c)?' (prevista pela conta da ficha)':'';
@@ -1249,7 +1254,8 @@ function motivosDaSituacao(c, hoje){
 function textoDosMotivos(c, hoje){ return motivosDaSituacao(c,hoje).join('\n'); }
 function infoDaSituacao(id){
   return SITUACOES.find(function(s){ return s.id===id; }) ||
-    (id==='finalizada'?{id:id,rotulo:'Finalizada',cor:'var(--gray-4)'}:{id:id,rotulo:'Sem data',cor:'var(--gray-4)'});
+    (id==='finalizada'?{id:id,rotulo:'Finalizada',cor:'var(--gray-4)'}:
+     id==='paralisada'?{id:id,rotulo:'Paralisada',cor:'var(--gray-4)'}:{id:id,rotulo:'Sem data',cor:'var(--gray-4)'});
 }
 // "faltam 27 dias", "vence amanhã", "vence hoje", "70 dias atrasada".
 function textoDoPrazo(c){
@@ -1273,7 +1279,7 @@ function diasAteEntrega(c){
 // Obras em que falta data para a conta da cor, mesmo com a de reserva.
 // 'entrega': sem entrega nem conta; 'fechamento': sem fechamento nem data do contrato.
 function faltaData(c, qual){
-  if(ehFinalizada(c)) return false;
+  if(ehFinalizada(c)||ehParalisada(c)) return false;
   if(qual==='entrega') return !entregaParaSemaforo(c);
   if(qual==='fechamento') return !fechamentoParaSemaforo(c);
   return false;
