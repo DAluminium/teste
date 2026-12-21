@@ -3548,7 +3548,7 @@ function htmlLista(){
     if(!simples.length) return vazio('Nada encontrado', ativos().length?'Mude a busca ou os filtros.':'Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
     return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
       '<th>Temp.</th><th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th><th>Próximo contato</th><th>Impedimento</th>'+
-      (comVendedorSimples?'<th>Vendedor</th>':'')+'<th>Entrada</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
+      (comVendedorSimples?'<th>Vendedor</th>':'')+'<th>Entrada no CRM</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias no CRM</th></tr></thead><tbody>'+
       simples.map(function(o){ return linhaDaLista(o, hojeLista, comVendedorSimples, '', false); }).join('')+
       '</tbody></table></div>'+
       '<div style="font-size:11.5px;color:var(--gray-4);margin-top:8px">'+simples.length+' negócio'+(simples.length>1?'s':'')+'.</div>';
@@ -3575,7 +3575,7 @@ function htmlLista(){
   // 18/12/2026: entra a coluna Temp. no inicio.
   return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
     '<th>Temp.</th><th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th><th>Próximo contato</th><th>Impedimento</th>'+
-    (comVendedor?'<th>Vendedor</th>':'')+'<th>Entrada</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias</th></tr></thead><tbody>'+
+    (comVendedor?'<th>Vendedor</th>':'')+'<th>Entrada no CRM</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias no CRM</th></tr></thead><tbody>'+
     blocos.filter(function(b){ return b.itens.length; }).map(function(b){
       const c=CORES_TEMPERATURA[b.id], info=temperaturaDe(b.id);
       const fechado=recolhidos.indexOf(b.id)>=0;
@@ -3765,7 +3765,7 @@ function periodoDe(c){
 // negocio em aberto continua pela data em que entrou.
 function dataDoFiltroDePeriodo(o){
   if(tipoDe(o)!=='aberta' && o.fechadoEm) return String(o.fechadoEm).slice(0,10);
-  return String(o.criadoEm||'').slice(0,10);
+  return diaLocalDe(o.criadoEm);
 }
 let _tela={periodo:'tudo', de:'', ate:''};
 function periodoDaTela(){
@@ -3794,7 +3794,7 @@ function mudarRelatorio(campo, valor){
 }
 // Os numeros de cada negocio dentro do periodo.
 function situacaoNoPeriodo(o, p){
-  const criado=String(o.criadoEm||'').slice(0,10), fechado=String(o.fechadoEm||'').slice(0,10);
+  const criado=diaLocalDe(o.criadoEm), fechado=String(o.fechadoEm||'').slice(0,10);
   const t=tipoDe(o);
   return {
     entrou: criado>=p.de && criado<=p.ate,
@@ -3858,7 +3858,7 @@ function htmlRelatorio(){
   const valorPerdido=soma(perdidos,function(x){ return Number(x.o.valor); });
   const abertosRel=r.base.filter(function(o){
     if(tipoDe(o)!=='aberta') return false;
-    const c=String(o.criadoEm||'').slice(0,10);
+    const c=diaLocalDe(o.criadoEm);
     return c>=p.de && c<=p.ate;
   });
   const valorAberto=soma(abertosRel,function(o){ return Number(o.valor); });
@@ -5768,7 +5768,7 @@ async function importarEvoluti(){
   logImp('Fim: '+feitos+' de '+fila.length+' importado(s).', feitos===fila.length?'var(--green)':'var(--red)');
   render();
 }
-function emUso(etapaId){ return (dados.oportunidades||[]).filter(function(o){ return o.etapa===etapaId; }).length; }
+function emUso(etapaId,base){ return ((base||dados).oportunidades||[]).filter(function(o){ return !o.excluido && o.etapa===etapaId; }).length; }
 function paraLimpar(){
   const corte=somaDias(hojeISO(),-30*MESES_GUARDAR_PERDIDO);
   return (dados.oportunidades||[]).filter(function(o){
@@ -5941,11 +5941,27 @@ function addEtapa(funil){
 async function removerEtapa(id){
   const e=etapaDe(id); if(!e||e.tipo!=='aberta') return;
   const usa=emUso(id);
-  if(usa){ aviso('Etapa em uso',usa+' negócio'+(usa>1?'s estão':' está')+' em "'+e.nome+'". Mude esses negócios de etapa antes de remover.'); return; }
+  if(usa){ aviso('Etapa em uso',usa+' negócio'+(usa>1?'s estão':' está')+' em "'+e.nome+'". Na Lista, limpe a busca e os filtros de vendedor, período e temperatura. Selecione essa etapa e mova os negócios antes de removê-la.'); return; }
   if(etapasDoFunil(e.funil||'vendas').filter(function(x){ return x.tipo==='aberta'; }).length<=1){ aviso('Última etapa','O funil precisa de pelo menos uma coluna em aberto.'); return; }
-  if(!await confirmarSistema('Remover a etapa "'+e.nome+'"?')) return;
-  mexerCadastro(function(base){
-    if((base.oportunidades||[]).some(function(o){ return o.etapa===id; })){ aviso('Etapa em uso','Alguém acabou de colocar um negócio nesta etapa.'); return false; }
+  const lixo=(dados.oportunidades||[]).filter(o=>o.excluido && o.etapa===id);
+  const destino=etapasDoFunil(e.funil||'vendas').find(x=>x.tipo==='aberta' && x.id!==id);
+  const detalhe=lixo.length?'\n\nNa Lixeira: '+lixo.length+'. Continuarão excluídos, vinculados à etapa "'+destino.nome+'" para eventual restauração.':'';
+  if(!await confirmarSistema('Remover a etapa "'+e.nome+'"?'+detalhe)) return;
+  return mexerCadastro(function(base){
+    if(emUso(id,base)){ aviso('Etapa em uso','Alguém acabou de colocar um negócio nesta etapa.'); return false; }
+    const mesmaEtapa=x=>x.tipo==='aberta' && (x.funil||'vendas')===(e.funil||'vendas');
+    const excluidos=(base.oportunidades||[]).filter(o=>o.excluido && o.etapa===id);
+    if(!base.etapas.some(x=>x.id===id && mesmaEtapa(x) && x.nome===e.nome) ||
+       !base.etapas.some(x=>x.id===destino.id && mesmaEtapa(x) && x.nome===destino.nome) ||
+       excluidos.length!==lixo.length || excluidos.some(o=>!lixo.some(a=>a.id===o.id))){
+      aviso('Cadastro atualizado','As etapas ou a Lixeira mudaram. Atualize o CRM e tente novamente.'); return false;
+    }
+    excluidos.forEach(function(o){
+      o.etapa=destino.id;
+      o.etapaDesde=agoraISO();
+      if(!Array.isArray(o.notas)) o.notas=[];
+      o.notas.push({id:novoId(),ts:o.etapaDesde,por:usuario,texto:'Etapa removida enquanto o negócio estava na Lixeira: '+e.nome+'. Nova etapa: '+destino.nome+'.'});
+    });
     base.etapas=base.etapas.filter(function(x){ return x.id!==id; });
   },{acao:'removeu etapa', alvo:'CRM · etapa', detalhe:e.nome});
 }
