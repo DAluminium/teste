@@ -5073,6 +5073,7 @@ function escolherFunilNovo(f){
   });
   mostrarMotivo();
 }
+const ETIQUETA_TEMPERATURA_NO_NOVO=false;
 function mostrarTemperaturaNovo(){
   const v=document.getElementById('o-temperatura').value;
   const t=v||'quente';
@@ -5080,6 +5081,9 @@ function mostrarTemperaturaNovo(){
   const etq=document.getElementById('o-temp-etq');
   etq.setAttribute('style', estiloTemperatura(t));
   etq.textContent=info?(info.icone+' '+info.nome.toUpperCase()+' · '+(v?'escolhida':'automática')):'';
+  // 21/12/2026 (Vitor): a etiqueta "QUENTE · automatica" saiu do Novo negocio.
+  // O "Alterar temperatura" continua.
+  if(!ETIQUETA_TEMPERATURA_NO_NOVO) etq.style.display='none';
   document.getElementById('ficha-ov').classList.remove('mostra-temp');
 }
 function alternarTemperaturaNovo(){
@@ -5177,8 +5181,10 @@ function novoNegocio(){
   p('o-origem-outro',''); mostrarOrigemOutro();
   // O negocio novo comeca no funil de Orcamentos (a demanda que o vendedor
   // cadastra). Quem esta olhando o funil de Vendas comeca la.
-  // Novo negocio enxuto (18/12/2026): escolhe o funil no botao; Vendas e o padrao.
-  escolherFunilNovo('vendas');
+  // Novo negocio enxuto (18/12/2026): escolhe o funil no botao.
+  // 21/12/2026 (Vitor: "pras meninas nao se confundirem"): Orcamentos e o
+  // padrao. Quem nao ve Orcamentos cai no primeiro funil que ve.
+  escolherFunilNovo('orcamentos');
   mostrarTemperaturaNovo();
   document.getElementById('o-interesse').style.height='';
   // O retorno automatico de 2 dias ("Primeiro retorno ao cliente") saiu a
