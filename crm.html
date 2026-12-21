@@ -3661,7 +3661,7 @@ function paradoSemDataDeRetorno(o, hoje){
 }
 function htmlParadosSemData(parados, hoje){
   if(!parados.length) return '';
-  return '<div class="bloco"><div class="bloco-head" style="color:var(--gray-5)"><span>Parados há '+DIAS_PARADO_RETORNOS+' dias ou mais, sem data de retorno</span><span>'+parados.length+'</span></div><div class="bloco-body">'+
+  return '<div class="bloco"><div class="bloco-head" style="color:var(--gray-5)"><span title="Parados há '+DIAS_PARADO_RETORNOS+' dias ou mais, sem data de retorno">Parados</span><span>'+parados.length+'</span></div><div class="bloco-body">'+
     parados.map(function(o){
       const d=diasSemContato(o, hoje);
       return '<div class="linha-ret">'+
