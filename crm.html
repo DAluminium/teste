@@ -724,7 +724,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div class="secao">Próximo retorno</div>
       <div class="form-grid" id="o-retorno-grid">
         <div class="fg" id="fg-retorno"><label for="o-retorno"><span class="so-existente">Quando *</span><span class="so-novo">Próximo retorno *</span></label><input id="o-retorno" type="date" oninput="if(this.value){document.getElementById('o-sem-retorno').checked=false;}">
-          <label class="sem-retorno" id="o-sem-retorno-cx" title="Para o cliente que ficou de procurar a empresa: não pede data. Explique na Contextualização."><input type="checkbox" id="o-sem-retorno" onchange="marcarSemRetorno()"> Sem retorno: o cliente vai procurar</label>
+          <label class="sem-retorno" id="o-sem-retorno-cx" title="Para o cliente que ficou de procurar a empresa: não pede data. Explique na Contextualização."><input type="checkbox" id="o-sem-retorno" onchange="marcarSemRetorno()"> Sem retorno</label>
           <span id="o-retorno-vencido" class="dica" style="display:none;color:var(--red)"></span></div>
         <!-- "O que fazer" escondido a pedido do Vitor (18/12/2026). Continua na
              página para não apagar o texto já gravado. -->
@@ -1098,7 +1098,7 @@ function semRetornoMarcado(o){ return !!(o && o.semRetorno && !String(o.retorno|
 // grupo: 0 atrasado, 1 sem data, 2 hoje, 3 proximas datas, 4 encerrado.
 function proximoContato(o, hoje){
   if(!o || tipoDe(o)!=='aberta') return {texto:'—', classe:'', grupo:4, chave:''};
-  if(semRetornoMarcado(o)) return {texto:'Sem retorno (cliente procura)', classe:'px-semretorno', grupo:3, chave:'9999'};
+  if(semRetornoMarcado(o)) return {texto:'Sem retorno', classe:'px-semretorno', grupo:3, chave:'9999'};
   const r=String(o.retorno||'').slice(0,10);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(r)) return {texto:'Sem data', classe:'px-semdata', grupo:1, chave:''};
   if(r<hoje){
@@ -2177,7 +2177,7 @@ function janelaContatoWhats(cliente, opcoes){
             '<label style="flex:0 1 170px;font-size:12px;color:#5A6370">Data *'+
               '<input data-d type="date" style="'+campo+'"></label>'+
             '<label style="flex:1 1 200px;align-self:flex-end;display:flex;align-items:center;gap:6px;font-size:12.5px;padding-bottom:8px;cursor:pointer" title="Para o cliente que ficou de procurar a empresa. Explique na Contextualização.">'+
-              '<input data-sr type="checkbox" style="width:auto;margin:0"> Sem retorno: o cliente vai procurar</label>'+
+              '<input data-sr type="checkbox" style="width:auto;margin:0"> Sem retorno</label>'+
           '</div>'+
           '<label style="display:block;margin-top:10px;font-size:12px;color:#5A6370">Impedimento: o que está segurando o negócio agora'+
             '<select data-i style="'+campo+'"><option value="">Escolha…</option></select></label>'+
@@ -2315,7 +2315,7 @@ function darBaixaNoRetorno(alvo, proximo){
 }
 function textoDoProximo(proximo){
   if(!proximo) return '';
-  return ' · próximo contato: '+(proximo.data?fmtData(proximo.data):(proximo.semRetorno?'sem retorno, o cliente vai procurar':'sem data'));
+  return ' · próximo contato: '+(proximo.data?fmtData(proximo.data):(proximo.semRetorno?'sem retorno':'sem data'));
 }
 function registrarResultadoWhats(id, resposta, obs, proximo){
   const o=ativos().find(function(x){ return x.id===id; });
@@ -5372,7 +5372,7 @@ async function salvarFicha(){
   // 18/12/2026). Data no passado so passa se ja estava gravada assim (os
   // negocios atuais mantem a data que tem).
   if(!jaAnonimizado && etapaDe(f.etapa).tipo==='aberta'){
-    if(!f.retorno && !f.semRetorno){ aviso('Falta a data do próximo retorno', fichaId?'Escolha a data do próximo retorno ou marque “Sem retorno: o cliente vai procurar”.':'Escolha a data do próximo retorno.'); focarNaFicha('o-retorno'); return; }
+    if(!f.retorno && !f.semRetorno){ aviso('Falta a data do próximo retorno', fichaId?'Escolha a data do próximo retorno ou marque “Sem retorno”.':'Escolha a data do próximo retorno.'); focarNaFicha('o-retorno'); return; }
     const antes=fichaId?(((dados.oportunidades||[]).find(function(x){ return x.id===fichaId; })||{}).retorno||''):'';
     if(f.retorno && f.retorno<hojeISO() && f.retorno!==antes){ aviso('Data no passado','A data do próximo retorno não pode ser antes de hoje.'); focarNaFicha('o-retorno'); return; }
   }
