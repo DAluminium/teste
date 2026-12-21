@@ -3910,16 +3910,15 @@ function htmlRelatorio(){
     }
   }
 
-  // Em aberto numa tabela so (pedido do Vitor, 18/12/2026): sai o grupo por
-  // etapa; do mais quente para o mais frio e, dentro de cada temperatura, do
-  // mais recente para o mais antigo (entrada no CRM). A etapa vira uma coluna.
+  // Dentro de cada temperatura, maior valor primeiro. A data desempata.
+  const porValor=function(a,b){ return (Number(b.valor)||0)-(Number(a.valor)||0); };
   // Para voltar aos grupos por etapa: RELATORIO_POR_ETAPA=true.
   if(!RELATORIO_POR_ETAPA && abertosTab.length){
     const posTemp=function(o){ const i=ORDEM_TEMPERATURA.indexOf(temperaturaParaRelatorio(o, hojeRel)); return i<0?ORDEM_TEMPERATURA.length:i; };
     const l=abertosTab.slice().sort(function(a,b){
       const ta=posTemp(a), tb=posTemp(b);
       if(ta!==tb) return ta-tb;
-      return String(b.criadoEm||'').localeCompare(String(a.criadoEm||''));
+      return porValor(a,b) || String(b.criadoEm||'').localeCompare(String(a.criadoEm||''));
     });
     const total=l.reduce(function(t,o){ return t+(Number(o.valor)||0); },0);
     h+='<div class="bloco rel-grupo"><div class="bloco-head"><span><b>Negócios em aberto</b> · '+l.length+' negócio'+(l.length>1?'s':'')+(total?' · '+valorInteiro(total):'')+'</span></div>'+
@@ -3963,29 +3962,27 @@ function htmlRelatorio(){
     h+='<div class="bloco rel-grupo"><div class="bloco-body" style="color:var(--gray-4);font-size:13px">Nenhum negócio em aberto entrou neste período.</div></div>';
   }
 
-  // Negocios encerrados (11/12/2026): fechados e perdidos do periodo.
-  if(sit!=='aberta'){
-    const enc=np.filter(function(x){ return (x.s.ganhou && (!sit || sit==='ganho')) || (x.s.perdeu && (!sit || sit==='perdido')); })
-      .map(function(x){ return x.o; })
-      .sort(function(a,b){
-        if(tipoDe(a)!==tipoDe(b)) return tipoDe(a)==='ganho'?-1:1;
-        return String(b.fechadoEm||'').localeCompare(String(a.fechadoEm||''));
-      });
-    const nG=enc.filter(function(o){ return tipoDe(o)==='ganho'; }).length, nP=enc.length-nG;
-    h+='<div class="bloco rel-grupo"><div class="bloco-head"><span><b>Negócios encerrados</b> · '+nG+' fechado'+(nG!==1?'s':'')+' · '+nP+' perdido'+(nP!==1?'s':'')+'</span></div>'+
+  // Fechados e perdidos em tabelas separadas, sem temperatura.
+  const tabelaEncerrados=function(itens, perdido){
+    const enc=itens.map(function(x){ return x.o; }).sort(function(a,b){
+      return porValor(a,b) || String(b.fechadoEm||'').localeCompare(String(a.fechadoEm||''));
+    });
+    const titulo=perdido?'Negócios perdidos':'Negócios fechados';
+    return '<div class="bloco rel-grupo"><div class="bloco-head"><span><b>'+titulo+'</b> · '+enc.length+'</span></div>'+
       (enc.length?'<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
-        '<th class="c-cli">Cliente</th><th>Resultado</th><th class="c-mot">Motivo</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th>Entrou</th><th>Encerrou</th></tr></thead><tbody>'+
+        '<th class="c-cli">Cliente</th>'+(perdido?'<th class="c-mot">Motivo da perda</th>':'')+'<th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th>Entrou</th><th>Encerrou</th></tr></thead><tbody>'+
         enc.map(function(o){
           return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o, true)+
-            '<td>'+(tipoDe(o)==='ganho'?'Fechado':'Perdido')+'</td>'+
-            '<td>'+(o.motivoPerda?esc(o.motivoPerda):'—')+'</td>'+
+            (perdido?'<td>'+esc(o.motivoPerda||'—')+'</td>':'')+
             '<td>'+nomeVend(o)+'</td>'+
             '<td style="white-space:nowrap;text-align:right"><b>'+esc(valorDoNegocioRel(o))+'</b></td>'+
             '<td style="white-space:nowrap">'+esc(diaMesCurto(diaLocalDe(o.criadoEm), hojeRel))+'</td>'+
             '<td style="white-space:nowrap">'+esc(diaMesCurto(o.fechadoEm, hojeRel))+'</td></tr>';
         }).join('')+'</tbody></table></div>'
-      :'<div class="bloco-body" style="color:var(--gray-4);font-size:13px">Nenhum negócio fechado ou perdido neste período.</div>')+'</div>';
-  }
+      :'<div class="bloco-body" style="color:var(--gray-4);font-size:13px">Nenhum negócio '+(perdido?'perdido':'fechado')+' neste período.</div>')+'</div>';
+  };
+  if(!sit || sit==='ganho') h+=tabelaEncerrados(ganhos,false);
+  if(!sit || sit==='perdido') h+=tabelaEncerrados(perdidos,true);
 
   /* SAIU DO RELATORIO em 11/12/2026 (pedido do Ander): quadros "Por vendedor"
   e "Ultima conversa pelo WhatsApp". Fica aqui comentado para voltar se pedirem.
