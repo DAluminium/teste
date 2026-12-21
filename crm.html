@@ -3647,8 +3647,36 @@ function compararDaLista(a, b, ordem, hoje){
   return compararProximoContato(a, b, hoje);
 }
 
+// Parados sem data (pedido do Vitor, 21/12/2026): negócio em aberto, SEM data
+// de retorno e há DIAS_PARADO_RETORNOS dias ou mais sem contato (ou desde a
+// entrada, se nunca houve) aparece num bloco à parte, no fim dos Retornos.
+// Não conta no número da aba, não acende a luzinha e não é "atrasado".
+// "Sem retorno" marcado também entra (não tem data). Sai da lista no
+// "✓ Feito", que anota o contato e pede a data.
+const DIAS_PARADO_RETORNOS=45;
+function paradoSemDataDeRetorno(o, hoje){
+  if(tipoDe(o)!=='aberta' || String(o.retorno||'').trim()) return false;
+  const d=diasSemContato(o, hoje);
+  return d!==null && d>=DIAS_PARADO_RETORNOS;
+}
+function htmlParadosSemData(parados, hoje){
+  if(!parados.length) return '';
+  return '<div class="bloco"><div class="bloco-head" style="color:var(--gray-5)"><span>Parados há '+DIAS_PARADO_RETORNOS+' dias ou mais, sem data de retorno</span><span>'+parados.length+'</span></div><div class="bloco-body">'+
+    parados.map(function(o){
+      const d=diasSemContato(o, hoje);
+      return '<div class="linha-ret">'+
+        '<div class="quem" onclick="abrirFicha(\''+esc(o.id)+'\')"><span class="neg-nome">'+esc(o.cliente||'—')+'</span> '+pillDe(o.etapa)+
+          '<div class="neg-linha">há '+d+' dias sem contato'+(semRetornoMarcado(o)?' · Sem retorno':'')+'</div>'+linhaDoVendedor(o)+'</div>'+
+        (numeroWhats(o.telefone)?'<button class="btn btn-whats btn-sm" onclick="whatsDoNegocio(ativos().find(function(x){return x.id===\''+esc(o.id)+'\';}))">WhatsApp</button>':'')+
+        '<button class="btn btn-outline btn-sm" onclick="retornoFeito(\''+esc(o.id)+'\')" title="Anota o contato e pede a data do próximo">✓ Feito</button>'+
+      '</div>';
+    }).join('')+'</div></div>';
+}
 function htmlRetornos(){
   const hoje=hojeISO(), semana=somaDias(hoje,7);
+  const parados=filtrados().filter(function(o){ return paradoSemDataDeRetorno(o, hoje); })
+    .sort(function(a,b){ return diasSemContato(b, hoje)-diasSemContato(a, hoje); });
+  const blocoParados=htmlParadosSemData(parados, hoje);
   const lista=filtrados().filter(retornoPendente).sort(function(a,b){ return a.retorno.localeCompare(b.retorno); });
   const grupos=[
     ['Atrasados', lista.filter(function(o){ return o.retorno<hoje; }), 'var(--red)'],
@@ -3656,7 +3684,7 @@ function htmlRetornos(){
     ['Próximos 7 dias', lista.filter(function(o){ return o.retorno>hoje && o.retorno<=semana; }), 'var(--teal-dark)'],
     ['Mais adiante', lista.filter(function(o){ return o.retorno>semana; }), 'var(--gray-5)']
   ];
-  if(!lista.length) return vazio('Nenhum retorno marcado','Na ficha do negócio, preencha <b>Próximo retorno</b> para o CRM lembrar você no dia.');
+  if(!lista.length) return blocoParados || vazio('Nenhum retorno marcado','Na ficha do negócio, preencha <b>Próximo retorno</b> para o CRM lembrar você no dia.');
   return grupos.filter(function(g){ return g[1].length; }).map(function(g){
     return '<div class="bloco"><div class="bloco-head" style="color:'+g[2]+'"><span>'+g[0]+'</span><span>'+g[1].length+'</span></div><div class="bloco-body">'+
       g[1].map(function(o){
@@ -3667,7 +3695,7 @@ function htmlRetornos(){
           '<button class="btn btn-outline btn-sm" onclick="retornoFeito(\''+esc(o.id)+'\')" title="Anota que o retorno foi feito e tira da lista">✓ Feito</button>'+
         '</div>';
       }).join('')+'</div></div>';
-  }).join('');
+  }).join('')+blocoParados;
 }
 
 // "Feito": anota o contato e tira o retorno. Se precisar de outro, a pessoa
