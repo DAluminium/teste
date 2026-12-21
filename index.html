@@ -1389,18 +1389,6 @@ async function doLogin(){
     const u=portalData.usuarios.find(x=>String(x.username||'').toLowerCase()===String(cracha.username||'').toLowerCase());
     if(u) setTimeout(()=>trocarSenhaUser(u),500);
   }
-  // Baixa 12 (21/12/2026): entrou pela senha antiga. O Worker ja guardou a
-  // mesma senha no formato forte; aqui so pede para trocar, uma vez (no
-  // proximo login ela ja nao e antiga). Nao pede junto da senha temporaria.
-  else if(cracha.senhaAntiga){
-    setTimeout(async function(){
-      const trocar=await confirmarSistema('Troque sua senha\n\n'+
-        'Por diretrizes de segurança do sistema, as senhas cadastradas no formato antigo precisam ser trocadas. '+
-        'A sua é uma delas. Troque agora por uma senha nova, com pelo menos 6 caracteres e difícil de adivinhar.\n\n'+
-        'Se tiver dúvida, fale com o Administrador.', 'Trocar agora', 'Depois');
-      if(trocar) changeMyPass();
-    },500);
-  }
   }catch(e){
     btn.textContent='Entrar'; btn.disabled=false;
     err.textContent='A senha e o código foram aceitos, mas a tela parou ao abrir o portal ('+
