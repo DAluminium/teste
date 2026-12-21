@@ -134,7 +134,9 @@ body.vista-carteira .main{max-width:none}
 .q-mini .pz{font-size:11.5px;color:var(--gray-4);margin-top:4px;padding-right:14px}
 .q-mini .pz.ruim{color:var(--red);font-weight:700}
 .q-mini>.bolinha{position:absolute;right:9px;bottom:10px}
-@media(max-width:900px){.q-cab{display:none}.q-linha{grid-template-columns:1fr 1fr}}
+/* Sem a coluna Responsável (COMUNICACAO_INTERNA=false, 21/12/2026). */
+.q-linhas.sem-resp .q-cab,.q-linhas.sem-resp .q-linha{grid-template-columns:minmax(220px,2fr) minmax(170px,1.4fr) minmax(130px,1fr) 110px}
+@media(max-width:900px){.q-cab{display:none}.q-linha,.q-linhas.sem-resp .q-linha{grid-template-columns:1fr 1fr}}
 
 /* LISTA: a situacao na primeira coluna, com a faixa de cor */
 td.td-sit{border-left:4px solid var(--cor);white-space:nowrap;width:30px;text-align:center;padding-left:6px;padding-right:6px}
@@ -760,6 +762,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       </div>
       <div id="st-lista"></div>
 
+      <div id="cad-setores">
       <div class="secao">Setores</div>
       <div class="aviso">São os setores da <strong>Comunicação interna</strong> da ficha: a obra fica sempre com um deles (o responsável agora). Setor com obra não pode ser tirado, mas pode ser renomeado.</div>
       <div class="form-grid" style="margin-bottom:12px">
@@ -771,6 +774,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div class="secao" style="font-size:13px">Quem é de cada setor</div>
       <div class="dica">Com o setor marcado, a pessoa vê o botão <strong>Minhas pendências</strong> e as mensagens dela saem com o setor certo.</div>
       <div id="set-pessoas" style="margin:8px 0 14px"></div>
+      </div>
 
       <div class="secao">Campos extras da ficha</div>
       <div class="aviso">Serve para acrescentar uma coluna que hoje não existe na ficha, <strong>sem precisar mexer no sistema</strong>. O campo passa a aparecer na ficha de todos os contratos e entra na busca. Um campo em uso não pode ser removido — primeiro esvazie o valor nos contratos que o usam.</div>
@@ -1293,6 +1297,12 @@ const SETORES_PADRAO=[
 // Pendência parada há MAIS que isto fica vermelha e conta no alerta do setor.
 const PENDENCIA_LIMITE_DIAS=2;
 const TEXTO_PENDENCIA_MAX=300;
+// Desligada em 21/12/2026 (pedido do Vitor): some da tela o bloco
+// "Comunicação interna" da ficha, a coluna/cartões "Responsável" (Lista e
+// Quadro), o botão "Minhas pendências" e os Setores dos Cadastros. As
+// mensagens já gravadas (c.mensagens) e os setores continuam no JSON:
+// voltar a mostrar é trocar para true.
+const COMUNICACAO_INTERNA=false;
 
 // Só vale setor com id simples (letras, números e hífen): o id entra em botões da tela.
 const ID_DE_SETOR_VALIDO=/^[a-z0-9-]{1,40}$/;
@@ -1370,6 +1380,7 @@ function fichaContrato(){
 function desenharComunicacao(){
   const cx=document.getElementById('ficha-comunicacao');
   if(!cx) return;
+  if(!COMUNICACAO_INTERNA){ cx.innerHTML=''; return; }
   const c=fichaContrato();
   if(!c){
     cx.innerHTML='<div class="com-tit">Comunicação interna</div>'+
@@ -1499,7 +1510,7 @@ function botaoMinhasPendencias(){
   const meu=meuSetor();
   const b=document.getElementById('btn-minhas');
   if(!b) return;
-  if(!meu){ b.style.display='none'; return; }
+  if(!meu || !COMUNICACAO_INTERNA){ b.style.display='none'; return; }
   const n=ativos().filter(function(c){ const p=pendenciaAberta(c); return !ehFinalizada(c)&&p&&p.para===meu; }).length;
   b.style.display='';
   b.classList.toggle('ligado', filtroSetor===meu);
@@ -1523,6 +1534,8 @@ function idDeSetorNovo(nome){
   return id;
 }
 function renderSetores(){
+  const cxSetores=document.getElementById('cad-setores');
+  if(cxSetores) cxSetores.style.display=COMUNICACAO_INTERNA?'':'none';
   const el=document.getElementById('set-lista');
   if(!el) return;
   const cor=document.getElementById('set-cor');
@@ -3858,7 +3871,7 @@ function htmlQuadro(){
 
   // 1b. Responsavel (fase 2): um cartao por setor; clique filtra.
   const rs=resumoPorSetor(lista);
-  const responsaveis='<div class="q-tit">Responsável<span>com quem está cada obra agora</span></div><div class="q-setores">'+
+  const responsaveis=!COMUNICACAO_INTERNA?'':'<div class="q-tit">Responsável<span>com quem está cada obra agora</span></div><div class="q-setores">'+
     setoresLista().map(function(s){
       const r=rs.porSetor[s.id]||{obras:0,maisAntiga:0,paradas:0};
       return '<div class="q-setor'+(filtroSetor===s.id?' ligado':'')+'" style="--cor:'+corDoSetor(s.id)+'" onclick="ligarSetor('+esc(JSON.stringify(s.id))+',true)" title="Mostrar só as obras com '+esc(s.nome)+'">'+
@@ -3888,11 +3901,11 @@ function htmlQuadro(){
       '<div><div class="q-data">'+(entregaParaSemaforo(c)?fmtData(entregaParaSemaforo(c)):'—')+'</div>'+
         '<div class="q-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div></div>'+
       '<div><span class="q-sit" title="'+esc(textoDosMotivos(c,hoje))+'">'+esc(sit.rotulo)+'</span></div>'+
-      '<div class="q-resp">'+htmlResponsavel(c,true)+'</div>'+
+      (COMUNICACAO_INTERNA?'<div class="q-resp">'+htmlResponsavel(c,true)+'</div>':'')+
     '</div>';
   }).join('');
   const atencao='<div class="q-tit" id="q-atencao">Precisam de atenção<span>da mais crítica para a mais tranquila</span></div>'+
-    '<div class="q-linhas"><div class="q-cab"><span>Obra</span><span>Etapa</span><span>Entrega</span><span>Situação</span><span>Responsável</span></div>'+
+    '<div class="q-linhas'+(COMUNICACAO_INTERNA?'':' sem-resp')+'"><div class="q-cab"><span>Obra</span><span>Etapa</span><span>Entrega</span><span>Situação</span>'+(COMUNICACAO_INTERNA?'<span>Responsável</span>':'')+'</div>'+
     linhas+'</div>';
 
   // 3. Etapa: uma coluna por status do cadastro. Status fora do fluxo
@@ -6263,6 +6276,7 @@ function colunasDaCarteira(todas){
   if(todas) return saida;
   const vistas=saida.filter(function(col){
     if(COLUNAS_SO_NA_FICHA.indexOf(col.key)>=0) return false;
+    if(!COMUNICACAO_INTERNA && col.key==='responsavel') return false;
     return COLUNAS_SEMPRE.indexOf(col.key)>=0 || lay.ocultas.indexOf(col.key)<0;
   });
   // Observações fica sempre por último (pedido do Vitor, 18/12/2026), mesmo
@@ -6283,7 +6297,7 @@ const COLUNAS_SO_NA_FICHA=['linhas','pecas','prazo'];
 function colunasEscondidas(){
   const oc=layoutCarteira().ocultas;
   return COLUNAS_CARTEIRA.filter(function(col){ return oc.indexOf(col.key)>=0 && COLUNAS_SEMPRE.indexOf(col.key)<0 &&
-    COLUNAS_SO_NA_FICHA.indexOf(col.key)<0; });
+    COLUNAS_SO_NA_FICHA.indexOf(col.key)<0 && (COMUNICACAO_INTERNA || col.key!=='responsavel'); });
 }
 function rotuloDaColuna(key){
   const col=colunasDaCarteira(true).find(function(c){ return c.key===key; });
