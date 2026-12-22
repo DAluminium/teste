@@ -3755,13 +3755,52 @@ async function retornoFeito(id){
 // ================= FOLLOW-UP (esboco do Vitor, 22/12/2026) =================
 // Quantos follow-ups ja foram feitos em cada negocio em aberto do funil
 // escolhido. Campo opcional `followUps` (numero; sem ele, 0), com
-// `followUpEm`/`followUpPor` do ultimo.
+// `followUpEm`/`followUpPor` do ultimo. Cada "+" tambem anota o contato na ficha
+// (nota tipo 'followup', com `numero`) e vale como contato feito, para sair dos
+// Parados (decisao do Vitor, 22/12/2026). Nao pergunta o que foi conversado.
 const LIMITE_FOLLOWUPS=999;
 function followUpsDe(o){
   const n=Math.floor(Number(o&&o.followUps));
   return n>0?Math.min(n, LIMITE_FOLLOWUPS):0;
 }
 function somarFollowUps(atual, quantos){ return Math.max(0, Math.min(LIMITE_FOLLOWUPS, atual+quantos)); }
+function anotarFollowUp(alvo, instante, quem, idNota){
+  const quando=new Date(instante).toISOString(), numero=somarFollowUps(followUpsDe(alvo), 1);
+  if(!Array.isArray(alvo.notas)) alvo.notas=[];
+  alvo.notas.push({id:idNota, ts:quando, por:quem, tipo:'followup', numero:numero, texto:'Follow-up nº '+numero+' feito',
+    contatoAntes:{em:alvo.contatoFeitoEm||'', por:alvo.contatoFeitoPor||''}});
+  alvo.followUps=numero;
+  alvo.followUpEm=quando; alvo.followUpPor=quem;
+  alvo.contatoFeitoEm=quando; alvo.contatoFeitoPor=quem;
+}
+// O "−" desfaz o ultimo se foi a propria pessoa, hoje (mesma regra das outras
+// anotacoes, no Worker). Senao o historico fica e a correcao e anotada.
+function tirarFollowUp(alvo, instante, quem, idNota){
+  const antes=followUpsDe(alvo);
+  if(!antes) return;
+  if(!Array.isArray(alvo.notas)) alvo.notas=[];
+  const feitos=function(){ return alvo.notas.filter(function(n){ return n && n.tipo==='followup' && n.numero>0; })
+    .sort(function(a,b){ return String(a.ts).localeCompare(String(b.ts)); }); };
+  const ultima=feitos().pop();
+  alvo.followUps=antes-1;
+  if(ultima && ultima.numero===antes && ultima.por===quem && diaPV(ultima.ts)===diaPV(instante)){
+    alvo.notas=alvo.notas.filter(function(n){ return n!==ultima; });
+    if(alvo.contatoFeitoEm===ultima.ts && ultima.contatoAntes){ alvo.contatoFeitoEm=ultima.contatoAntes.em||''; alvo.contatoFeitoPor=ultima.contatoAntes.por||''; }
+    const anterior=feitos().pop();
+    alvo.followUpEm=anterior?anterior.ts:''; alvo.followUpPor=anterior?anterior.por:'';
+  }else{
+    alvo.notas.push({id:idNota, ts:new Date(instante).toISOString(), por:quem, tipo:'followup', texto:'Contagem de follow-ups corrigida: de '+antes+' para '+(antes-1)});
+  }
+}
+// "3 follow-ups · último hoje, 22/12/2026 · por Fulano"
+function resumoFollowUp(o, hoje){
+  const n=followUpsDe(o);
+  if(!n) return 'Nenhum follow-up ainda';
+  const dia=diaDe(o.followUpEm), dias=dia?diasEntre(dia, hoje):0;
+  return n+(n===1?' follow-up':' follow-ups')+
+    (dia?' · último '+(dias<=0?'hoje':(dias===1?'ontem':'há '+dias+' dias'))+', '+fmtData(o.followUpEm):'')+
+    (dia && o.followUpPor?' · por '+o.followUpPor:'');
+}
 // Menos follow-ups primeiro; empate: o mais quente, depois o nome.
 function ordenarFollowUps(lista, contagem, hoje){
   return lista.slice().sort(function(a,b){
@@ -3798,8 +3837,10 @@ async function gravarFollowUp(id){
       await alterar(function(base){
         const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
         if(!alvo || !podeEditarNegocio(alvo)) return false;   // o dono pode ter mudado
-        alvo.followUps=somarFollowUps(followUpsDe(alvo), soma);
-        if(soma>0){ alvo.followUpEm=agoraISO(); alvo.followUpPor=usuario; }
+        // Um milesimo entre um e outro: cada anotacao tem a sua hora e a ordem fica certa.
+        const instante=Date.now();
+        for(let k=0; k<Math.abs(soma); k++) (soma>0?anotarFollowUp:tirarFollowUp)(alvo, instante+k, usuario, novoId());
+        alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
       });
     }finally{ delete _fuGravando[id]; }
   }
@@ -3810,12 +3851,12 @@ async function gravarFollowUp(id){
 function linhaFollowUp(o){
   const id=esc(o.id), nome=esc(o.cliente||'—'), n=(o.id in _fuTela)?_fuTela[o.id]:followUpsDe(o);
   const pode=podeEditarNegocio(o);
-  const ultimo=(n && o.followUpEm)?'Último: '+fmtData(o.followUpEm)+(o.followUpPor?' · '+o.followUpPor:''):'Follow-ups feitos';
   return '<div class="linha-ret">'+
-    '<div class="quem" onclick="abrirFicha(\''+id+'\')"><span class="neg-nome">'+nome+'</span>'+iconeTemperatura(o)+' '+pillDe(o.etapa)+linhaDoVendedor(o)+'</div>'+
+    '<div class="quem" onclick="abrirFicha(\''+id+'\')"><span class="neg-nome">'+nome+'</span>'+iconeTemperatura(o)+' '+pillDe(o.etapa)+linhaDoVendedor(o)+
+      '<div class="neg-linha">🔁 '+esc(resumoFollowUp(o, hojeISO()))+'</div></div>'+
     (numeroWhats(o.telefone)?'<button class="btn btn-whats btn-sm" onclick="whatsDoNegocio(ativos().find(function(x){return x.id===\''+id+'\';}))">WhatsApp</button>':'')+
     '<span class="fu-conta">'+(pode?'<button class="btn btn-outline btn-sm" onclick="mudarFollowUp(\''+id+'\',-1)" aria-label="Tirar um follow-up de '+nome+'">−</button>':'')+
-      '<b id="fu-'+id+'" title="'+esc(ultimo)+'" aria-live="polite">'+n+'</b>'+
+      '<b id="fu-'+id+'" title="Follow-ups feitos" aria-live="polite">'+n+'</b>'+
       (pode?'<button class="btn btn-outline btn-sm" onclick="mudarFollowUp(\''+id+'\',1)" aria-label="Somar um follow-up para '+nome+'">+</button>':'')+'</span>'+
   '</div>';
 }
@@ -3830,7 +3871,8 @@ function htmlFollowUp(){
   ].filter(function(g){ return g[2].length; });
   if(!grupos.length) return vazio('Nenhum negócio em aberto','Os negócios em aberto deste funil aparecem aqui.');
   return grupos.map(function(g){
-    return '<div class="bloco"><div class="bloco-head"><span>'+g[0]+' <small class="fu-sub">· '+g[1]+'</small></span><span>'+g[2].length+'</span></div><div class="bloco-body">'+
+    const total=g[2].reduce(function(s,o){ return s+followUpsDe(o); },0), sem=g[2].filter(function(o){ return !followUpsDe(o); }).length;
+    return '<div class="bloco"><div class="bloco-head"><span>'+g[0]+' <small class="fu-sub">· '+g[1]+' · '+total+(total===1?' follow-up feito':' follow-ups feitos')+(sem?' · '+sem+' sem nenhum':'')+'</small></span><span>'+g[2].length+'</span></div><div class="bloco-body">'+
       ordenarFollowUps(g[2], contagem, hoje).map(linhaFollowUp).join('')+'</div></div>';
   }).join('');
 }
@@ -4530,7 +4572,7 @@ function renderNotas(o){
     const tp=tipoDeContato(n.tipo);
     let q=n.ts; try{ q=new Date(n.ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){}
     const mexe=!nova && o && notaEditavel(n);
-    return '<div class="nota"><span title="'+esc(tp.nome)+'">'+tp.icone+'</span> '+(n.tipo?'<b style="font-size:11.5px;color:var(--gray-5)">'+esc(tp.nome)+':</b> ':'')+esc(n.texto)+
+    return '<div class="nota"><span title="'+esc(tp.nome)+'">'+tp.icone+'</span> '+(n.tipo && n.tipo!=='followup'?'<b style="font-size:11.5px;color:var(--gray-5)">'+esc(tp.nome)+':</b> ':'')+esc(n.texto)+
       '<div class="nota-quem">'+esc(n.por||'')+' · '+esc(q)+(n.editadaEm?' · corrigida':'')+(nova?' · <b style="color:var(--amber)">será salva ao clicar em Salvar</b>':'')+
       (mexe?' · <a href="#" onclick="event.preventDefault();corrigirNota(\''+esc(n.id)+'\')" title="Corrigir (só hoje)">✏️ corrigir</a>'+
             ' · <a href="#" onclick="event.preventDefault();apagarNota(\''+esc(n.id)+'\')" title="Apagar (só hoje)">🗑 apagar</a>':'')+
@@ -4544,6 +4586,7 @@ function renderNotas(o){
 // Worker, que e quem segura de verdade (crmJuntarNotas).
 function diaPV(ts){ const t=new Date(ts).getTime(); return isFinite(t)?new Date(t-4*3600e3).toISOString().slice(0,10):''; }
 function notaEditavel(n){
+  if(n && n.tipo==='followup') return false;   // corrige no "−" da aba Follow-up, junto com a contagem
   return !!n && !TIPOS_DO_SISTEMA[n.tipo] && String(n.por||'')===String(usuario||'') && diaPV(n.ts)===diaPV(Date.now());
 }
 async function corrigirNota(id){
@@ -4588,6 +4631,7 @@ const TIPOS_DE_CONTATO=[
   {id:'email',    nome:'E-mail',    icone:'✉️', escolhe:true},
   {id:'reuniao',  nome:'Reunião',   icone:'👥', escolhe:true},
   {id:'visita',   nome:'Visita',    icone:'📍', escolhe:true},
+  {id:'followup', nome:'Follow-up', icone:'🔁'},
   {id:'etapa',    nome:'Mudança de etapa', icone:'➡️'},
   {id:'anexo',    nome:'Anexo',     icone:'📎'},
   {id:'criacao',  nome:'Criação',   icone:'✨'}
