@@ -97,6 +97,10 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 .bloco-body{padding:6px 14px}
 .linha-ret{padding:9px 0;border-bottom:1px solid var(--gray-1);font-size:13px;line-height:1.45;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .linha-ret:last-child{border-bottom:none}
+.fu-conta{display:inline-flex;align-items:center;gap:4px}
+.fu-conta>b{min-width:38px;text-align:center;font-size:16px}
+.fu-conta>.btn{min-width:32px;justify-content:center;font-size:14px;font-weight:700}
+.fu-sub{font-size:11px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--gray-5)}
 .linha-ret .quem{flex:1;min-width:200px;cursor:pointer}
 .linha-ret .quem:hover .neg-nome{color:var(--teal-dark);text-decoration:underline}
 
@@ -547,6 +551,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <button class="aba-tela" id="vb-funil" onclick="setView('funil')"><i>📋</i><span><b>Quadro</b><small>Funil por etapa</small></span></button>
       <button class="aba-tela" id="vb-lista" onclick="setView('lista')"><i>📄</i><span><b>Lista</b><small>Todos os clientes em tabela</small></span></button>
       <button class="aba-tela" id="vb-retornos" onclick="setView('retornos')"><i>🔔</i><span><b>Retornos</b><small>Contatos para fazer hoje</small></span><span id="conta-retornos"></span></button>
+      <button class="aba-tela" id="vb-followup" onclick="setView('followup')"><i>🔁</i><span><b>Follow-up</b><small>Quantos já foram feitos</small></span></button>
       <button class="aba-tela" id="vb-relatorio" onclick="setView('relatorio')"><i>📊</i><span><b>Relatório</b><small>Resumo comercial</small></span></button>
       <button class="aba-tela" id="vb-lixeira" data-so-gestor onclick="setView('lixeira')"><i>🗑️</i><span><b>Lixeira</b><small>Negócios excluídos</small></span></button>
       <button class="aba-tela" id="vb-solicitacoes" style="display:none" onclick="setView('solicitacoes')"><i>💬</i><span><b>Solicitações</b><small>Feedback da equipe</small></span><span id="conta-solicitacoes"></span></button>
@@ -2474,8 +2479,8 @@ function filtrados(semTemperatura){
   const busca=normTexto((document.getElementById('busca')||{}).value||'').trim();
   const vend=(podeGerenciar()||ehOrcamentista())?((document.getElementById('f-vendedor')||{}).value||''):'';
   const etapa=(view==='lista')?((document.getElementById('f-etapa')||{}).value||''):'__todas';
-  // Quadro e Lista mostram um funil por vez; Retornos e Lixeira, os dois.
-  const soDoFunil=(view==='funil'||view==='lista');
+  // Quadro, Lista e Follow-up mostram um funil por vez; Retornos e Lixeira, os dois.
+  const soDoFunil=(view==='funil'||view==='lista'||view==='followup');
   const per=periodoDaTela();
   return ativos().filter(function(o){
     if(soDoFunil && funilDoNegocio(o)!==funilAtual) return false;
@@ -2514,9 +2519,10 @@ function setView(v){
   if(v==='parados') v='retornos';
   if(v==='lixeira' && !podeGerenciar()) v='funil';
   if(v==='solicitacoes' && String(papel||'').toLowerCase()!=='admin') v='funil';
+  if(v==='followup') _fuOrdem={};   // entrou na aba: refaz a ordem
   view=v;
   try{ localStorage.setItem('dalum-crm-view',v); }catch(e){}
-  ['funil','lista','retornos','relatorio','lixeira','solicitacoes'].forEach(function(x){
+  ['funil','lista','retornos','followup','relatorio','lixeira','solicitacoes'].forEach(function(x){
     const b=document.getElementById('vb-'+x); if(b) b.classList.toggle('active',x===v);
   });
   document.getElementById('cx-etapa').style.display=(v==='lista')?'':'none';
@@ -2820,6 +2826,7 @@ function render(){
   if(!el) return;
   if(view==='lista') el.innerHTML=htmlCartoesTemperatura()+htmlLista();
   else if(view==='retornos') el.innerHTML=htmlRetornos();
+  else if(view==='followup') el.innerHTML=htmlFollowUp();
   else if(view==='lixeira') el.innerHTML=htmlLixeira();
   else if(view==='relatorio') el.innerHTML=htmlRelatorio();
   else if(view==='solicitacoes') el.innerHTML=htmlSolicitacoes();
@@ -3743,6 +3750,87 @@ async function retornoFeito(id){
     darBaixaNoRetorno(alvo, r.proximo);
   },{acao:'fez o retorno', alvo:alvoDoNegocio(o),
      detalhe:[etapaNova?'etapa: '+etapaNova.nome:'', r.proximo.data?'próximo: '+fmtData(r.proximo.data):''].filter(Boolean).join(' · ')});
+}
+
+// ================= FOLLOW-UP (esboco do Vitor, 22/12/2026) =================
+// Quantos follow-ups ja foram feitos em cada negocio em aberto do funil
+// escolhido. Campo opcional `followUps` (numero; sem ele, 0), com
+// `followUpEm`/`followUpPor` do ultimo.
+const LIMITE_FOLLOWUPS=999;
+function followUpsDe(o){
+  const n=Math.floor(Number(o&&o.followUps));
+  return n>0?Math.min(n, LIMITE_FOLLOWUPS):0;
+}
+function somarFollowUps(atual, quantos){ return Math.max(0, Math.min(LIMITE_FOLLOWUPS, atual+quantos)); }
+// Menos follow-ups primeiro; empate: o mais quente, depois o nome.
+function ordenarFollowUps(lista, contagem, hoje){
+  return lista.slice().sort(function(a,b){
+    return contagem(a)-contagem(b) ||
+      ORDEM_TEMPERATURA.indexOf(temperaturaDoNegocio(a,hoje))-ORDEM_TEMPERATURA.indexOf(temperaturaDoNegocio(b,hoje)) ||
+      String(a.cliente||'').localeCompare(String(b.cliente||''),'pt-BR');
+  });
+}
+// A ordem e a da entrada na aba: a linha nao pula de lugar enquanto se clica.
+let _fuOrdem={};
+// Cliques seguidos viram uma gravacao so. _fuSoma = o que falta gravar;
+// _fuTela = o numero mostrado enquanto a gravacao nao termina.
+let _fuSoma={}, _fuTela={}, _fuEspera={}, _fuGravando={};
+function mudarFollowUp(id, quantos){
+  if(recusarSeConsulta()) return;
+  const o=ativos().find(function(x){ return x.id===id; });
+  if(!o) return;
+  const antes=(id in _fuTela)?_fuTela[id]:followUpsDe(o), depois=somarFollowUps(antes, quantos);
+  if(depois===antes) return;
+  _fuTela[id]=depois;
+  _fuSoma[id]=(_fuSoma[id]||0)+(depois-antes);
+  const el=document.getElementById('fu-'+id); if(el) el.textContent=String(depois);
+  clearTimeout(_fuEspera[id]);
+  _fuEspera[id]=setTimeout(function(){ gravarFollowUp(id); }, 700);
+}
+async function gravarFollowUp(id){
+  if(_fuGravando[id]) return;   // quando a de agora terminar, grava o resto
+  const soma=_fuSoma[id]||0;
+  delete _fuSoma[id];
+  if(soma){
+    _fuGravando[id]=true;
+    try{
+      await alterar(function(base){
+        const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
+        if(!alvo) return false;
+        alvo.followUps=somarFollowUps(followUpsDe(alvo), soma);
+        if(soma>0){ alvo.followUpEm=agoraISO(); alvo.followUpPor=usuario; }
+      });
+    }finally{ delete _fuGravando[id]; }
+  }
+  if(_fuSoma[id]){ gravarFollowUp(id); return; }
+  delete _fuTela[id];
+  if(view==='followup') render();
+}
+function linhaFollowUp(o){
+  const id=esc(o.id), nome=esc(o.cliente||'—'), n=(o.id in _fuTela)?_fuTela[o.id]:followUpsDe(o);
+  const ultimo=(n && o.followUpEm)?'Último: '+fmtData(o.followUpEm)+(o.followUpPor?' · '+o.followUpPor:''):'Follow-ups feitos';
+  return '<div class="linha-ret">'+
+    '<div class="quem" onclick="abrirFicha(\''+id+'\')"><span class="neg-nome">'+nome+'</span>'+iconeTemperatura(o)+' '+pillDe(o.etapa)+linhaDoVendedor(o)+'</div>'+
+    (numeroWhats(o.telefone)?'<button class="btn btn-whats btn-sm" onclick="whatsDoNegocio(ativos().find(function(x){return x.id===\''+id+'\';}))">WhatsApp</button>':'')+
+    '<span class="fu-conta"><button class="btn btn-outline btn-sm" onclick="mudarFollowUp(\''+id+'\',-1)" aria-label="Tirar um follow-up de '+nome+'">−</button>'+
+      '<b id="fu-'+id+'" title="'+esc(ultimo)+'" aria-live="polite">'+n+'</b>'+
+      '<button class="btn btn-outline btn-sm" onclick="mudarFollowUp(\''+id+'\',1)" aria-label="Somar um follow-up para '+nome+'">+</button></span>'+
+  '</div>';
+}
+function htmlFollowUp(){
+  const hoje=hojeISO();
+  const abertos=filtrados().filter(function(o){ return tipoDe(o)==='aberta'; });
+  const contagem=function(o){ if(!(o.id in _fuOrdem)) _fuOrdem[o.id]=followUpsDe(o); return _fuOrdem[o.id]; };
+  const frio=function(o){ return temperaturaDoNegocio(o, hoje)==='frio'; };
+  const grupos=[
+    ['Negócios em aberto','Quentes e mornos', abertos.filter(function(o){ return !frio(o); })],
+    ['Negócios parados','Frios: há muito tempo sem mudar de etapa', abertos.filter(frio)]
+  ].filter(function(g){ return g[2].length; });
+  if(!grupos.length) return vazio('Nenhum negócio em aberto','Os negócios em aberto deste funil aparecem aqui.');
+  return grupos.map(function(g){
+    return '<div class="bloco"><div class="bloco-head"><span>'+g[0]+' <small class="fu-sub">· '+g[1]+'</small></span><span>'+g[2].length+'</span></div><div class="bloco-body">'+
+      ordenarFollowUps(g[2], contagem, hoje).map(linhaFollowUp).join('')+'</div></div>';
+  }).join('');
 }
 
 function htmlLixeira(){
