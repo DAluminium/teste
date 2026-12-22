@@ -198,7 +198,7 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 #ficha-ov.ficha-existente #b-negocio{order:4} #ficha-ov.ficha-existente #o-obs{min-height:110px}
 #ficha-ov.ficha-existente #b-retorno{order:5}
 /* Retornos desligados (22/12/2026): a classe vem de MOSTRAR_RETORNOS. */
-.retorno-opcional .ret-obrig{display:none}
+.retorno-opcional .ret-obrig,.sem-aba-followup #vb-followup{display:none !important}
 .sem-aba-retornos #vb-retornos,.sem-retornos #vb-retornos,.sem-retornos #b-retorno,.sem-retornos #fg-retorno{display:none !important}
 #ficha-ov.ficha-existente #b-contatos{order:6}
 #ficha-ov.ficha-existente #b-anexos{order:7}
@@ -744,7 +744,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg" style="display:none"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
         <div class="fg" id="fg-impedimento"><label for="o-impedimento">Impedimento<span id="o-impedimento-obrig"> *</span></label><select id="o-impedimento" onchange="mostrarImpedimentoOutro()"><option value="">—</option></select>
           <input id="o-impedimento-outro" maxlength="120" placeholder="Qual? Escreva o que está segurando o negócio" style="display:none;margin-top:6px"></div>
-        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o CRM avisa ao abrir. A data também aparece na <b>Lista</b>, em Retorno.</span></div>
+        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir.</span></div>
       </div>
 
       </div>
@@ -2527,11 +2527,17 @@ function setFunil(f){
   render();
 }
 // ---- RETORNOS (Vitor, 22/12/2026) ----
-// So a ABA saiu ("tira so a aba de RETORNOS, na ficha pode manter"). GUARDADA:
-// para voltar, MOSTRAR_ABA_RETORNOS=true. Sem a aba, o cartao e o aviso abrem a
+// A aba saiu de manha e VOLTOU a tarde ("volta o antigo e tira esse follow up").
+// Para tirar de novo: MOSTRAR_ABA_RETORNOS=false. Sem a aba, o cartao e o aviso abrem a
 // Lista por Proximo contato (abrirRetornos).
-const MOSTRAR_ABA_RETORNOS=false;
+const MOSTRAR_ABA_RETORNOS=true;
 document.documentElement.classList.toggle('sem-aba-retornos', !MOSTRAR_ABA_RETORNOS);
+// Aba Follow-up e coluna Follow-up do Relatorio, GUARDADAS (Vitor, 22/12/2026).
+// Para voltar: true. As contagens gravadas (`followUps`) nao sao apagadas.
+const MOSTRAR_FOLLOWUP=false;
+document.documentElement.classList.toggle('sem-aba-followup', !MOSTRAR_FOLLOWUP);
+// Coluna "Dias CRM" do Relatorio (a da Lista continua). Para voltar: true.
+const RELATORIO_DIAS_CRM=false;
 function abrirRetornos(soMeus){
   if(MOSTRAR_ABA_RETORNOS){ setView('retornos'); return; }
   const hoje=hojeISO(), selVend=document.getElementById('f-vendedor');
@@ -2563,7 +2569,9 @@ document.documentElement.classList.toggle('retorno-opcional', !RETORNO_OBRIGATOR
 if(!MOSTRAR_RETORNOS){ const op=document.querySelector('#f-ordem option[value="contato"]'); if(op) op.remove(); }
 function telaValida(v){
   if(v==='parados') v='retornos';
-  return (v==='retornos' && !MOSTRAR_ABA_RETORNOS)?'followup':v;
+  if(v==='followup' && !MOSTRAR_FOLLOWUP) v='retornos';
+  if(v==='retornos' && !MOSTRAR_ABA_RETORNOS) v=MOSTRAR_FOLLOWUP?'followup':'lista';
+  return v;
 }
 function setView(v){
   v=telaValida(v);
@@ -4127,7 +4135,7 @@ function htmlRelatorio(){
       '<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
       // Colunas do pedido do Vitor (22/12/2026). Retorno e "Quer:" ficam so na ficha.
       '<th class="c-cli">Cliente</th><th class="c-etapa">Etapa</th><th class="c-imp">Impedimento</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th>'+
-      '<th class="c-fu" style="text-align:center" title="Quantos follow-ups já foram feitos">Follow-up</th><th class="c-dias" style="text-align:center" title="Dias desde a entrada no CRM">Dias CRM</th><th class="c-obs">Observação</th></tr></thead><tbody>'+
+      (MOSTRAR_FOLLOWUP?'<th class="c-fu" style="text-align:center" title="Quantos follow-ups já foram feitos">Follow-up</th>':'')+(RELATORIO_DIAS_CRM?'<th class="c-dias" style="text-align:center" title="Dias desde a entrada no CRM">Dias CRM</th>':'')+'<th class="c-obs">Observação</th></tr></thead><tbody>'+
       l.map(function(o){
         // So as Observacoes (sem o "O que o cliente quer", nem para tirar frase repetida).
         const obs=resumoDoContexto({obs:o.obs}).obs, dias=diasNoCrm(o, hojeRel);
@@ -4136,8 +4144,8 @@ function htmlRelatorio(){
           '<td>'+(textoDoImpedimento(o)?esc(textoDoImpedimento(o)):'—')+'</td>'+
           '<td>'+nomeVend(o)+'</td>'+
           '<td style="white-space:nowrap;text-align:right"><b>'+esc(valorDoNegocioRel(o))+'</b></td>'+
-          '<td style="text-align:center"><b>'+followUpsDe(o)+'</b></td>'+
-          '<td style="text-align:center">'+(dias===null?'—':dias)+'</td>'+
+          (MOSTRAR_FOLLOWUP?'<td style="text-align:center"><b>'+followUpsDe(o)+'</b></td>':'')+
+          (RELATORIO_DIAS_CRM?'<td style="text-align:center">'+(dias===null?'—':dias)+'</td>':'')+
           '<td class="rel-ctx">'+esc(obs)+'</td></tr>';
       }).join('')+'</tbody></table></div></div>';
   }
@@ -4455,7 +4463,7 @@ function imprimirRelatorio(){
     'table.tab td{padding:5px 6px;border-bottom:1px solid #999;vertical-align:top;color:#000;word-wrap:break-word;overflow-wrap:anywhere}'+
     'table.tab tr{page-break-inside:avoid}'+
     'table.tab thead{display:table-header-group}'+
-    '.c-cli{width:19%}.c-etapa{width:11%}.c-ctx{width:'+(RELATORIO_POR_ETAPA?37:26)+'%}.c-fu{width:7%}.c-dias{width:7%}.c-obs{width:25%}.c-vend{width:11%}.c-val{width:9%}.c-px{width:13%}.c-imp{width:11%}.c-mot{width:22%}.c-ori{width:22%}'+
+    '.c-cli{width:19%}.c-etapa{width:11%}.c-ctx{width:'+(RELATORIO_POR_ETAPA?37:26)+'%}.c-fu{width:7%}.c-dias{width:7%}.c-obs{width:'+(39-(MOSTRAR_FOLLOWUP?7:0)-(RELATORIO_DIAS_CRM?7:0))+'%}.c-vend{width:11%}.c-val{width:9%}.c-px{width:13%}.c-imp{width:11%}.c-mot{width:22%}.c-ori{width:22%}'+
     '.neg-linha{color:#444;font-size:8.5px;margin-top:1px}'+
     '.rel-ctx{max-width:none;min-width:0;line-height:1.4}'+
     '.rel-vazio{font-style:italic;color:#444}'+
