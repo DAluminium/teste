@@ -568,7 +568,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <select class="filtro" id="f-etapa" onchange="render()"></select></div>
       <div class="campo" id="cx-ordem" style="display:none"><label for="f-ordem">Ordenar</label>
         <select class="filtro" id="f-ordem" onchange="render()" title="Ordem da lista">
-        <option value="">Escolha opção</option><option value="contato">Próx. contato</option><option value="recentes">Mais recentes</option>
+        <option value="">Escolha opção</option><option value="contato">Retorno</option><option value="recentes">Mais recentes</option>
         <option value="valor">Maior valor</option><option value="dias">Mais dias no CRM</option><option value="cliente">Cliente (A–Z)</option>
       </select></div>
       <div class="campo" id="cx-followup" style="display:none"><label for="f-followup">Etapa</label>
@@ -743,7 +743,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg" style="display:none"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
         <div class="fg" id="fg-impedimento"><label for="o-impedimento">Impedimento<span id="o-impedimento-obrig"> *</span></label><select id="o-impedimento" onchange="mostrarImpedimentoOutro()"><option value="">—</option></select>
           <input id="o-impedimento-outro" maxlength="120" placeholder="Qual? Escreva o que está segurando o negócio" style="display:none;margin-top:6px"></div>
-        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o CRM avisa ao abrir. A data também aparece na <b>Lista</b>, em Próximo contato.</span></div>
+        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o CRM avisa ao abrir. A data também aparece na <b>Lista</b>, em Retorno.</span></div>
       </div>
 
       </div>
@@ -2186,7 +2186,7 @@ function janelaContatoWhats(cliente, opcoes){
           '</div>'+
         '</div>':'')+
         '<div data-px style="margin-top:14px;padding-top:12px;border-top:1px solid #EEF0F2">'+
-          (MOSTRAR_RETORNOS?'<div style="font-size:13px;font-weight:600;margin-bottom:4px">Próximo contato</div>':'')+
+          (MOSTRAR_RETORNOS?'<div style="font-size:13px;font-weight:600;margin-bottom:4px">Retorno</div>':'')+
           '<div style="display:'+(MOSTRAR_RETORNOS?'flex':'none')+';gap:12px;flex-wrap:wrap">'+
             '<label style="flex:0 1 170px;font-size:12px;color:#5A6370">Data *'+
               '<input data-d type="date" style="'+campo+'"></label>'+
@@ -2332,7 +2332,7 @@ function darBaixaNoRetorno(alvo, proximo){
 }
 function textoDoProximo(proximo){
   if(!proximo || !MOSTRAR_RETORNOS) return '';
-  return ' · próximo contato: '+(proximo.data?fmtData(proximo.data):(proximo.semRetorno?'sem retorno':'sem data'));
+  return ' · retorno: '+(proximo.data?fmtData(proximo.data):(proximo.semRetorno?'sem retorno':'sem data'));
 }
 function registrarResultadoWhats(id, resposta, obs, proximo){
   const o=ativos().find(function(x){ return x.id===id; });
@@ -3616,7 +3616,7 @@ function htmlLista(){
     const simples=filtrados().sort(function(a,b){ return compararDaLista(a, b, ordemEscolhida||'entrada', hojeLista); });
     if(!simples.length) return vazio('Nada encontrado', ativos().length?'Mude a busca ou os filtros.':'Clique em <b>Novo negócio</b> para cadastrar o primeiro cliente.');
     return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
-      '<th>Temp.</th><th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th>'+(MOSTRAR_RETORNOS?'<th>Próximo contato</th>':'')+'<th>Impedimento</th>'+
+      '<th>Temp.</th><th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th>'+(MOSTRAR_RETORNOS?'<th>Retorno</th>':'')+'<th>Impedimento</th>'+
       (comVendedorSimples?'<th>Vendedor</th>':'')+'<th>Entrada no CRM</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias no CRM</th></tr></thead><tbody>'+
       simples.map(function(o){ return linhaDaLista(o, hojeLista, comVendedorSimples, '', false); }).join('')+
       '</tbody></table></div>'+
@@ -3643,7 +3643,7 @@ function htmlLista(){
   // na ficha) e Ultima conversa; entraram Proximo contato e Impedimento.
   // 18/12/2026: entra a coluna Temp. no inicio.
   return '<div class="tabela-cx"><table class="tab"><thead><tr>'+
-    '<th>Temp.</th><th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th>'+(MOSTRAR_RETORNOS?'<th>Próximo contato</th>':'')+'<th>Impedimento</th>'+
+    '<th>Temp.</th><th>Cliente</th><th>Telefone</th><th>Etapa</th><th style="text-align:right">Valor</th>'+(MOSTRAR_RETORNOS?'<th>Retorno</th>':'')+'<th>Impedimento</th>'+
     (comVendedor?'<th>Vendedor</th>':'')+'<th>Entrada no CRM</th><th style="text-align:right" title="Dias desde que o lead entrou no CRM">Dias no CRM</th></tr></thead><tbody>'+
     blocos.filter(function(b){ return b.itens.length; }).map(function(b){
       const c=CORES_TEMPERATURA[b.id], info=temperaturaDe(b.id);
@@ -4094,7 +4094,7 @@ function htmlRelatorio(){
     const faltaValorPerdido=perdidos.filter(function(x){ return !(Number(x.o.valor)>0); }).map(function(x){ return x.o; });
     if(faltaValorPerdido.length) avisosRel.push([faltaValorPerdido, ' perdido(s) sem valor: o valor dos perdidos fica menor do que foi.']);
     const semData=abertosTab.filter(function(o){ return !o.retorno && !semRetornoMarcado(o); });
-    if(MOSTRAR_RETORNOS && semData.length) avisosRel.push([semData, ' em aberto sem data de próximo contato.']);
+    if(MOSTRAR_RETORNOS && semData.length) avisosRel.push([semData, ' em aberto sem data de retorno.']);
     const semImpedimento=abertosTab.filter(function(o){ return !impedimentoDe(o.impedimento); });
     if(semImpedimento.length) avisosRel.push([semImpedimento, ' em aberto sem impedimento marcado.']);
     if(avisosRel.length){
@@ -4118,7 +4118,7 @@ function htmlRelatorio(){
     const total=l.reduce(function(t,o){ return t+(Number(o.valor)||0); },0);
     h+='<div class="bloco rel-grupo"><div class="bloco-head"><span><b>Negócios em aberto</b> · '+l.length+' negócio'+(l.length>1?'s':'')+(total?' · '+valorInteiro(total):'')+'</span></div>'+
       '<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
-      '<th class="c-cli">Cliente</th><th class="c-etapa">Etapa</th><th class="c-ctx">Observações</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th>'+(MOSTRAR_RETORNOS?'<th class="c-px">Próximo contato</th>':'')+'<th class="c-imp">Impedimento</th></tr></thead><tbody>'+
+      '<th class="c-cli">Cliente</th><th class="c-etapa">Etapa</th><th class="c-ctx">Observações</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th>'+(MOSTRAR_RETORNOS?'<th class="c-px">Retorno</th>':'')+'<th class="c-imp">Impedimento</th></tr></thead><tbody>'+
       l.map(function(o){
         const rc=resumoDoContexto(o), px=proximoContato(o, hojeRel);
         return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o)+
@@ -4140,7 +4140,7 @@ function htmlRelatorio(){
     const total=l.reduce(function(t,o){ return t+(Number(o.valor)||0); },0);
     h+='<div class="bloco rel-grupo"><div class="bloco-head"><span><b>'+esc(e?e.nome:'Sem etapa')+'</b> · '+l.length+' negócio'+(l.length>1?'s':'')+(total?' · '+valorInteiro(total):'')+'</span></div>'+
       '<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
-      '<th class="c-cli">Cliente</th><th class="c-ctx">Observações</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th>'+(MOSTRAR_RETORNOS?'<th class="c-px">Próximo contato</th>':'')+'<th class="c-imp">Impedimento</th></tr></thead><tbody>'+
+      '<th class="c-cli">Cliente</th><th class="c-ctx">Observações</th><th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th>'+(MOSTRAR_RETORNOS?'<th class="c-px">Retorno</th>':'')+'<th class="c-imp">Impedimento</th></tr></thead><tbody>'+
       l.map(function(o){
         const rc=resumoDoContexto(o), px=proximoContato(o, hojeRel);
         return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o)+
