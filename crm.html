@@ -3779,6 +3779,7 @@ function mudarFollowUp(id, quantos){
   if(recusarSeConsulta()) return;
   const o=ativos().find(function(x){ return x.id===id; });
   if(!o) return;
+  if(!podeEditarNegocio(o)){ aviso('Sem permissão','Você não pode alterar este negócio.'); return; }
   const antes=(id in _fuTela)?_fuTela[id]:followUpsDe(o), depois=somarFollowUps(antes, quantos);
   if(depois===antes) return;
   _fuTela[id]=depois;
@@ -3796,7 +3797,7 @@ async function gravarFollowUp(id){
     try{
       await alterar(function(base){
         const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
-        if(!alvo) return false;
+        if(!alvo || !podeEditarNegocio(alvo)) return false;   // o dono pode ter mudado
         alvo.followUps=somarFollowUps(followUpsDe(alvo), soma);
         if(soma>0){ alvo.followUpEm=agoraISO(); alvo.followUpPor=usuario; }
       });
@@ -3808,13 +3809,14 @@ async function gravarFollowUp(id){
 }
 function linhaFollowUp(o){
   const id=esc(o.id), nome=esc(o.cliente||'—'), n=(o.id in _fuTela)?_fuTela[o.id]:followUpsDe(o);
+  const pode=podeEditarNegocio(o);
   const ultimo=(n && o.followUpEm)?'Último: '+fmtData(o.followUpEm)+(o.followUpPor?' · '+o.followUpPor:''):'Follow-ups feitos';
   return '<div class="linha-ret">'+
     '<div class="quem" onclick="abrirFicha(\''+id+'\')"><span class="neg-nome">'+nome+'</span>'+iconeTemperatura(o)+' '+pillDe(o.etapa)+linhaDoVendedor(o)+'</div>'+
     (numeroWhats(o.telefone)?'<button class="btn btn-whats btn-sm" onclick="whatsDoNegocio(ativos().find(function(x){return x.id===\''+id+'\';}))">WhatsApp</button>':'')+
-    '<span class="fu-conta"><button class="btn btn-outline btn-sm" onclick="mudarFollowUp(\''+id+'\',-1)" aria-label="Tirar um follow-up de '+nome+'">−</button>'+
+    '<span class="fu-conta">'+(pode?'<button class="btn btn-outline btn-sm" onclick="mudarFollowUp(\''+id+'\',-1)" aria-label="Tirar um follow-up de '+nome+'">−</button>':'')+
       '<b id="fu-'+id+'" title="'+esc(ultimo)+'" aria-live="polite">'+n+'</b>'+
-      '<button class="btn btn-outline btn-sm" onclick="mudarFollowUp(\''+id+'\',1)" aria-label="Somar um follow-up para '+nome+'">+</button></span>'+
+      (pode?'<button class="btn btn-outline btn-sm" onclick="mudarFollowUp(\''+id+'\',1)" aria-label="Somar um follow-up para '+nome+'">+</button>':'')+'</span>'+
   '</div>';
 }
 function htmlFollowUp(){
