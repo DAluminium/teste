@@ -5052,13 +5052,13 @@ function modoDaFicha(existente){
   const ov=document.getElementById('ficha-ov');
   ov.classList.toggle('ficha-existente', !!existente);
   ov.classList.remove('editando-cadastro');
-  // O Impedimento fica logo abaixo das Observacoes na ficha nova; no
+  // O Impedimento fica ao lado da Temperatura na ficha (Vitor, 22/12/2026); no
   // negocio novo volta para o lugar de antes, em Proximo retorno.
   const imp=document.getElementById('fg-impedimento'), ret=document.getElementById('fg-retorno');
   // Negocio novo enxuto (18/12/2026): Impedimento e Proximo retorno vao para a
   // grade do Negocio (linha Etapa · Impedimento · Proximo retorno).
   if(existente){
-    document.getElementById('o-negocio-grid').appendChild(imp);
+    document.getElementById('fg-temperatura').after(imp);
     const rg=document.getElementById('o-retorno-grid'); rg.insertBefore(ret, rg.firstChild);
   } else {
     document.getElementById('o-negocio-grid').appendChild(imp);
