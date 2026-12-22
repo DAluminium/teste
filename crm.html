@@ -198,7 +198,7 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 #ficha-ov.ficha-existente #b-negocio{order:4} #ficha-ov.ficha-existente #o-obs{min-height:110px}
 #ficha-ov.ficha-existente #b-retorno{order:5}
 /* Retornos desligados (22/12/2026): a classe vem de MOSTRAR_RETORNOS. */
-.sem-retornos #vb-retornos,.sem-retornos #b-retorno,.sem-retornos #fg-retorno{display:none !important}
+.sem-aba-retornos #vb-retornos,.sem-retornos #vb-retornos,.sem-retornos #b-retorno,.sem-retornos #fg-retorno{display:none !important}
 #ficha-ov.ficha-existente #b-contatos{order:6}
 #ficha-ov.ficha-existente #b-anexos{order:7}
 #ficha-ov.ficha-existente #b-indicacao{order:9}
@@ -743,7 +743,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg" style="display:none"><label for="o-retorno-oque">O que fazer</label><input id="o-retorno-oque" maxlength="140" placeholder="Ex.: ligar para saber se aprovou o orçamento"></div>
         <div class="fg" id="fg-impedimento"><label for="o-impedimento">Impedimento<span id="o-impedimento-obrig"> *</span></label><select id="o-impedimento" onchange="mostrarImpedimentoOutro()"><option value="">—</option></select>
           <input id="o-impedimento-outro" maxlength="120" placeholder="Qual? Escreva o que está segurando o negócio" style="display:none;margin-top:6px"></div>
-        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o negócio aparece em <b>Retornos</b> e o CRM avisa ao abrir.</span></div>
+        <div class="fg span2" id="fg-retorno-dica"><span class="dica">No dia marcado o CRM avisa ao abrir. A data também aparece na <b>Lista</b>, em Próximo contato.</span></div>
       </div>
 
       </div>
@@ -2522,17 +2522,41 @@ function setFunil(f){
   const sel=document.getElementById('f-etapa'); if(sel) sel.value='';
   render();
 }
-// ---- RETORNOS DESLIGADOS (Vitor, 22/12/2026: "vamo ficar so com o follow-up") ----
-// GUARDADO para poder voltar: basta trocar para true. Voltam a aba, o cartao, o
-// aviso, o Proximo retorno (ficha, janelas de contato, Lista, Relatorio e linha
-// do tempo) e a data obrigatoria. As datas ja gravadas (`retorno`, `semRetorno`)
+// ---- RETORNOS (Vitor, 22/12/2026) ----
+// So a ABA saiu ("tira so a aba de RETORNOS, na ficha pode manter"). GUARDADA:
+// para voltar, MOSTRAR_ABA_RETORNOS=true. Sem a aba, o cartao e o aviso abrem a
+// Lista por Proximo contato (abrirRetornos).
+const MOSTRAR_ABA_RETORNOS=false;
+document.documentElement.classList.toggle('sem-aba-retornos', !MOSTRAR_ABA_RETORNOS);
+function abrirRetornos(soMeus){
+  if(MOSTRAR_ABA_RETORNOS){ setView('retornos'); return; }
+  const hoje=hojeISO(), selVend=document.getElementById('f-vendedor');
+  if(soMeus && selVend && podeGerenciar()){
+    selVend.value=usuarioLogin; if(selVend.value!==usuarioLogin) selVend.value='';
+  }
+  const vend=(podeGerenciar()||ehOrcamentista())?((selVend||{}).value||''):'';
+  // A Lista mostra um funil por vez: fica no atual se ele tem retorno a fazer.
+  const venc=ativos().filter(function(o){ return retornoPendente(o) && o.retorno<=hoje && (!vend || o.vendedor===vend); });
+  if(venc.length && !venc.some(function(o){ return funilDoNegocio(o)===funilAtual; })) setFunil(funilDoNegocio(venc[0]));
+  _tela.periodo='tudo'; _tela.de=''; _tela.ate='';
+  document.getElementById('f-periodo').value='tudo';
+  document.getElementById('busca').value='';
+  filtroTemperatura='';
+  document.getElementById('f-ordem').value='contato';
+  setView('lista');
+  document.getElementById('f-etapa').value='';
+  render();
+}
+// Chave geral do retorno, tambem GUARDADA. Desligada (false) somem o cartao, o
+// aviso e o Proximo retorno (ficha, janelas de contato, Lista, Relatorio e linha
+// do tempo), e a data deixa de ser obrigatoria. As datas ja gravadas (`retorno`, `semRetorno`)
 // NAO sao apagadas: desligado, nada aqui grava por cima delas.
-const MOSTRAR_RETORNOS=false;
+const MOSTRAR_RETORNOS=true;
 document.documentElement.classList.toggle('sem-retornos', !MOSTRAR_RETORNOS);
 if(!MOSTRAR_RETORNOS){ const op=document.querySelector('#f-ordem option[value="contato"]'); if(op) op.remove(); }
 function telaValida(v){
   if(v==='parados') v='retornos';
-  return (v==='retornos' && !MOSTRAR_RETORNOS)?'followup':v;
+  return (v==='retornos' && !MOSTRAR_ABA_RETORNOS)?'followup':v;
 }
 function setView(v){
   v=telaValida(v);
@@ -2908,7 +2932,7 @@ function renderNumeros(){
   document.getElementById('numeros').innerHTML=
     card('var(--teal-dark)',emOrcamento.length,'Em orçamento',(faltaInfo.length?faltaInfo.length+' com falta de informação':'')+(per?(faltaInfo.length?' · ':'')+'entraram no período':''),"setFunil('orcamentos')")+
     card('var(--teal-dark)',abertos.length,'Em negociação',(fmtMoeda(somaAbertos)||'sem valor informado')+(per?' · entraram no período':' · total em aberto'),"setFunil('vendas')")+
-    (MOSTRAR_RETORNOS?card(venc.length?'var(--red)':'var(--gray-3)',venc.length,'Retornos para hoje',(venc.length?'incluindo atrasados · ':'nada pendente · ')+'todos os períodos',"setView('retornos')"):'')+
+    (MOSTRAR_RETORNOS?card(venc.length?'var(--red)':'var(--gray-3)',venc.length,'Retornos para hoje',(venc.length?'incluindo atrasados · ':'nada pendente · ')+'todos os períodos',"abrirRetornos()"):'')+
     card('var(--teal-dark)',ganhosMes.length,'Fechados '+qual,fmtMoeda(somaGanhos)||'—',abrir('ganho'))+
     card('var(--teal-dark)',perdidosMes.length,'Perdidos '+qual,somaPerdidos?fmtMoeda(somaPerdidos):'',abrir('perdido'))+
     card('var(--teal-dark)',taxa,per?'Conversão no período':'Conversão (90 dias)',g90+' fechados · '+p90+' perdidos',"setView('relatorio')")+
@@ -2955,7 +2979,7 @@ function renderLembrete(){
   const meus=ativos().filter(function(o){ return o.vendedor===usuarioLogin && retornoPendente(o) && o.retorno<=hoje; });
   if(MOSTRAR_RETORNOS && meus.length && view!=='retornos'){
     const atras=meus.filter(function(o){ return o.retorno<hoje; }).length;
-    html+='<div class="lembrete" onclick="setView(\'retornos\')">🔔 <span><b>Você tem '+meus.length+' retorno'+(meus.length>1?'s':'')+' para fazer'+
+    html+='<div class="lembrete" onclick="abrirRetornos(true)">🔔 <span><b>Você tem '+meus.length+' retorno'+(meus.length>1?'s':'')+' para fazer'+
       '</b>'+(atras?' — '+atras+' atrasado'+(atras>1?'s':''):'')+'.</span><span style="margin-left:auto;color:var(--teal-dark);font-weight:600">Ver retornos →</span></div>';
   }
   // Passou do prazo de contato da coluna (Cadastros): so os DESTA pessoa.
