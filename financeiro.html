@@ -202,6 +202,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal);bo
 svg.icon{width:13px;height:13px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 @media(max-width:700px){.summary{grid-template-columns:1fr 1fr}.contas-grid{grid-template-columns:1fr 1fr}.topbar-logo span{display:none}}
+.rparc-linha{display:grid;grid-template-columns:1fr 128px 100px 92px;gap:6px;align-items:center;padding:6px 8px;background:var(--gray-1);border-radius:var(--radius);border:1px solid var(--gray-2)}
+.rparc-linha input,.rparc-linha select{padding:6px 8px;border-radius:var(--radius);border:1px solid var(--gray-3);font-size:12px;font-family:inherit;min-width:0;width:100%}
+@media(max-width:480px){.rparc-linha{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.summary{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-group.span2{grid-column:1}}
 
 /* ANEXOS */
@@ -703,11 +706,28 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="form-group"><label>Nº Contrato</label><input id="r-contrato" type="text" placeholder="Ex: 2026-0045"></div>
         <div class="form-group"><label>Descrição / Obra</label><input id="r-desc" type="text" placeholder="Ex: Instalação esquadrias"></div>
         <div class="form-group"><label>Valor total <span style="color:var(--red)">*</span></label><input id="r-valor" type="text" placeholder="Ex: 15.000,00"></div>
-        <div class="form-group"><label>Vencimento <span style="color:var(--red)">*</span></label><input id="r-venc" type="date"></div>
-        <div class="form-divider">Formas de pagamento (preencha o que foi acordado)</div>
-        <div class="form-group"><label>À vista (R$)</label><input id="r-avista" type="text" placeholder="0,00" oninput="calcTotalRec()"></div>
-        <div class="form-group"><label>Cartão (R$)</label><input id="r-cartao" type="text" placeholder="0,00" oninput="calcTotalRec()"></div>
-        <div class="form-group"><label>Boleto (R$)</label><input id="r-boleto" type="text" placeholder="0,00" oninput="calcTotalRec()"></div>
+        <div class="form-group"><label><span id="r-venc-rot">Vencimento</span> <span style="color:var(--red)">*</span></label><input id="r-venc" type="date"></div>
+        <div class="form-group span2" id="r-parc-aviso" style="display:none;font-size:12px;color:var(--gray-5)"></div>
+        <!-- RECEBIMENTO PARCELADO (pedido da Ailime, 22/12/2026) -->
+        <div class="form-group span2" id="r-parc-bloco">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px">
+            <input id="r-parcelado" type="checkbox" style="width:16px;height:16px;flex:none" onchange="mostrarParceladoReceber()"> Recebimento parcelado (boletos, cartão…)
+          </label>
+          <div id="r-parc-campos" style="display:none">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">
+              <span style="font-size:12px;color:var(--gray-5)">Quantidade de parcelas</span>
+              <input id="r-parc-qtd" type="number" min="2" max="60" step="1" placeholder="Ex: 10" style="width:84px"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();gerarParcelasReceber();}">
+              <button type="button" class="btn btn-outline btn-sm" onclick="gerarParcelasReceber()">Gerar parcelas</button>
+            </div>
+            <div id="r-parc-lista" style="display:flex;flex-direction:column;gap:6px"></div>
+            <div id="r-parc-total" style="margin-top:8px;font-size:12px;color:var(--gray-5)"></div>
+          </div>
+        </div>
+        <div class="form-divider r-so-unico">Formas de pagamento (preencha o que foi acordado)</div>
+        <div class="form-group r-so-unico"><label>À vista (R$)</label><input id="r-avista" type="text" placeholder="0,00" oninput="calcTotalRec()"></div>
+        <div class="form-group r-so-unico"><label>Cartão (R$)</label><input id="r-cartao" type="text" placeholder="0,00" oninput="calcTotalRec()"></div>
+        <div class="form-group r-so-unico"><label>Boleto (R$)</label><input id="r-boleto" type="text" placeholder="0,00" oninput="calcTotalRec()"></div>
         <div class="form-group"><label>Conta destino</label>
           <select id="r-conta">
             <option value="pagbank">PagBank Solutio</option>
@@ -719,9 +739,9 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
           <option value="transitorio">Transitório</option>
           </select>
         </div>
-        <div class="form-group"><label>Data de recebimento</label><input id="r-dtrec" type="date"><small style="color:var(--gray-4);font-size:10px">Preencha quando receber</small></div>
-        <div class="form-group"><label>Valor recebido</label><input id="r-valorrec" type="text" placeholder="Vazio = recebeu tudo"><small style="color:var(--gray-4);font-size:10px">Preencha se recebeu só uma parte. Com juros da operadora, use o botão ✓ da linha</small></div>
-        <div class="form-group span2" style="background:var(--teal-light);border-radius:var(--radius);padding:8px 10px">
+        <div class="form-group r-so-unico"><label>Data de recebimento</label><input id="r-dtrec" type="date"><small style="color:var(--gray-4);font-size:10px">Preencha quando receber</small></div>
+        <div class="form-group r-so-unico"><label>Valor recebido</label><input id="r-valorrec" type="text" placeholder="Vazio = recebeu tudo"><small style="color:var(--gray-4);font-size:10px">Preencha se recebeu só uma parte. Com juros da operadora, use o botão ✓ da linha</small></div>
+        <div class="form-group span2 r-so-unico" style="background:var(--teal-light);border-radius:var(--radius);padding:8px 10px">
           <label style="color:var(--teal-dark)">Total formas de pagamento</label>
           <div style="font-size:16px;font-weight:700;color:var(--teal-dark);margin-top:4px" id="r-total-formas">R$ 0,00</div>
         </div>
@@ -4619,7 +4639,7 @@ function renderReceber(){
   const busca=semAcento((document.getElementById('fil-receber-busca')||{value:''}).value).trim();
   if(busca){
     rows=rows.filter(r=>{
-      const alvo=[r.cliente,r.contrato,r.desc,r.venc,fmtDate(r.venc),
+      const alvo=[r.cliente,r.contrato,r.desc,r.parcelaDesc,r.venc,fmtDate(r.venc),
                   String(r.valor),fmtBR(r.valor)].map(x=>semAcento(String(x||''))).join(' ');
       // Cada pedaço digitado tem de aparecer: "silva 2000" acha a linha certa.
       return busca.split(/\s+/).every(p=>alvo.includes(p));
@@ -4637,7 +4657,7 @@ function renderReceber(){
       return`<tr>
         <td class="td-num" style="color:var(--gray-4)">${r._i+1}</td>
         <td><span class="td-desc">${escTxt(r.cliente)}</span>${r.contrato?`<span class="td-sub">Contrato: ${escTxt(r.contrato)}</span>`:''}</td>
-        <td style="font-size:12px">${escTxt(r.desc||'—')}</td>
+        <td style="font-size:12px">${escTxt(r.desc||'—')}${r.parcelaDesc?`<span class="td-sub" style="color:var(--purple)">📄 ${escTxt(r.parcelaDesc)}</span>`:''}</td>
         <td style="${r._status==='vencido'?'color:var(--red);font-weight:600':''}">${fmtDate(r.venc)}</td>
         <td class="td-valor">R$ ${fmtBR(r.valor)}${r._status==='parcial'?`<span class="td-sub" style="color:var(--amber)">falta R$ ${fmtBR(faltaReceber(r))}</span>`:''}</td>
         <td class="td-valor" style="color:var(--green)">${recebidoDe(r)?'R$ '+fmtBR(recebidoDe(r)):'—'}${histBaixas(r,'receber')}${linhaLiquido(r)}</td>
@@ -5313,7 +5333,7 @@ function emitirComprovante(tipo,idx,codEmpresa){
     ${!pagando&&r.contrato?`<div class="campo"><span class="rot">Contrato</span><span class="dado">${escTxt(r.contrato)}</span></div>`:''}
     ${pagando&&r.doc?`<div class="campo"><span class="rot">Documento / NF</span><span class="dado">${escTxt(r.doc)}</span></div>`:''}
     <div class="campo"><span class="rot">Vencimento</span><span class="dado">${fmtDate(r.venc)}</span></div>
-    <div class="campo largo"><span class="rot">Referente a</span><span class="dado">${escTxt((pagando?[r.desc,r.parcelaDesc].filter(Boolean).join(' · '):r.desc)||'—')}</span></div>
+    <div class="campo largo"><span class="rot">Referente a</span><span class="dado">${escTxt([r.desc,r.parcelaDesc].filter(Boolean).join(' · ')||'—')}</span></div>
     <div class="campo"><span class="rot">Valor do título</span><span class="dado">${money(r.valor)}</span></div>
     ${pagando
       ? (r.cat?`<div class="campo"><span class="rot">Conta de despesa</span><span class="dado">${escTxt(CAT_LABEL[r.cat]||r.cat)}</span></div>`:'')
@@ -5361,8 +5381,122 @@ function calcTotalRec(){
   document.getElementById('r-total-formas').textContent='R$ '+fmtBR(av+ct+bl);
 }
 
+// ---- RECEBIMENTO PARCELADO (pedido da Ailime, 22/12/2026) ----
+// Um lancamento so gera varios titulos, um por parcela, ligados pelo parentId
+// — o mesmo desenho do "a pagar". Cada parcela segue a vida como um titulo
+// comum: tem a sua baixa, o seu anexo e o seu comprovante.
+const FORMAS_PARCELA_RECEBER={boleto:'Boleto',cartao:'Cartão',avista:'À vista'};
+const MAX_PARCELAS_RECEBER=60;
+
+// Mesmo dia nos meses seguintes. Mes mais curto usa o ultimo dia dele: 31/01
+// vira 28/02 e volta a 31/03, porque a conta parte sempre da primeira data.
+function somarMeses(dataIso,meses){
+  const [ano,mes,dia]=dataIso.split('-').map(Number);
+  const total=ano*12+(mes-1)+meses;
+  const a=Math.floor(total/12), m=total%12+1;
+  const ultimoDia=new Date(Date.UTC(a,m,0)).getUTCDate();
+  return String(a).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(dia,ultimoDia)).padStart(2,'0');
+}
+
+// Divide em centavos; a sobra vai na ultima parcela, para a soma bater sempre.
+function dividirEmParcelas(valorTotal,quantidade,primeiroVenc){
+  const centavos=Math.round(valorTotal*100);
+  const cada=Math.floor(centavos/quantidade);
+  return Array.from({length:quantidade},(_,i)=>({
+    desc:'Parcela '+(i+1)+'/'+quantidade,
+    venc:somarMeses(primeiroVenc,i),
+    valor:(i===quantidade-1?centavos-cada*(quantidade-1):cada)/100,
+    forma:'boleto',
+  }));
+}
+
+// Devolve o texto do problema, ou '' se as parcelas podem ser salvas.
+function problemaNasParcelas(parcelas,valorTotal){
+  if(parcelas.length<2) return 'Informe a quantidade de parcelas e clique em "Gerar parcelas".';
+  for(let i=0;i<parcelas.length;i++){
+    const p=parcelas[i];
+    if(!p.venc||!(p.valor>0)) return 'Preencha o vencimento e o valor da parcela '+(i+1)+'.';
+    const q=conferirDatas({'vencimento':p.venc});
+    if(q) return 'Data inválida na parcela '+(i+1)+' ('+q+').\n\nConfira o ano: o certo é algo como '+today().slice(0,4)+'.';
+  }
+  const soma=parcelas.reduce((a,p)=>a+Math.round(p.valor*100),0);
+  if(soma!==Math.round(valorTotal*100))
+    return 'A soma das parcelas (R$ '+fmtBR(soma/100)+') não bate com o valor total (R$ '+fmtBR(valorTotal)+').\n\nCorrija as parcelas ou clique em "Gerar parcelas" de novo.';
+  return '';
+}
+
+function mostrarParceladoReceber(){
+  const ligado=document.getElementById('r-parcelado').checked;
+  document.getElementById('r-parc-campos').style.display=ligado?'':'none';
+  document.querySelectorAll('#receber-overlay .r-so-unico').forEach(el=>{ el.style.display=ligado?'none':''; });
+  document.getElementById('r-venc-rot').textContent=ligado?'Vencimento da 1ª parcela':'Vencimento';
+}
+
+function gerarParcelasReceber(){
+  const valor=parseBR(document.getElementById('r-valor').value);
+  const venc=document.getElementById('r-venc').value;
+  const quantidade=Number(document.getElementById('r-parc-qtd').value);
+  if(!(valor>0)||!venc){ avisoSistema('Preencha antes o Valor total e o Vencimento da 1ª parcela.'); return; }
+  const q=conferirDatas({'vencimento':venc});
+  if(q){ avisoSistema('Data inválida ('+q+').\n\nConfira o ano: o certo é algo como '+today().slice(0,4)+'.'); return; }
+  if(!Number.isInteger(quantidade)||quantidade<2||quantidade>MAX_PARCELAS_RECEBER){
+    avisoSistema('A quantidade de parcelas precisa ser um número de 2 a '+MAX_PARCELAS_RECEBER+'.'); return;
+  }
+  document.getElementById('r-parc-lista').innerHTML=dividirEmParcelas(valor,quantidade,venc).map(p=>`<div class="rparc-linha">
+      <input type="text" data-parc="desc" maxlength="60" aria-label="Descrição da parcela" value="${escTxt(p.desc)}">
+      <input type="date" data-parc="venc" aria-label="Vencimento" title="Vencimento" value="${escTxt(p.venc)}">
+      <input type="text" data-parc="valor" aria-label="Valor" title="Valor" style="text-align:right" value="${fmtBR(p.valor)}" oninput="calcTotalParcelasReceber()">
+      <select data-parc="forma" aria-label="Forma de pagamento" title="Forma de pagamento">${Object.keys(FORMAS_PARCELA_RECEBER).map(f=>`<option value="${f}"${f===p.forma?' selected':''}>${FORMAS_PARCELA_RECEBER[f]}</option>`).join('')}</select>
+    </div>`).join('');
+  calcTotalParcelasReceber();
+}
+
+function lerParcelasReceber(){
+  return Array.from(document.querySelectorAll('#r-parc-lista .rparc-linha')).map(linha=>{
+    const campo=n=>linha.querySelector('[data-parc="'+n+'"]').value;
+    return {desc:campo('desc').trim(), venc:campo('venc'), valor:parseBR(campo('valor')), forma:campo('forma')};
+  });
+}
+
+function calcTotalParcelasReceber(){
+  const parcelas=lerParcelasReceber();
+  document.getElementById('r-parc-total').textContent=parcelas.length
+    ? parcelas.length+' parcelas · soma R$ '+fmtBR(parcelas.reduce((a,p)=>a+p.valor,0)) : '';
+}
+
+function limparParceladoReceber(){
+  document.getElementById('r-parcelado').checked=false;
+  document.getElementById('r-parc-qtd').value='';
+  document.getElementById('r-parc-lista').innerHTML='';
+  calcTotalParcelasReceber();
+  mostrarParceladoReceber();
+}
+
+// Um titulo por parcela. "comum" e o que todas dividem (cliente, contrato...).
+function titulosDasParcelas(parcelas,comum){
+  const parentId=genId();
+  return parcelas.map((p,i)=>({
+    ...comum,
+    id:genId(), parentId,
+    parcelaDesc:p.desc||'Parcela '+(i+1)+'/'+parcelas.length,
+    totalParcelas:parcelas.length,
+    valor:p.valor, venc:p.venc,
+    avista:p.forma==='avista'?p.valor:0,
+    cartao:p.forma==='cartao'?p.valor:0,
+    boleto:p.forma==='boleto'?p.valor:0,
+    dtRec:null,
+  }));
+}
+
 function openModalReceber(idx=null){
   receberEditId=idx;
+  // Editar mexe em uma parcela so; o parcelamento e de lancamento novo.
+  limparParceladoReceber();
+  document.getElementById('r-parc-bloco').style.display=idx===null?'':'none';
+  const parcelaEditada=idx!==null?(data.receber[idx].parcelaDesc||''):'';
+  const avisoParcela=document.getElementById('r-parc-aviso');
+  avisoParcela.textContent=parcelaEditada?'📄 '+parcelaEditada+' — o que mudar aqui vale só para esta parcela.':'';
+  avisoParcela.style.display=parcelaEditada?'':'none';
   if(idx!==null){
     const r=data.receber[idx];
     document.getElementById('r-cliente').value=r.cliente||'';
@@ -5398,6 +5532,22 @@ async function saveReceber(){
   {
     const q=conferirDatas({'vencimento':venc,'recebimento':document.getElementById('r-dtrec')?document.getElementById('r-dtrec').value:''});
     if(q){ avisoSistema('Data inválida ('+q+').\n\nConfira o ano: o certo é algo como '+today().slice(0,4)+'.'); return; }
+  }
+  if(receberEditId===null && document.getElementById('r-parcelado').checked){
+    const parcelas=lerParcelasReceber();
+    const problema=problemaNasParcelas(parcelas,valor);
+    if(problema){ avisoSistema(problema); return; }
+    const comum={
+      cliente, contrato:document.getElementById('r-contrato').value.trim(),
+      desc:document.getElementById('r-desc').value.trim(),
+      conta:document.getElementById('r-conta').value,
+      obs:document.getElementById('r-obs').value.trim(),
+    };
+    data.receber.push(...titulosDasParcelas(parcelas,comum));
+    logFin('Criou','A receber · '+cliente,
+      (comum.desc?comum.desc+' · ':'')+'R$ '+fmtBR(valor)+' em '+parcelas.length+' parcelas');
+    await persist(); render(); closeReceber();
+    return;
   }
   const entry={
     id:receberEditId!==null?data.receber[receberEditId].id:genId(),
@@ -5441,6 +5591,12 @@ async function saveReceber(){
 
   await ajustarBaixasAoTrocarConta(antigo, entry, null);
 
+  // Devolve o que esta tela nao mostra. Sem isto, editar um recebimento
+  // apagava os anexos dele e soltava a parcela do seu parcelamento.
+  if(antigo) ['attachments','parentId','parcelaDesc','totalParcelas'].forEach(campo=>{
+    if(antigo[campo]!==undefined) entry[campo]=antigo[campo];
+  });
+
   if(receberEditId!==null){ data.receber[receberEditId]=entry; } else { data.receber.push(entry); }
   logFin(receberEditId!==null?'Editou':'Criou','A receber · '+cliente,
     (entry.desc?entry.desc+' · ':'')+'R$ '+fmtBR(valor));
@@ -5481,7 +5637,7 @@ function movimentosDoCaixa(){
   data.receber.forEach(r=>{
     baixasDe(r,'receber').forEach((b,i,todas)=>{
       movs.push({data:b.data,
-        desc:r.cliente+(r.desc?' · '+r.desc:'')+(todas.length>1?` (recebimento ${i+1} de ${todas.length})`:''),
+        desc:r.cliente+(r.desc?' · '+r.desc:'')+(r.parcelaDesc?' · '+r.parcelaDesc:'')+(todas.length>1?` (recebimento ${i+1} de ${todas.length})`:''),
         tipo:'Recebimento',conta:b.conta||r.conta,entrada:Number(b.valor)||0,saida:0});
     });
   });
