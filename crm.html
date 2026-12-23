@@ -1126,6 +1126,12 @@ function diasNoCrm(o, hoje){
   const n=diasDesdeData(o.criadoEm, fim);
   return n===null?null:Math.max(0,n);
 }
+// Periodo de negociacao: dias da entrada ate virar convertido ou perdido.
+// Sem data de entrada ou de encerramento nao da para contar: mostra um traco.
+function textoPeriodoNegociacao(o){
+  const dias=(tipoDe(o)!=='aberta' && o.fechadoEm)?diasNoCrm(o, ''):null;
+  return dias===null?'—':dias+(dias===1?' dia':' dias');
+}
 // Ha quanto tempo na etapa atual. Data da mudanca: `etapaDesde` (guardado ao
 // mudar de etapa) ou, em negocio antigo, a ultima anotacao de mudanca de etapa.
 function textoDiasNaEtapa(o, hoje){
@@ -4182,14 +4188,13 @@ function htmlRelatorio(){
     const titulo=perdido?'Negócios perdidos':'Negócios fechados';
     return '<div class="bloco rel-grupo"><div class="bloco-head"><span><b>'+titulo+'</b> · '+enc.length+'</span></div>'+
       (enc.length?'<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
-        '<th class="c-cli">Cliente</th>'+(perdido?'<th class="c-mot">Motivo da perda</th>':'<th class="c-ori">Origem</th>')+'<th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th>Entrou</th><th>Encerrou</th></tr></thead><tbody>'+
+        '<th class="c-cli">Cliente</th>'+(perdido?'<th class="c-mot">Motivo da perda</th>':'<th class="c-ori">Origem</th>')+'<th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th class="c-per" style="text-align:center" title="Dias desde a entrada no CRM até ser convertido ou perdido">Período de Negociação</th></tr></thead><tbody>'+
         enc.map(function(o){
           return '<tr onclick="abrirFicha(\''+esc(o.id)+'\')">'+celCliente(o, true, !perdido)+
             (perdido?'<td>'+esc(textoDoMotivo(o)||'—')+'</td>':'<td>'+esc(textoDaOrigem(o)||'—')+'</td>')+
             '<td>'+nomeVend(o)+'</td>'+
             '<td style="white-space:nowrap;text-align:right"><b>'+esc(valorDoNegocioRel(o))+'</b></td>'+
-            '<td style="white-space:nowrap">'+esc(diaMesCurto(diaLocalDe(o.criadoEm), hojeRel))+'</td>'+
-            '<td style="white-space:nowrap">'+esc(diaMesCurto(o.fechadoEm, hojeRel))+'</td></tr>';
+            '<td style="white-space:nowrap;text-align:center" title="'+esc('Entrou em '+(fmtData(o.criadoEm)||'—')+' · Encerrou em '+(fmtData(o.fechadoEm)||'—'))+'">'+esc(textoPeriodoNegociacao(o))+'</td></tr>';
         }).join('')+'</tbody></table></div>'
       :'<div class="bloco-body" style="color:var(--gray-4);font-size:13px">Nenhum negócio '+(perdido?'perdido':'fechado')+' neste período.</div>')+'</div>';
   };
