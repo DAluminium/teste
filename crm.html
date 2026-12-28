@@ -2481,8 +2481,8 @@ function filtrarTemperatura(t){
   filtroTemperatura=CORES_TEMPERATURA[t]?t:'';
   render();
 }
-function filtrados(semTemperatura){
-  const usaTemp=!semTemperatura && filtroTemperatura && (view==='funil'||view==='lista');
+function filtrados(){
+  const usaTemp=filtroTemperatura && (view==='funil'||view==='lista');
   const hojeTemp=hojeISO();
   const busca=normTexto((document.getElementById('busca')||{}).value||'').trim();
   const vend=(podeGerenciar()||ehOrcamentista())?((document.getElementById('f-vendedor')||{}).value||''):'';
@@ -3281,26 +3281,13 @@ async function registrarContatoDoPainel(id){
   await retornoFeito(id);
   if(_ladoId===id) abrirLinhaDoTempo(id);
 }
-// Quantos negocios em aberto ha em cada temperatura, na lista recebida.
-function contarPorTemperatura(lista, hoje){
-  const conta={quente:0, morno:0, frio:0};
-  lista.forEach(function(o){
-    if(tipoDe(o)!=='aberta') return;
-    const t=temperaturaDoNegocio(o, hoje);
-    if(conta[t]!==undefined) conta[t]++;
-  });
-  return conta;
-}
-// As opcoes levam a quantidade que os OUTROS filtros deixam passar.
+// Filtro Temperatura sem quantidades (pedido do Ander, 28/12/2026).
 function preencherFiltroTemperatura(){
   const sel=document.getElementById('f-temperatura');
-  if(!sel || (view!=='lista' && view!=='funil')) return;
-  const conta=contarPorTemperatura(filtrados(true), hojeISO());
-  const total=ORDEM_TEMPERATURA.reduce(function(s,t){ return s+conta[t]; },0);
-  const opcoes='<option value="">Todas '+total+'</option>'+ORDEM_TEMPERATURA.map(function(t){
-    return '<option value="'+t+'">'+esc(temperaturaDe(t).nome)+' '+conta[t]+'</option>';
+  if(!sel) return;
+  if(!sel.options.length) sel.innerHTML='<option value="">Todas</option>'+ORDEM_TEMPERATURA.map(function(t){
+    return '<option value="'+t+'">'+esc(temperaturaDe(t).nome)+'</option>';
   }).join('');
-  if(sel.dataset.opcoes!==opcoes){ sel.innerHTML=opcoes; sel.dataset.opcoes=opcoes; }
   sel.value=filtroTemperatura;
 }
 function htmlFunil(){
