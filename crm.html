@@ -3024,8 +3024,11 @@ function etiquetaRetorno(o){
 // O que o proprio sistema anota (mudanca de etapa, anexo, criacao) nao e
 // contato com o cliente: senao arrastar o cartao "zeraria" o relogio.
 const TIPOS_DO_SISTEMA={etapa:1, anexo:1, criacao:1};
-function diasSemContato(o){
+// Nome proprio desde 28/12/2026: havia duas diasSemContato, a de baixo (com
+// `hoje`) valia no lugar desta e o cartao mostrava "ha NaN dia".
+function diasDesdeContatoAnotado(o){
   let ultimo=String(o.criadoEm||'');
+  [o.contatoFeitoEm, o.ultimaConversaEm].forEach(function(quando){ if(String(quando||'')>ultimo) ultimo=String(quando); });
   (o.notas||[]).forEach(function(n){ if(!TIPOS_DO_SISTEMA[n.tipo] && String(n.ts||'')>ultimo) ultimo=String(n.ts); });
   if(!ultimo) return null;
   return Math.max(0,Math.floor((Date.now()-new Date(ultimo).getTime())/86400000));
@@ -3037,12 +3040,12 @@ function diasSemContato(o){
 function prazoDaEtapa(o){ const e=etapaDe(o&&o.etapa); const p=e?Number(e.prazoDias):0; return p>0?p:0; }
 function foraDoPrazo(o){
   if(tipoDe(o)!=='aberta') return false;
-  const p=prazoDaEtapa(o), d=diasSemContato(o);
+  const p=prazoDaEtapa(o), d=diasDesdeContatoAnotado(o);
   return p>0 && d!==null && d>p;
 }
 function etiquetaSemContato(o){
   if(tipoDe(o)!=='aberta') return '';
-  const d=diasSemContato(o);
+  const d=diasDesdeContatoAnotado(o);
   if(d===null) return '';
   const p=prazoDaEtapa(o);
   const cor=p ? (d>p?'var(--red)':(d===p?'var(--amber)':'var(--gray-4)'))
