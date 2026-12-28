@@ -4490,9 +4490,27 @@ function imprimirRelatorio(){
     '</body></html>');
   w.document.close();
   w.focus();
-  // Espera a logo carregar antes de abrir a impressao.
-  setTimeout(function(){ w.print(); },500);
   anotarAcesso('emitiu o relatório em PDF', 'CRM · '+periodo);
+  // Espera a logo carregar e a linha do Historico gravar (a janela de impressao
+  // trava a pagina). Sem resposta em 6 segundos, imprime assim mesmo.
+  const logoPronta=new Promise(function(ok){ setTimeout(ok,500); });
+  const limite=new Promise(function(ok){ setTimeout(ok,6000); });
+  Promise.all([logoPronta, Promise.race([anotarImpressaoNoHistorico(p), limite])])
+    .then(function(){ if(!w.closed) w.print(); });
+}
+// Quem imprimiu, no Historico do CRM (pedido do Ander, 28/12/2026): o relatorio
+// leva telefones. So periodo e situacao; a busca nao vai, pode ter nome de cliente.
+// Consulta e "Ver como" nao gravam no CRM: esses ficam so no caderno (Auditoria).
+function impressaoParaHistorico(p, situacao){
+  const periodo=(p.de<'2000'&&p.ate>'9000')?'todo o período':(fmtData(p.de)+' a '+fmtData(p.ate));
+  const sit={aberta:'só em aberto', ganho:'só fechados', perdido:'só perdidos'}[situacao];
+  return {acao:'mandou imprimir o relatório comercial', alvo:'CRM · relatório', detalhe:'período: '+periodo+(sit?' · '+sit:'')};
+}
+async function anotarImpressaoNoHistorico(p){
+  let espelho=false;
+  try{ espelho=!!sessionStorage.getItem('dalum-espelho'); }catch(e){}
+  if(espelho || ehConsulta()) return false;
+  return alterar(function(){}, impressaoParaHistorico(p, _rel.situacao||''));
 }
 
 function vazio(t,s){ return '<div class="vazio"><div class="vazio-t">'+t+'</div><div>'+s+'</div></div>'; }
