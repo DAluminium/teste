@@ -342,22 +342,10 @@ table.tab th{background:#3B2416;color:#fff;border-bottom:0}
 .toolbar.painel{border:1px solid #E3D3C8}
 .painel .campo>label{font-size:11px;font-weight:700;color:var(--gray-6)}
 .painel .filtro,.painel .busca{font-size:13px;min-height:38px;border-color:#B8BDC4}
-.cards-temp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.card-temp{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E3E5E8;border-top:4px solid var(--tc);box-shadow:0 2px 8px rgba(0,0,0,.09);border-radius:10px;padding:10px 14px;cursor:pointer;font-family:inherit;text-align:left;color:var(--gray-6)}
-.card-temp:hover{box-shadow:0 4px 12px rgba(0,0,0,.14)}
 /* Borda escrita com var() vira branca no modo escuro (o tema.js nao a entende):
    aqui as bordas usam cor fixa. Sombra leve no claro (pedido do Vitor, 18/12/2026). */
 .tabela-cx{box-shadow:0 2px 8px rgba(0,0,0,.08)}
-html[data-tema="escuro"] .card-temp{border-color:color-mix(in srgb,var(--tc) 35%,rgb(40,44,52)) !important;box-shadow:none}
 html[data-tema="escuro"] .tabela-cx{box-shadow:none}
-.card-temp.on{background:var(--tf);box-shadow:0 0 0 2px var(--tc)}
-.card-temp.apagado{opacity:.55}
-.card-temp>i{font-style:normal;font-size:24px;width:44px;height:44px;border-radius:10px;background:var(--tf);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.card-temp-num{font-size:26px;font-weight:800;color:var(--tc);line-height:1}
-.card-temp-nome{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--tc);text-transform:uppercase}
-.card-temp-sub{font-size:11.5px;color:var(--gray-5)}
-.card-temp-ver{margin-left:auto;font-size:11px;font-weight:700;color:var(--tc);border:1px solid var(--tc);border-radius:12px;padding:3px 9px;white-space:nowrap;background:#fff}
-@media(max-width:760px){.cards-temp{grid-template-columns:1fr}.card-temp-ver{display:none}}
 .etq-temp{display:inline-block;white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.03em;color:var(--tc);background:var(--tf);border:1px solid var(--tc);border-radius:12px;padding:2px 8px}
 tr.bloco-temp-cab td{background:var(--tc);color:#fff;font-weight:700;font-size:13px;cursor:pointer;padding:7px 12px}
 tr.bloco-temp-cab td span{float:right;font-weight:600;font-size:12px}
@@ -366,9 +354,8 @@ tr.linha-temp td:first-child{box-shadow:inset 4px 0 0 var(--tc)}
 tr.ver-mais-temp td{text-align:center;font-size:12px;font-weight:700;color:var(--tc);cursor:pointer;padding:6px}
 tr.ver-mais-temp td:hover{text-decoration:underline}
 /* Modo escuro: os tons vem no style da linha e o tema.js nao os ve (18/12/2026) */
-html[data-tema="escuro"] .card-temp,html[data-tema="escuro"] .etq-temp{--tf:color-mix(in srgb,var(--tc) 22%,rgb(28,31,36)) !important}
-html[data-tema="escuro"] .etq-temp,html[data-tema="escuro"] .card-temp-num,html[data-tema="escuro"] .card-temp-nome,html[data-tema="escuro"] .card-temp-ver,html[data-tema="escuro"] tr.ver-mais-temp td{color:color-mix(in srgb,var(--tc) 65%,rgb(255,255,255)) !important}
-html[data-tema="escuro"] .card-temp-ver{background:transparent !important}
+html[data-tema="escuro"] .etq-temp{--tf:color-mix(in srgb,var(--tc) 22%,rgb(28,31,36)) !important}
+html[data-tema="escuro"] .etq-temp,html[data-tema="escuro"] tr.ver-mais-temp td{color:color-mix(in srgb,var(--tc) 65%,rgb(255,255,255)) !important}
 /* ---- Quadro fisico (mural de cortica), prompt mestre do Vitor 18/12/2026 ----
    Cores de letra do post-it em rgb(): o tema.js so troca cores em #hex, e o
    post-it continua papel claro no modo escuro. O tema.js escurece #hex e
@@ -567,6 +554,8 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <select class="filtro" id="f-vendedor" onchange="render()" title="Mostrar só os negócios de um vendedor"></select></div>
       <div class="campo" id="cx-etapa" style="display:none"><label for="f-etapa">Etapa</label>
         <select class="filtro" id="f-etapa" onchange="render()"></select></div>
+      <div class="campo" id="cx-temperatura" style="display:none"><label for="f-temperatura">Temperatura</label>
+        <select class="filtro" id="f-temperatura" onchange="filtrarTemperatura(this.value)" title="Só negócios em aberto têm temperatura"></select></div>
       <div class="campo" id="cx-ordem" style="display:none"><label for="f-ordem">Ordenar</label>
         <select class="filtro" id="f-ordem" onchange="render()" title="Ordem da lista">
         <option value="">Escolha opção</option><option value="contato">Retorno</option><option value="recentes">Mais recentes</option>
@@ -1039,9 +1028,9 @@ function temperaturaParaRelatorio(o, hoje){
 // Cores e faixas para a tela (prompt mestre do Vitor, 18/12/2026). So exibe:
 // a regra continua em temperaturaDoNegocio.
 const CORES_TEMPERATURA={
-  quente:{cor:'#D9481C', fundo:'#FDECE6', faixa:'menos de '+DIAS_QUENTE+' dias', plural:'quentes'},
-  morno: {cor:'#B7791F', fundo:'#FDF4DC', faixa:DIAS_QUENTE+' a '+DIAS_MORNO+' dias', plural:'mornos'},
-  frio:  {cor:'#2F74C0', fundo:'#E6F0FB', faixa:'mais de '+DIAS_MORNO+' dias', plural:'frios'}
+  quente:{cor:'#D9481C', fundo:'#FDECE6', plural:'quentes'},
+  morno: {cor:'#B7791F', fundo:'#FDF4DC', plural:'mornos'},
+  frio:  {cor:'#2F74C0', fundo:'#E6F0FB', plural:'frios'}
 };
 const ORDEM_TEMPERATURA=['quente','morno','frio'];
 const RELATORIO_POR_ETAPA=false;   // 18/12/2026: Relatorio em tabela unica por temperatura (Vitor)
@@ -2484,11 +2473,12 @@ function preencherFiltroVendedor(){
 
 // ================= O QUE APARECE =================
 function ativos(){ return (dados.oportunidades||[]).filter(function(o){ return !o.excluido; }); }
-// Filtro dos cartoes de temperatura (18/12/2026): '' ou quente/morno/frio.
+// Filtro Temperatura da barra (Vitor, 28/12/2026; antes eram tres cartoes
+// grandes): '' = Todas, ou quente/morno/frio.
 // Vale no Quadro e na Lista; com ele ligado, so negocios em aberto.
 let filtroTemperatura='';
 function filtrarTemperatura(t){
-  filtroTemperatura=(filtroTemperatura===t)?'':t;
+  filtroTemperatura=CORES_TEMPERATURA[t]?t:'';
   render();
 }
 function filtrados(semTemperatura){
@@ -2591,6 +2581,7 @@ function setView(v){
   });
   document.getElementById('cx-etapa').style.display=(v==='lista')?'':'none';
   document.getElementById('cx-ordem').style.display=(v==='lista')?'':'none';
+  document.getElementById('cx-temperatura').style.display=(v==='lista'||v==='funil')?'':'none';
   document.getElementById('cx-followup').style.display=(v==='followup')?'':'none';
   mostrarFiltroPeriodo();
   render();
@@ -2599,6 +2590,7 @@ function setView(v){
 function abrirListaDoPeriodo(tipo, de, ate){
   const etapaDoTipo=etapasDoFunil('vendas').find(function(e){ return e.tipo===tipo; });
   _tela.periodo='pers'; _tela.de=de; _tela.ate=ate;
+  filtroTemperatura='';   // fechado e perdido nao tem temperatura
   const selPeriodo=document.getElementById('f-periodo'); if(selPeriodo) selPeriodo.value='pers';
   setFunil('vendas');
   setView('lista');
@@ -2610,6 +2602,7 @@ function abrirListaDoPeriodo(tipo, de, ate){
 function abrirListaDoMes(tipo){
   const etapaDoTipo=etapasDoFunil('vendas').find(function(e){ return e.tipo===tipo; });
   _tela.periodo='mes'; _tela.de=''; _tela.ate='';
+  filtroTemperatura='';   // fechado e perdido nao tem temperatura
   const selPeriodo=document.getElementById('f-periodo'); if(selPeriodo) selPeriodo.value='mes';
   setFunil('vendas');
   setView('lista');
@@ -2889,13 +2882,14 @@ function render(){
   renderLembrete();
   const el=document.getElementById('conteudo');
   if(!el) return;
-  if(view==='lista') el.innerHTML=htmlCartoesTemperatura()+htmlLista();
+  preencherFiltroTemperatura();
+  if(view==='lista') el.innerHTML=htmlLista();
   else if(view==='retornos') el.innerHTML=htmlRetornos();
   else if(view==='followup') el.innerHTML=htmlFollowUp();
   else if(view==='lixeira') el.innerHTML=htmlLixeira();
   else if(view==='relatorio') el.innerHTML=htmlRelatorio();
   else if(view==='solicitacoes') el.innerHTML=htmlSolicitacoes();
-  else { el.innerHTML=htmlCartoesTemperatura()+(QUADRO_MURAL?htmlMural():htmlFunil()); ligarArrastar(); }
+  else { el.innerHTML=QUADRO_MURAL?htmlMural():htmlFunil(); ligarArrastar(); }
   if(_ladoId){ const aberto=ativos().find(function(x){ return x.id===_ladoId; }); if(aberto) abrirLinhaDoTempo(_ladoId); else fecharLinhaDoTempo(); }
   preencherListaCidades();
 }
@@ -3284,22 +3278,27 @@ async function registrarContatoDoPainel(id){
   await retornoFeito(id);
   if(_ladoId===id) abrirLinhaDoTempo(id);
 }
-// Cartoes Quente/Morno/Frio (18/12/2026): contam os negocios em aberto que os
-// outros filtros deixam passar. Clicar filtra; clicar de novo mostra tudo.
-function htmlCartoesTemperatura(){
-  const hoje=hojeISO();
-  const abertos=filtrados(true).filter(function(o){ return tipoDe(o)==='aberta'; });
-  return '<div class="cards-temp">'+ORDEM_TEMPERATURA.map(function(t){
-    const c=CORES_TEMPERATURA[t], info=temperaturaDe(t);
-    const dele=abertos.filter(function(o){ return temperaturaDoNegocio(o, hoje)===t; });
-    const soma=dele.reduce(function(a,o){ return a+(Number(o.valor)||0); },0);
-    const cls=filtroTemperatura===t?' on':(filtroTemperatura?' apagado':'');
-    return '<button type="button" class="card-temp'+cls+'" style="'+estiloTemperatura(t)+'" onclick="filtrarTemperatura(\''+t+'\')" title="'+(filtroTemperatura===t?'Mostrar todos de novo':'Mostrar só os '+c.plural)+'">'+
-      '<i>'+info.icone+'</i><div><div class="card-temp-num">'+dele.length+'</div>'+
-      '<div class="card-temp-nome">'+esc(info.nome)+'</div>'+
-      '<div class="card-temp-sub">'+esc(c.faixa)+' · '+esc(fmtMoeda(soma))+'</div></div>'+
-      '<span class="card-temp-ver">'+(filtroTemperatura===t?'Ver todos ✕':'Ver só '+c.plural+' →')+'</span></button>';
-  }).join('')+'</div>';
+// Quantos negocios em aberto ha em cada temperatura, na lista recebida.
+function contarPorTemperatura(lista, hoje){
+  const conta={quente:0, morno:0, frio:0};
+  lista.forEach(function(o){
+    if(tipoDe(o)!=='aberta') return;
+    const t=temperaturaDoNegocio(o, hoje);
+    if(conta[t]!==undefined) conta[t]++;
+  });
+  return conta;
+}
+// As opcoes levam a quantidade que os OUTROS filtros deixam passar.
+function preencherFiltroTemperatura(){
+  const sel=document.getElementById('f-temperatura');
+  if(!sel || (view!=='lista' && view!=='funil')) return;
+  const conta=contarPorTemperatura(filtrados(true), hojeISO());
+  const total=ORDEM_TEMPERATURA.reduce(function(s,t){ return s+conta[t]; },0);
+  const opcoes='<option value="">Todas '+total+'</option>'+ORDEM_TEMPERATURA.map(function(t){
+    return '<option value="'+t+'">'+esc(temperaturaDe(t).nome)+' '+conta[t]+'</option>';
+  }).join('');
+  if(sel.dataset.opcoes!==opcoes){ sel.innerHTML=opcoes; sel.dataset.opcoes=opcoes; }
+  sel.value=filtroTemperatura;
 }
 function htmlFunil(){
   const lista=filtrados();
@@ -4188,7 +4187,9 @@ function htmlRelatorio(){
       return porValor(a,b) || String(b.fechadoEm||'').localeCompare(String(a.fechadoEm||''));
     });
     const titulo=perdido?'Negócios perdidos':'Negócios fechados';
-    return '<div class="bloco rel-grupo"><div class="bloco-head"><span><b>'+titulo+'</b> · '+enc.length+'</span></div>'+
+    // Valor total ao lado da quantidade (Vitor, 28/12/2026). "A combinar" nao soma.
+    const total=enc.reduce(function(s,o){ return s+(Number(o.valor)||0); },0);
+    return '<div class="bloco rel-grupo"><div class="bloco-head"><span><b>'+titulo+'</b> · '+enc.length+(total?' · '+valorInteiro(total):'')+'</span></div>'+
       (enc.length?'<div class="tabela-cx" style="box-shadow:none"><table class="tab rel-tab"><thead><tr>'+
         '<th class="c-cli">Cliente</th>'+(perdido?'<th class="c-mot">Motivo da perda</th>':'<th class="c-ori">Origem</th>')+'<th class="c-vend">Vendedora</th><th class="c-val" style="text-align:right">Valor</th><th class="c-per" style="text-align:center" title="Dias desde a entrada no CRM até ser convertido ou perdido">Período de Negociação</th></tr></thead><tbody>'+
         enc.map(function(o){
