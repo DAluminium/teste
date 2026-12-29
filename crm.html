@@ -297,6 +297,11 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 .painel{flex-wrap:nowrap}
 .painel>.view-switch,.painel>.campo{flex-shrink:0}
 .painel>.campo-busca{flex-shrink:1}
+/* Limpar filtro (Vitor, 29/12/2026): discreto, só aparece com algum filtro
+   ligado. O lugar fica reservado para a barra não pular ao digitar a busca. */
+.limpa-filtro{flex-shrink:0;border:0;background:none;padding:0 0 9px;font:inherit;font-size:11px;color:var(--gray-5);text-decoration:underline;cursor:pointer;white-space:nowrap}
+.limpa-filtro:hover{color:var(--teal-dark)}
+.limpa-filtro.sem-filtro{visibility:hidden}
 /* Central de Feedback (11/12/2026) */
 .fb-abas{display:flex;gap:4px;border-bottom:2px solid var(--gray-2);margin-bottom:12px}
 .fb-abas button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:8px 14px;font:600 13.5px inherit;font-family:inherit;color:var(--gray-5);cursor:pointer}
@@ -574,6 +579,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <input type="date" class="filtro" id="f-periodo-de" onchange="mudarPeriodoTela('de',this.value)"> até
         <input type="date" class="filtro" id="f-periodo-ate" onchange="mudarPeriodoTela('ate',this.value)">
       </span>
+      <button type="button" class="limpa-filtro sem-filtro" id="limpa-filtro" onclick="limparFiltros()" title="Tira a busca e todos os filtros de uma vez">Limpar filtro</button>
     </div>
 
     <div id="conteudo"></div>
@@ -2538,6 +2544,29 @@ function filtrados(){
     return normTexto([o.cliente,o.telefone,o.email,o.cidade,o.bairro,o.interesse,o.origem,o.vendedorNome].join(' ')).indexOf(busca)>=0;
   });
 }
+// "Limpar filtro" (Vitor, 29/12/2026): volta busca, vendedor, etapa,
+// temperatura e período ao padrão. O funil e a ordem não são filtro: ficam.
+function valorDoFiltro(id){ return String((document.getElementById(id)||{}).value||'').trim(); }
+function temFiltroLigado(){
+  return !!(valorDoFiltro('busca') || valorDoFiltro('f-vendedor') || periodoDaTela() ||
+    (view==='lista' && valorDoFiltro('f-etapa')) ||
+    (view==='followup' && valorDoFiltro('f-followup')) ||
+    (filtroTemperatura && (view==='funil'||view==='lista')));
+}
+function mostrarLimparFiltro(){
+  const b=document.getElementById('limpa-filtro');
+  if(b) b.classList.toggle('sem-filtro', !temFiltroLigado());
+}
+function limparFiltros(){
+  ['busca','f-vendedor','f-etapa','f-followup'].forEach(function(id){
+    const campo=document.getElementById(id); if(campo) campo.value='';
+  });
+  filtroTemperatura='';
+  _tela={periodo:'tudo', de:'', ate:''};
+  document.getElementById('f-periodo').value='tudo';
+  mostrarFiltroPeriodo();
+  render();
+}
 // Filtro de etapas da Lista (11/12/2026): '' = Em aberto (o padrao),
 // '__encerrados' = fechados e perdidos, '__todas' = tudo, ou o id da etapa.
 function etapaPassaNoFiltro(o, filtro){
@@ -2921,6 +2950,7 @@ function render(){
   const el=document.getElementById('conteudo');
   if(!el) return;
   preencherFiltroTemperatura();
+  mostrarLimparFiltro();
   if(view==='lista') el.innerHTML=htmlLista();
   else if(view==='retornos') el.innerHTML=htmlRetornos();
   else if(view==='followup') el.innerHTML=htmlFollowUp();
