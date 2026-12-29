@@ -10,11 +10,26 @@
 /* CORES DO QUADRO E DA LISTA (29/12/2026). Ficam no html, e não no :root, de
    propósito: o tema.js deixa essas como estão, e o escuro é o bloco de baixo. */
 html{--marca:#994c22;--marca-txt:#994c22;--marca-ic:#b75b1c;--etq-fundo:#faede5;--etq-texto:#994c22;--etq-borda:#e6c3ad;
-  --sit-prazo:#e6b594;--sit-prazo-txt:#994c22;--sit-risco:#d08a5c;--sit-risco-txt:#994c22;--sit-pendencia:#b75b1c;--sit-pendencia-txt:#994c22;
-  --sit-atrasada:#5e2a0e;--sit-atrasada-txt:#5e2a0e;--sit-paralisada:#cfc6c0;--sit-paralisada-txt:#6b615b;--sit-incompleta:#a89c94;--forte:#5e2a0e;--linha:#e3e0de}
+  --forte:#5e2a0e;--linha:#e3e0de;
+  /* Tabela de cores do Vitor, 29/12/2026. Situação: bolinha e faixa, -borda, -fundo e -txt da etiqueta. */
+  --sit-prazo:#c9b59f;--sit-prazo-borda:#bfa88f;--sit-prazo-fundo:transparent;--sit-prazo-txt:#5f4a38;
+  --sit-risco:#dba63f;--sit-risco-borda:#dba63f;--sit-risco-fundo:transparent;--sit-risco-txt:#765108;
+  --sit-atrasada:#a8402c;--sit-atrasada-borda:#a8402c;--sit-atrasada-fundo:#a8402c;--sit-atrasada-txt:#ffffff;
+  --sit-pendencia:#c9713a;--sit-pendencia-borda:#b75b1c;--sit-pendencia-fundo:transparent;--sit-pendencia-txt:#994c22;
+  --sit-paralisada:#aab1bb;--sit-paralisada-borda:#eceef1;--sit-paralisada-fundo:#eceef1;--sit-paralisada-txt:#525b68;
+  --sit-incompleta:#a89c94;--sit-incompleta-borda:#a89c94;--sit-incompleta-fundo:transparent;--sit-incompleta-txt:#6b615b;
+  --atraso-txt:#a8402c;--feita-fundo:#dba63f;--feita-txt:#2a1a02;--prevista-borda:#c98a62;--prevista-txt:#8a4119;
+  --st-preparacao:#efe6dc;--st-preparacao-txt:#5f4a38;--st-fabricando:#f0cdb3;--st-fabricando-txt:#6b3212;--st-instalando:#d58a52;--st-instalando-txt:#2a1206}
 html[data-tema="escuro"]{--marca-txt:#eba77f;--marca-ic:#d9824a;--etq-fundo:#3b271c;--etq-texto:#f0b795;--etq-borda:#6b4027;
-  --sit-prazo:#e6b594;--sit-prazo-txt:#f0b795;--sit-risco:#d08a5c;--sit-risco-txt:#e9a47a;--sit-pendencia:#c46a2c;--sit-pendencia-txt:#e59159;
-  --sit-atrasada:#ff9a66;--sit-atrasada-txt:#ffb48c;--sit-paralisada:#8d8580;--sit-paralisada-txt:#c9c1bb;--sit-incompleta:#8d8580;--forte:#8a431c;--linha:#3a3f47}
+  --forte:#8a431c;--linha:#3a3f47;
+  --sit-prazo:#8d7862;--sit-prazo-borda:#8d7862;--sit-prazo-txt:#e6d2bd;
+  --sit-risco:#dba63f;--sit-risco-borda:#dba63f;--sit-risco-txt:#f0bd5c;
+  --sit-atrasada:#d4553c;--sit-atrasada-borda:#b5432d;--sit-atrasada-fundo:#b5432d;--sit-atrasada-txt:#ffffff;
+  --sit-pendencia:#d9824a;--sit-pendencia-borda:#d9824a;--sit-pendencia-txt:#ffb48c;
+  --sit-paralisada:#6d737d;--sit-paralisada-borda:#33363d;--sit-paralisada-fundo:#33363d;--sit-paralisada-txt:#c3c8d0;
+  --sit-incompleta:#8d8580;--sit-incompleta-borda:#8d8580;--sit-incompleta-txt:#c9c1bb;
+  --atraso-txt:#f08a76;--prevista-borda:#cf9470;--prevista-txt:#ffc9a8;
+  --st-preparacao:#40352b;--st-preparacao-txt:#e6d2bd;--st-fabricando:#6b3a1c;--st-fabricando-txt:#ffd0ae;--st-instalando:#d07f45;--st-instalando-txt:#2a1206}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--gray-1);color:var(--gray-6);font-size:14px;min-height:100vh}
 
@@ -66,7 +81,7 @@ body.vista-carteira .main{max-width:none}
 .contador:hover{border-color:var(--gray-4)}
 .contador.ligado{box-shadow:0 0 0 2px var(--cor) inset}
 .contador b{font-size:18px}
-.bolinha{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--cor);flex-shrink:0}
+.bolinha{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bola,var(--cor));box-shadow:inset 0 0 0 2.5px var(--cor);flex-shrink:0}
 .contadores-dica{font-size:10.5px;color:var(--gray-4);line-height:1.15;max-width:60px}
 .abas-acoes{display:flex;gap:6px}
 .filtros-cx{background:white;border-radius:12px;box-shadow:var(--shadow);padding:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
@@ -82,7 +97,7 @@ body.vista-carteira .main{max-width:none}
 .per-btn{border:1px solid var(--gray-3);background:white;border-radius:7px;padding:6px 10px;font-family:inherit;font-size:12.5px;cursor:pointer;color:var(--gray-6)}
 .per-btn:hover{border-color:var(--gray-4)}
 .per-btn.ligado{background:var(--teal-dark);border-color:var(--teal-dark);color:white;font-weight:600}
-.per-btn.vencidas{color:var(--sit-atrasada-txt);font-weight:700}
+.per-btn.vencidas{color:var(--atraso-txt);font-weight:700}
 .per-btn.vencidas.ligado{background:var(--forte);border-color:var(--forte);color:white}
 .per-datas{display:flex;align-items:flex-end;gap:6px;margin-left:auto}
 .per-seta{color:var(--gray-4);padding-bottom:8px}
@@ -120,16 +135,16 @@ html[data-tema="escuro"] .quadro-visoes button.ligado{background:#fffefd !import
 .q-cab,.q-linha{display:grid;grid-template-columns:minmax(200px,1.6fr) minmax(240px,1.7fr) minmax(130px,.9fr) 150px;gap:14px;align-items:center}
 .q-cab{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gray-5);padding:0 14px 0 48px}
 .q-cab span:last-child{text-align:center}
-.q-linha{background:white;border:1px solid var(--linha);border-left:5px solid var(--marca-ic);border-radius:9px;padding:10px 14px 10px 44px;cursor:pointer;position:relative}
+.q-linha{background:white;border:1px solid var(--linha);border-left:5px solid var(--cor);border-radius:9px;padding:10px 14px 10px 44px;cursor:pointer;position:relative}
 .q-linha:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .q-linha>.bolinha{position:absolute;left:17px;top:50%;margin-top:-7px;width:14px;height:14px}
 .q-nome{font-weight:700;font-size:14px;overflow-wrap:anywhere}
 .q-sub{font-size:12px;font-weight:700;color:var(--marca-txt);margin-top:2px}
 .q-data{font-weight:700;font-size:14px}
 .q-prazo{font-size:12px;color:var(--gray-5)}
-.q-prazo.ruim{color:var(--sit-atrasada-txt);font-weight:700}
+.q-prazo.ruim{color:var(--atraso-txt);font-weight:700}
 .q-celsit{text-align:center}
-.q-sit{display:inline-block;background:white;border:1.5px solid var(--cor);color:var(--txt);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.q-sit{display:inline-block;background:var(--fundo);border:1.5px solid var(--borda);color:var(--txt);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .q-linha .q-sit{min-width:130px}
 .trilha{display:flex;align-items:center;max-width:300px}
 .trilha i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--gray-4);flex-shrink:0;background:white}
@@ -140,8 +155,8 @@ html[data-tema="escuro"] .quadro-visoes button.ligado{background:#fffefd !import
 .fr-trilha .trilha{max-width:none}
 .trilha-nome{font-size:11px;font-weight:700;margin-top:4px;text-transform:uppercase}
 .etqs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.etq{font-size:11px;font-weight:600;border:1px dashed var(--marca-ic);color:var(--marca-txt);border-radius:6px;padding:2px 7px;white-space:nowrap}
-.etq.cheia{border:1px solid var(--etq-fundo);background:var(--etq-fundo);color:var(--etq-texto)}
+.etq{font-size:11px;font-weight:600;border:1px dashed var(--prevista-borda);color:var(--prevista-txt);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.etq.cheia{border:1px solid var(--feita-fundo);background:var(--feita-fundo);color:var(--feita-txt)}
 .etq.forte{border:1px solid var(--marca);background:var(--marca);color:white}
 .q-etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px}
 .q-col{background:var(--gray-2);border-radius:10px;padding:10px;min-height:240px}
@@ -161,10 +176,10 @@ html[data-tema="escuro"] .quadro-visoes button.ligado{background:#fffefd !import
 
 /* LISTA: a situacao na primeira coluna, com a faixa de cor */
 td.td-sit{border-left:4px solid var(--cor);white-space:nowrap;width:30px;text-align:center;padding-left:6px;padding-right:6px}
-.sit-bolinha{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--cor);vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.sit-bolinha{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--bola,var(--cor));vertical-align:middle;box-shadow:inset 0 0 0 2.5px var(--cor)}
 th.th-sit{width:30px;padding-left:6px;padding-right:6px;text-align:center}
 .td-prazo{display:block;font-size:11px;color:var(--gray-4);font-weight:400}
-.td-prazo.ruim{color:var(--sit-atrasada-txt);font-weight:700}
+.td-prazo.ruim{color:var(--atraso-txt);font-weight:700}
 
 /* FICHA: o resumo no alto */
 /* Comunicação interna entre setores (fase 2, 17/12/2026) */
@@ -263,7 +278,13 @@ table.carteira tbody tr:hover{background:var(--teal-light)}
 .pill-roxo{background:var(--purple-light);color:var(--purple)}
 .pill-teal{background:var(--etq-fundo);color:var(--etq-texto)}
 .pill-contorno{border:1px solid var(--marca-ic);color:var(--marca-txt)}
-.pill-previsto{border:1px dashed var(--marca-ic);color:var(--marca-txt)}
+.pill-previsto{border:1px dashed var(--prevista-borda);color:var(--prevista-txt)}
+.pill-realizada{background:var(--feita-fundo);color:var(--feita-txt)}
+.pill-st-preparacao{background:var(--st-preparacao);color:var(--st-preparacao-txt)}
+.pill-st-fabricando{background:var(--st-fabricando);color:var(--st-fabricando-txt)}
+.pill-st-instalando{background:var(--st-instalando);color:var(--st-instalando-txt)}
+.pill-st-pendencia{border:1px solid var(--sit-pendencia-borda);color:var(--sit-pendencia-txt)}
+.pill-st-paralisada{background:var(--sit-paralisada-fundo);color:var(--sit-paralisada-txt)}
 .pill-forte{background:var(--forte);color:white}
 .fg input[readonly]{background:var(--gray-1);color:var(--gray-5);cursor:default}
 .calc{text-transform:none;letter-spacing:0;font-weight:600;color:var(--marca-txt)}
@@ -1142,9 +1163,12 @@ function statusNomes(){ return statusLista().map(function(s){ return s.nome; });
 function statusDe(nome){
   return statusLista().find(function(s){ return s.nome===(nome||''); })||null;
 }
-// Etiqueta do status: só as cores da marca na Lista e no Quadro (29/12/2026).
+// Etiqueta do status: uma cor por etapa (tabela do Vitor, 29/12/2026). Status
+// fora da tabela (não pago, finalizada, criado em Cadastros) fica na cor da marca.
+const PILL_DO_STATUS={PREPARACAO:'pill-st-preparacao', FABRICANDO:'pill-st-fabricando', INSTALANDO:'pill-st-instalando',
+  PENDENCIA:'pill-st-pendencia', PARALISADA:'pill-st-paralisada'};
 function corDoStatus(nome){
-  return (!nome||nomeDeStatus(nome)==='PARALISADA')?'pill-cinza':'pill-teal';
+  return nome?(PILL_DO_STATUS[nomeDeStatus(nome)]||'pill-teal'):'pill-cinza';
 }
 // O texto gravado é PENDENCIA, sem acento; na tela sai com acento.
 function rotuloDoStatus(nome){ return nome==='PENDENCIA'?'PENDÊNCIA':(nome||''); }
@@ -1242,6 +1266,13 @@ function motivosDaSituacao(c, hoje){
   return m;
 }
 function textoDosMotivos(c, hoje){ return motivosDaSituacao(c,hoje).join('\n'); }
+// As cores da situação para o style: bolinha e faixa (--cor) e a etiqueta.
+// A ficha incompleta não está na tabela: bolinha vazada, para não parecer "No prazo".
+function estiloDaSituacao(s){
+  const base='--sit-'+(s.id==='finalizada'?'paralisada':s.id);
+  return '--cor:var('+base+');--borda:var('+base+'-borda);--fundo:var('+base+'-fundo);--txt:var('+base+'-txt)'+
+    (s.id==='incompleta'?';--bola:transparent':'');
+}
 function infoDaSituacao(id){
   return SITUACOES.find(function(s){ return s.id===id; }) ||
     (id==='incompleta'?SITUACAO_INCOMPLETA:
@@ -2855,7 +2886,7 @@ function celulaMedicao(c){
   if(m.completa){
     const aviso=(m.vaos>0&&!m.todosOsVaos)?m.medidos+' de '+m.vaos+' vãos medidos no Acompanhamento':
       (m.data?'':'Medição completa sem o dia informado: a conta usa a previsão');
-    return '<td class="td-nowrap"'+(aviso?' title="'+esc(aviso)+'"':'')+'>'+pill(m.data?fmtData(m.data):'Medida','pill-teal')+'</td>';
+    return '<td class="td-nowrap"'+(aviso?' title="'+esc(aviso)+'"':'')+'>'+pill(m.data?fmtData(m.data):'Medida','pill-realizada')+'</td>';
   }
   const dia=m.prevista||m.ultimaVisita;
   const parcial=(m.vaos>0&&m.medidos>0)?m.medidos+' de '+m.vaos:'';
@@ -3286,7 +3317,7 @@ function desenharResumoDaFicha(){
   const sit=corDaObra(c), nome=infoDaSituacao(situacaoDaObra(c)).rotulo, entrega=entregaParaSemaforo(c);
   const etapas=ETAPAS_DA_OBRA, i=etapaDaTrilha(c);
   let h='<div class="fr-topo">'+
-    '<span class="q-sit" style="--cor:'+sit.cor+';--txt:'+sit.texto+';font-size:12px;padding:5px 14px" title="'+esc(textoDosMotivos(c))+'">'+esc(nome)+'</span>'+
+    '<span class="q-sit" style="'+estiloDaSituacao(sit)+';font-size:12px;padding:5px 14px" title="'+esc(textoDosMotivos(c))+'">'+esc(nome)+'</span>'+
     '<div class="fr-entrega"><strong>'+(entrega?'Entrega '+fmtData(entrega):'Sem data de entrega')+'</strong>'+
     '<span class="td-prazo'+(situacaoDaObra(c)==='atrasada'?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</span></div></div>';
   if(!ehFinalizada(c)){
@@ -3996,7 +4027,7 @@ function htmlQuadroPorSituacao(base, lista){
       let data=entrega?fmtData(entrega):'—', abaixo=textoDoPrazo(c), ruim=id==='atrasada';
       if(id==='pendencia'){ data='Resolver até'; abaixo=c.pendenciaAte?fmtData(c.pendenciaAte):'a preencher'; ruim=pendenciaVencida(c,hoje); }
       if(id==='incompleta') abaixo='falta: '+faltaParaAConta(c).join(', ');
-      return '<div class="q-linha" style="--cor:'+cor.cor+';--txt:'+cor.texto+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(textoDosMotivos(c,hoje))+'">'+
+      return '<div class="q-linha" style="'+estiloDaSituacao(cor)+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(textoDosMotivos(c,hoje))+'">'+
         '<span class="bolinha"></span>'+
         '<div><div class="q-nome">'+esc(c.cliente||'—')+'</div><div class="q-sub">CT '+esc(ctFormatado(c.ct)||'—')+'</div></div>'+
         '<div class="q-etapa">'+(trilha?trilha+'<div class="trilha-nome">'+esc(c.status||'')+'</div>'+htmlEtiquetas(c)
@@ -4034,7 +4065,7 @@ function htmlQuadroPorEtapa(lista){
         const id=situacaoDaObra(c,hoje), cor=corDaObra(c,hoje), entrega=entregaParaSemaforo(c);
         const linha=id==='pendencia'?(c.pendenciaAte?'Resolver até '+fmtData(c.pendenciaAte):'Prazo a preencher')
           :(id==='paralisada'?'Não conta atraso':(entrega?'Entrega '+fmtData(entrega):'Sem data de entrega'));
-        return '<div class="q-mini" style="--cor:'+cor.cor+';--txt:'+cor.texto+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc('CT '+(ctFormatado(c.ct)||'—')+'\n'+textoDosMotivos(c,hoje))+'">'+
+        return '<div class="q-mini" style="'+estiloDaSituacao(cor)+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc('CT '+(ctFormatado(c.ct)||'—')+'\n'+textoDosMotivos(c,hoje))+'">'+
           '<div class="nm">'+esc(c.cliente||'—')+'</div><div class="pz">'+esc(linha)+'</div>'+
           '<span class="q-sit">'+esc(infoDaSituacao(id).rotulo)+'</span></div>';
       }).join('')+
@@ -4208,7 +4239,7 @@ function atualizarBarraDeFiltros(){
   const conta=contarSituacoes(base);
   const cx=document.getElementById('contadores');
   if(cx) cx.innerHTML=SITUACOES.map(function(s){
-    return '<button type="button" class="contador'+(filtroSituacao[s.id]?' ligado':'')+'" style="--cor:'+s.cor+'" '+
+    return '<button type="button" class="contador'+(filtroSituacao[s.id]?' ligado':'')+'" style="'+estiloDaSituacao(s)+'" '+
       'onclick="ligarSituacao(\''+s.id+'\')" title="Mostrar só '+esc(s.plural.toLowerCase())+'">'+
       '<span class="bolinha"></span>'+esc(s.plural)+' <b>'+conta[s.id]+'</b></button>';
   }).join('')+'<span class="contadores-dica">clique para filtrar</span>';
@@ -6580,11 +6611,11 @@ function celulaDaCarteira(col, c){
   }
   switch(col.key){
     case 'situacao': {
-      const sit=Object.assign({}, infoDaSituacao(situacaoDaObra(c)), {cor:corDaObra(c).cor});
+      const sit=infoDaSituacao(situacaoDaObra(c)), estilo=estiloDaSituacao(corDaObra(c));
       // Só a cor desde 18/12/2026 (vídeo do Vitor): a etiqueta escrita
       // ocupava a largura de que a Observação precisa. O nome da situação
       // continua no title (com os motivos) e no aria-label, para leitor de tela.
-      return '<td class="td-sit" style="--cor:'+sit.cor+'"><span class="sit-bolinha" style="--cor:'+sit.cor+'" role="img" aria-label="'+esc(sit.rotulo)+'" title="'+esc(sit.rotulo+' · '+textoDosMotivos(c))+'"></span></td>';
+      return '<td class="td-sit" style="'+estilo+'"><span class="sit-bolinha" role="img" aria-label="'+esc(sit.rotulo)+'" title="'+esc(sit.rotulo+' · '+textoDosMotivos(c))+'"></span></td>';
     }
     case 'ct':
       return '<td class="td-ct">'+esc(ctFormatado(c.ct)||'—')+'<span class="td-ano">'+esc(c.ano||'')+'</span></td>';
