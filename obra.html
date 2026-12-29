@@ -4614,7 +4614,7 @@ async function salvarFicha(manterAberta){
     // Projeção e entrega saem da conta com o que acabou de ser salvo, e o que
     // mudou fica guardado dentro da própria obra.
     aplicarContas(alvo);
-    anotarNaObra(alvo, prazosAntes, 'ficha salva'+(motivoMedicao?' · '+motivoMedicao:''));
+    anotarNaObra(alvo, prazosAntes, 'ficha salva'); // o motivo escrito fica so no Historico, que e do admin
     alvo.extras=extrasJuntos;
     salvoAgora=alvo;
     // Anexos: junta o que está no servidor com o que foi anexado nesta tela e
