@@ -514,7 +514,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
     <div class="topbar-logo"><img src="marca/logo-horizontal.png" alt="D'Aluminium"></div>
     <div class="topbar-actions">
       <span class="sync" id="sync"></span>
-      <button class="btn btn-ghost btn-sm" data-so-gestor onclick="abrirCadastros()" title="Etapas do funil, de onde vem o cliente, motivos de perda e limpeza de dados antigos">
+      <button class="btn btn-ghost btn-sm" data-so-gestor onclick="abrirCadastros()" title="Etapas do funil, de onde vem o cliente, motivos de perda, impedimentos e limpeza de dados antigos">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/></svg>Cadastros
       </button>
       <button class="btn btn-ghost btn-sm" onclick="abrirFeedback()" title="Avisar um erro, dar uma ideia ou contar uma dificuldade com o sistema">💬 Feedback</button>
@@ -890,8 +890,11 @@ const ETAPAS_PADRAO=[
 const ETAPAS_QUE_ESFRIAM=['distante','aguardandocliente','semresposta'];
 // IMPEDIMENTO (pedido de 11/12/2026): o que esta segurando o negocio agora.
 // A vendedora escolhe ao registrar o contato (ou na ficha); zera quando a
-// etapa muda (aplicarEtapa). Lista fixa, sem texto livre.
-const IMPEDIMENTOS=[
+// etapa muda (aplicarEtapa). Desde 29/12/2026 (pedido do Vitor) a lista fica em
+// `dados.impedimentos` e o gerente muda em Cadastros; esta aqui e a inicial.
+// O negocio guarda o ID. Item removido fica na lista com `removido:true`: nao
+// aparece mais para escolher, mas quem ja usava continua mostrando o nome.
+const IMPEDIMENTOS_PADRAO=[
   {id:'preco',       nome:'Preço / desconto'},
   {id:'prazo',       nome:'Prazo de entrega'},
   {id:'infotecnica', nome:'Falta informação técnica'},
@@ -903,10 +906,27 @@ const IMPEDIMENTOS=[
   {id:'projeto',     nome:'Mudou o projeto'},   // pedido do Vitor, 17/12/2026
   {id:'concorrencia',nome:'Concorrência'},      // pedido do Vitor, 17/12/2026
   {id:'diretoria',   nome:'Ajuda da diretoria'},// pedido do Vitor, 17/12/2026
+  {id:'cotacao',     nome:'Cotação'},           // pedido do Vitor, 29/12/2026
   {id:'outros',      nome:'Outros'},            // pedido do Vitor, 17/12/2026
   {id:'nenhum',      nome:'Nenhum'}
 ];
-function impedimentoDe(id){ return IMPEDIMENTOS.find(function(x){ return x.id===id; })||null; }
+// "Outros" (abre o texto) e "Nenhum" sao usados pelas regras: nao mudam nem saem.
+const IMPEDIMENTOS_FIXOS=['outros','nenhum'];
+const MOLDE_ID_IMPEDIMENTO=/^[A-Za-z0-9_-]{1,64}$/;
+// Regra pura: a lista gravada, sem item quebrado e sempre com os fixos.
+function arrumarImpedimentos(lista){
+  const padrao=IMPEDIMENTOS_PADRAO.map(function(x){ return Object.assign({},x); });
+  if(!Array.isArray(lista)||!lista.length) return padrao;
+  const boa=lista.filter(function(x){ return x && MOLDE_ID_IMPEDIMENTO.test(String(x.id||'')) && String(x.nome||'').trim(); });
+  padrao.forEach(function(x){
+    if(IMPEDIMENTOS_FIXOS.indexOf(x.id)>=0 && !boa.some(function(y){ return y.id===x.id; })) boa.push(x);
+  });
+  return boa;
+}
+function impedimentos(){ return (Array.isArray(dados.impedimentos)&&dados.impedimentos.length)?dados.impedimentos:IMPEDIMENTOS_PADRAO; }
+// Os que aparecem para escolher; o removido so entra se for o atual do negocio.
+function impedimentosParaEscolher(atual){ return impedimentos().filter(function(x){ return !x.removido || x.id===atual; }); }
+function impedimentoDe(id){ return impedimentos().find(function(x){ return x.id===id; })||null; }
 function textoDoImpedimento(o){ const i=impedimentoDe(o&&o.impedimento); if(!i) return ''; return (i.id==='outros' && o.impedimentoOutro)?'Outros: '+o.impedimentoOutro:i.nome; }
 // "Outros" pede o texto (pedido do Vitor, 17/12/2026): campo `impedimentoOutro`,
 // ate 120 caracteres, vazio quando o impedimento nao e Outros.
@@ -1685,6 +1705,7 @@ function arrumar(d){
   juntarContextoNasObs(d);
   if(!Array.isArray(d.origens)||!d.origens.length) d.origens=ORIGENS_PADRAO.slice();
   if(!Array.isArray(d.motivosPerda)||!d.motivosPerda.length) d.motivosPerda=MOTIVOS_PADRAO.slice();
+  d.impedimentos=arrumarImpedimentos(d.impedimentos);
   return d;
 }
 function lerLocal(){
@@ -2211,7 +2232,7 @@ function janelaContatoWhats(cliente, opcoes){
     if(sel) respostasContato().forEach(function(x){
       const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; sel.appendChild(op);
     });
-    IMPEDIMENTOS.forEach(function(x){
+    impedimentosParaEscolher(opcoes.impedimento).forEach(function(x){
       const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; imp.appendChild(op);
     });
     imp.value=impedimentoDe(opcoes.impedimento)?opcoes.impedimento:'';
@@ -3444,7 +3465,7 @@ function janelaEtapaNova(o, etapaId){
     j.querySelector('[data-m]').textContent=(o.cliente||'Este negócio')+' vai mudar de etapa. '+
       (falta.valor && falta.impedimento?'Preencha o valor e o impedimento.':falta.valor?'Preencha o valor do negócio (o valor do orçamento).':'Escolha o impedimento da etapa nova (se nada segura o negócio, escolha “Nenhum”).');
     const val=j.querySelector('[data-v]'), imp=j.querySelector('[data-i]'), erro=j.querySelector('[data-erro]');
-    if(imp) IMPEDIMENTOS.forEach(function(x){
+    if(imp) impedimentosParaEscolher('').forEach(function(x){
       const op=document.createElement('option'); op.value=x.id; op.textContent=x.nome; imp.appendChild(op);
     });
     const impOutro=ligarImpedimentoOutro(imp, '', campo);
@@ -4569,7 +4590,7 @@ function textoDaOrigem(o){
 }
 function preencherImpedimentoDaFicha(atual){
   const sel=document.getElementById('o-impedimento'); if(!sel) return;
-  sel.innerHTML='<option value="">Escolha opção</option>'+IMPEDIMENTOS.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.nome)+'</option>'; }).join('');
+  sel.innerHTML='<option value="">Escolha opção</option>'+impedimentosParaEscolher(atual).map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.nome)+'</option>'; }).join('');
   sel.value=impedimentoDe(atual)?atual:'';
 }
 function mostrarImpedimentoOutro(){
@@ -6051,6 +6072,7 @@ function renderCadastros(){
 
     htmlListaSimples('Como o cliente chega até nós','origens','Nova origem (ex.: Feira)')+
     htmlListaSimples('Motivos de perda','motivosPerda','Novo motivo')+
+    htmlImpedimentos()+
     htmlMetas()+
 
     // Importacao do Evoluti: so o administrador (14/10/2026).
@@ -6075,6 +6097,45 @@ function htmlListaSimples(titulo,campo,ph){
         '<button class="btn btn-outline btn-sm" onclick="removerDaLista(\''+campo+'\','+i+')" title="Remover">×</button></div>';
     }).join('')+
     '<div style="display:flex;gap:6px;margin-top:8px"><input id="cad-novo-'+campo+'" class="busca" placeholder="'+esc(ph)+'"><button class="btn btn-outline" onclick="addNaLista(\''+campo+'\')">Acrescentar</button></div>';
+}
+// ---- IMPEDIMENTOS (pedido do Vitor, 29/12/2026) ----
+function htmlImpedimentos(){
+  return '<div class="secao">Impedimentos</div>'+
+    '<div class="dica" style="font-size:12px;color:var(--gray-5);margin-bottom:6px">O que está segurando o negócio. Ao mudar o nome, ele muda em todos os negócios que usam. <b>Outros</b> e <b>Nenhum</b> são fixos.</div>'+
+    impedimentosParaEscolher('').map(function(x){
+      if(IMPEDIMENTOS_FIXOS.indexOf(x.id)>=0) return '<div class="cad-linha"><span style="flex:1;font-size:13px">'+esc(x.nome)+'</span><span class="dica" style="font-size:11px;color:var(--gray-4)">fixo</span></div>';
+      return '<div class="cad-linha"><input type="text" maxlength="60" aria-label="Nome do impedimento" value="'+esc(x.nome)+'" onchange="renomearImpedimento(\''+esc(x.id)+'\',this.value)">'+
+        '<button class="btn btn-outline btn-sm" onclick="removerImpedimento(\''+esc(x.id)+'\')" title="Remover">×</button></div>';
+    }).join('')+
+    '<div style="display:flex;gap:6px;margin-top:8px"><input id="cad-novo-impedimento" class="busca" maxlength="60" placeholder="Novo impedimento (ex.: Financiamento)"><button class="btn btn-outline" onclick="addImpedimento()">Acrescentar</button></div>';
+}
+function impedimentoComNome(lista,nome,menosId){
+  return (lista||[]).find(function(x){ return x.id!==menosId && normTexto(x.nome)===normTexto(nome); })||null;
+}
+function addImpedimento(){
+  const nome=document.getElementById('cad-novo-impedimento').value.trim().slice(0,60);
+  if(!nome) return;
+  const igual=impedimentoComNome(impedimentos(),nome);
+  if(igual && !igual.removido){ aviso('Já existe','Esse impedimento já está na lista.'); return; }
+  mexerCadastro(function(base){
+    const ja=impedimentoComNome(base.impedimentos,nome);
+    if(ja){ if(!ja.removido) return false; delete ja.removido; ja.nome=nome; return; }   // volta o mesmo item
+    const pos=base.impedimentos.findIndex(function(x){ return IMPEDIMENTOS_FIXOS.indexOf(x.id)>=0; });
+    base.impedimentos.splice(pos<0?base.impedimentos.length:pos,0,{id:'i'+novoId(), nome:nome});
+  },{acao:'criou impedimento', alvo:'CRM · impedimento', detalhe:nome});
+}
+function renomearImpedimento(id,nome){
+  nome=String(nome||'').trim().slice(0,60);
+  if(!nome || IMPEDIMENTOS_FIXOS.indexOf(id)>=0){ renderCadastros(); return; }
+  if(impedimentoComNome(impedimentos(),nome,id)){ aviso('Nome repetido','Já existe (ou já existiu) um impedimento com esse nome. Se ele foi removido, acrescente de novo que ele volta.'); renderCadastros(); return; }
+  mexerCadastro(function(base){ const x=base.impedimentos.find(function(y){ return y.id===id; }); if(!x) return false; x.nome=nome; },
+    {acao:'renomeou impedimento', alvo:'CRM · impedimento', detalhe:((impedimentoDe(id)||{}).nome||'')+' → '+nome});
+}
+async function removerImpedimento(id){
+  const x=impedimentoDe(id); if(!x || IMPEDIMENTOS_FIXOS.indexOf(id)>=0) return;
+  if(!await confirmarSistema('Remover "'+x.nome+'" da lista?\n\nOs negócios que já usam continuam mostrando.')) return;
+  return mexerCadastro(function(base){ const y=base.impedimentos.find(function(z){ return z.id===id; }); if(!y) return false; y.removido=true; },
+    {acao:'removeu impedimento', alvo:'CRM · impedimento', detalhe:x.nome});
 }
 async function mexerCadastro(fn, registro){
   if(!podeGerenciar()) return;
