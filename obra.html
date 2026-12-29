@@ -7,6 +7,14 @@
 <link rel="icon" type="image/png" href="marca/simbolo.png">
 <style>
 :root{--teal:#B0633A;--teal-dark:#994B22;--teal-light:#F6ECE5;--red:#C0392B;--red-light:#FDF0EE;--amber:#B9770E;--amber-light:#FEF7E6;--amber-mid:#F5D98A;--green:#1A7A45;--green-light:#EDFAF3;--purple:#7B2D8B;--purple-light:#F3E8FF;--blue:#1F5FA8;--blue-light:#E8F1FB;--gray-0:#FFFFFF;--gray-1:#F7F8F9;--gray-2:#EEF0F2;--gray-3:#DEE1E5;--gray-4:#9AA1AB;--gray-5:#5A6370;--gray-6:#23282F;--radius:8px;--shadow:0 1px 4px rgba(0,0,0,0.07),0 0 0 0.5px rgba(0,0,0,0.05)}
+/* CORES DO QUADRO E DA LISTA (29/12/2026). Ficam no html, e não no :root, de
+   propósito: o tema.js deixa essas como estão, e o escuro é o bloco de baixo. */
+html{--marca:#994c22;--marca-txt:#994c22;--marca-ic:#b75b1c;--etq-fundo:#faede5;--etq-texto:#994c22;--etq-borda:#e6c3ad;
+  --sit-prazo:#e6b594;--sit-prazo-txt:#994c22;--sit-risco:#d08a5c;--sit-risco-txt:#994c22;--sit-pendencia:#b75b1c;--sit-pendencia-txt:#994c22;
+  --sit-atrasada:#5e2a0e;--sit-atrasada-txt:#5e2a0e;--sit-paralisada:#cfc6c0;--sit-paralisada-txt:#6b615b;--sit-incompleta:#a89c94;--forte:#5e2a0e;--linha:#e3e0de}
+html[data-tema="escuro"]{--marca-txt:#eba77f;--marca-ic:#d9824a;--etq-fundo:#3b271c;--etq-texto:#f0b795;--etq-borda:#6b4027;
+  --sit-prazo:#e6b594;--sit-prazo-txt:#f0b795;--sit-risco:#d08a5c;--sit-risco-txt:#e9a47a;--sit-pendencia:#c46a2c;--sit-pendencia-txt:#e59159;
+  --sit-atrasada:#ff9a66;--sit-atrasada-txt:#ffb48c;--sit-paralisada:#8d8580;--sit-paralisada-txt:#c9c1bb;--sit-incompleta:#8d8580;--forte:#8a431c;--linha:#3a3f47}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--gray-1);color:var(--gray-6);font-size:14px;min-height:100vh}
 
@@ -67,9 +75,6 @@ body.vista-carteira .main{max-width:none}
 .filtros-l2{background:var(--gray-1);border-radius:10px;padding:8px 10px;align-items:center}
 .filtro-rot{display:flex;flex-direction:column;gap:3px}
 .filtro-rot>span{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-4)}
-.sit-botoes{display:flex;gap:6px;flex-wrap:wrap}
-.sit-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--gray-3);background:white;border-radius:20px;padding:6px 12px;font-family:inherit;font-size:12.5px;cursor:pointer;color:var(--gray-6)}
-.sit-btn.ligado{border-color:var(--cor);box-shadow:0 0 0 1px var(--cor) inset;font-weight:700}
 .per-tit{display:flex;flex-direction:column;padding-right:10px;border-right:1px solid var(--gray-3)}
 .per-tit strong{font-size:14px}
 .per-tit span{font-size:11px;color:var(--gray-4)}
@@ -77,8 +82,8 @@ body.vista-carteira .main{max-width:none}
 .per-btn{border:1px solid var(--gray-3);background:white;border-radius:7px;padding:6px 10px;font-family:inherit;font-size:12.5px;cursor:pointer;color:var(--gray-6)}
 .per-btn:hover{border-color:var(--gray-4)}
 .per-btn.ligado{background:var(--teal-dark);border-color:var(--teal-dark);color:white;font-weight:600}
-.per-btn.vencidas{color:var(--red)}
-.per-btn.vencidas.ligado{background:var(--red);border-color:var(--red);color:white}
+.per-btn.vencidas{color:var(--sit-atrasada-txt);font-weight:700}
+.per-btn.vencidas.ligado{background:var(--forte);border-color:var(--forte);color:white}
 .per-datas{display:flex;align-items:flex-end;gap:6px;margin-left:auto}
 .per-seta{color:var(--gray-4);padding-bottom:8px}
 .filtros-l3{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--gray-5)}
@@ -87,63 +92,79 @@ body.vista-carteira .main{max-width:none}
 .limpar-filtros{margin-left:auto;color:var(--teal-dark);font-weight:700;text-decoration:underline;cursor:pointer;background:none;border:none;font-family:inherit;font-size:12px}
 @media(max-width:700px){.aba{min-width:0;flex:1}.aba-s{display:none}.contadores{margin-left:0}.per-datas{margin-left:0}.per-tit{border-right:none}}
 
-/* QUADRO */
-.q-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.q-card{border-radius:12px;padding:16px 18px;min-height:110px;display:flex;flex-direction:column;justify-content:space-between;background:white;box-shadow:var(--shadow);position:relative}
-.q-card.cor{background:var(--cor);color:white;cursor:pointer}
-.q-card.cor:hover{filter:brightness(1.06)}
+/* QUADRO (29/12/2026) */
+.quadro{background:var(--gray-1);border:1px solid var(--linha);border-radius:12px;overflow:hidden;margin-bottom:14px}
+.quadro-topo{background:var(--marca);color:white;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 16px;font-size:15px;font-weight:600}
+.quadro-visoes{display:flex;gap:2px;border:1px solid rgba(255,255,255,.45);border-radius:9px;padding:3px}
+.quadro-visoes button{border:none;background:transparent;color:white;font:inherit;font-size:13px;padding:6px 14px;border-radius:7px;cursor:pointer}
+.quadro-visoes button.ligado{background:#fffefd;color:#994c22}
+html[data-tema="escuro"] .quadro-visoes button.ligado{background:#fffefd !important;color:#994c22 !important}
+.quadro-corpo{padding:14px}
+.q-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.q-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font-family:inherit;cursor:pointer;background:white;color:var(--gray-6);border:1px solid var(--etq-borda);border-radius:12px;padding:12px 14px;min-width:0}
+.q-card:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.q-card.ligado{box-shadow:0 0 0 2px var(--marca-ic) inset}
+.q-card-n{font-size:34px;font-weight:800;line-height:1.1;color:var(--marca-txt)}
+.q-card-t{font-size:14px;font-weight:700}
+.q-card-s{font-size:12px;color:var(--gray-5)}
+.q-ic{position:absolute;right:13px;top:16px;width:24px;height:24px;fill:none;stroke:var(--marca-ic);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.q-card.todas{background:var(--marca);border-color:var(--marca);color:white}
+.q-card.todas .q-card-n,.q-card.todas .q-card-s{color:white}
+.q-card.todas .q-ic{stroke:white}
+.q-faltam{margin-top:12px;font-size:13px;color:var(--gray-5)}
+.q-faltam b{color:var(--gray-6)}
+.q-faltam button{border:none;background:none;font:inherit;font-weight:700;color:var(--marca-txt);text-decoration:underline;cursor:pointer;padding:0}
 .fr-porque{font-size:12px;line-height:1.45;margin:6px 0 10px;padding:7px 10px;border-radius:6px;background:var(--gray-1,#f4f4f4);color:var(--gray-6,#333)}
 .fr-porque ul{margin:3px 0 0 16px;padding:0}.q-sit[title]{cursor:help}
-.q-card.clica{cursor:pointer}.q-card.clica:hover{box-shadow:0 2px 10px rgba(0,0,0,.14)}
-.q-card.cor.ligado{box-shadow:0 0 0 3px var(--gray-6)}
-.q-card-t{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.q-card-n{font-size:46px;font-weight:800;line-height:1;position:absolute;right:18px;top:14px}
-.q-card-s{font-size:12px;opacity:.9}
-.q-barra{display:flex;height:5px;border-radius:3px;overflow:hidden;margin:10px 0 18px;background:var(--gray-2)}
-.q-tit{font-size:17px;font-weight:700;margin:6px 0 10px}
-.q-tit span{font-size:13px;font-weight:400;color:var(--gray-4);margin-left:6px}
-.q-linhas{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
-.q-cab,.q-linha{display:grid;grid-template-columns:minmax(220px,2fr) minmax(170px,1.4fr) minmax(130px,1fr) 110px minmax(130px,1fr);gap:12px;align-items:center}
-.q-cab{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-4);padding:0 14px 0 44px}
-.q-linha{background:white;border-radius:10px;box-shadow:var(--shadow);padding:10px 14px;cursor:pointer;border-left:4px solid var(--cor);position:relative;padding-left:44px}
+.q-linhas{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.q-cab,.q-linha{display:grid;grid-template-columns:minmax(200px,1.6fr) minmax(240px,1.7fr) minmax(130px,.9fr) 150px;gap:14px;align-items:center}
+.q-cab{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gray-5);padding:0 14px 0 48px}
+.q-cab span:last-child{text-align:center}
+.q-linha{background:white;border:1px solid var(--linha);border-left:5px solid var(--marca-ic);border-radius:9px;padding:10px 14px 10px 44px;cursor:pointer;position:relative}
 .q-linha:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}
-.q-linha>.bolinha{position:absolute;left:16px;top:50%;margin-top:-6px;width:12px;height:12px}
-.q-nome{font-weight:700;font-size:13.5px}
-.q-sub{font-size:11.5px;color:var(--gray-4);margin-top:2px}
-.q-sub b{color:var(--teal-dark)}
-.q-data{font-weight:700;font-size:13px}
-.q-prazo{font-size:11.5px;color:var(--gray-4)}
-.q-prazo.ruim{color:var(--red);font-weight:700}
-.q-sit{display:inline-block;border:1.5px solid var(--cor);color:var(--cor);border-radius:20px;padding:3px 10px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;text-align:center;white-space:nowrap}
-.trilha{display:flex;align-items:center}
-.trilha i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--gray-4);flex-shrink:0;background:white}
-.trilha i.feito{background:var(--cor);border-color:var(--cor)}
-.trilha i.agora{width:13px;height:13px;border:2.5px solid var(--cor);background:white}
+.q-linha>.bolinha{position:absolute;left:17px;top:50%;margin-top:-7px;width:14px;height:14px}
+.q-nome{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.q-sub{font-size:12px;font-weight:700;color:var(--marca-txt);margin-top:2px}
+.q-data{font-weight:700;font-size:14px}
+.q-prazo{font-size:12px;color:var(--gray-5)}
+.q-prazo.ruim{color:var(--sit-atrasada-txt);font-weight:700}
+.q-celsit{text-align:center}
+.q-sit{display:inline-block;background:white;border:1.5px solid var(--cor);color:var(--txt);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.q-linha .q-sit{min-width:130px}
+.trilha{display:flex;align-items:center;max-width:300px}
+.trilha i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--gray-4);flex-shrink:0;background:white}
+.trilha i.feito{background:var(--marca-ic);border-color:var(--marca-ic)}
+.trilha i.agora{width:15px;height:15px;border:3.5px solid var(--marca-ic);background:white}
 .trilha u{flex:1;height:2px;background:var(--gray-3);min-width:8px;text-decoration:none}
-.trilha u.feito{background:var(--cor)}
-.trilha-nome{font-size:10.5px;font-weight:700;margin-top:4px;text-transform:uppercase}
-.q-etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px}
-.q-col{background:white;border-radius:10px;box-shadow:var(--shadow);padding:10px;min-height:150px}
-.q-col-h{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;text-transform:uppercase;margin-bottom:8px;gap:6px}
-.q-col-h em{font-style:normal;color:var(--teal-dark);margin-right:4px}
-.q-col-vazia{color:var(--gray-4);font-size:12px;text-align:center;padding:30px 0}
-.q-mini{background:var(--gray-1);border-radius:8px;padding:8px 10px;margin-bottom:8px;border-top:3px solid var(--cor);cursor:pointer;position:relative}
-.q-mini:hover{background:var(--teal-light)}
-.q-mini .ct{font-size:10.5px;font-weight:700;color:var(--teal-dark)}
-.q-mini .nm{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.q-mini .pz{font-size:11.5px;color:var(--gray-4);margin-top:4px;padding-right:14px}
-.q-mini .pz.ruim{color:var(--red);font-weight:700}
-.q-mini>.bolinha{position:absolute;right:9px;bottom:10px}
-/* Sem a coluna Responsável (COMUNICACAO_INTERNA=false, 21/12/2026). */
-.q-linhas.sem-resp .q-cab,.q-linhas.sem-resp .q-linha{grid-template-columns:minmax(220px,2fr) minmax(170px,1.4fr) minmax(130px,1fr) 110px}
-@media(max-width:900px){.q-cab{display:none}.q-linha,.q-linhas.sem-resp .q-linha{grid-template-columns:1fr 1fr}}
+.trilha u.feito{background:var(--marca-ic)}
+.fr-trilha .trilha{max-width:none}
+.trilha-nome{font-size:11px;font-weight:700;margin-top:4px;text-transform:uppercase}
+.etqs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.etq{font-size:11px;font-weight:600;border:1px dashed var(--marca-ic);color:var(--marca-txt);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.etq.cheia{border:1px solid var(--etq-fundo);background:var(--etq-fundo);color:var(--etq-texto)}
+.etq.forte{border:1px solid var(--marca);background:var(--marca);color:white}
+.q-etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px}
+.q-col{background:var(--gray-2);border-radius:10px;padding:10px;min-height:240px}
+.q-col-h{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;margin-bottom:8px;gap:6px}
+.q-col-h em{font-style:normal;background:var(--marca);color:white;border-radius:20px;padding:1px 10px;font-size:12.5px}
+.q-col-vazia{color:var(--gray-5);font-size:12.5px;text-align:center;padding:16px 0}
+.q-mini{background:white;border:1px solid var(--linha);border-left:5px solid var(--cor);border-radius:8px;padding:9px 11px;margin-bottom:8px;cursor:pointer}
+.q-mini:hover{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.q-mini .nm{font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.q-mini .pz{font-size:12px;color:var(--gray-5);margin:3px 0 6px}
+.q-mini .q-sit{text-transform:none;letter-spacing:0;font-weight:700;padding:2px 10px}
+.q-mais{display:block;width:100%;border:none;background:none;font:inherit;font-size:13px;color:var(--gray-5);padding:8px 0;cursor:pointer}
+.q-mais:hover{color:var(--marca-txt);text-decoration:underline}
+@media(max-width:1100px){.q-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.q-cab{display:none}.q-linha{grid-template-columns:1fr 1fr}.q-celsit{text-align:left}}
+@media(max-width:560px){.quadro-corpo{padding:10px}.q-cards{grid-template-columns:1fr 1fr;gap:8px}.q-linha{grid-template-columns:1fr;gap:8px}}
 
 /* LISTA: a situacao na primeira coluna, com a faixa de cor */
 td.td-sit{border-left:4px solid var(--cor);white-space:nowrap;width:30px;text-align:center;padding-left:6px;padding-right:6px}
 .sit-bolinha{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--cor);vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 th.th-sit{width:30px;padding-left:6px;padding-right:6px;text-align:center}
 .td-prazo{display:block;font-size:11px;color:var(--gray-4);font-weight:400}
-.td-prazo.ruim{color:var(--red);font-weight:700}
+.td-prazo.ruim{color:var(--sit-atrasada-txt);font-weight:700}
 
 /* FICHA: o resumo no alto */
 /* Comunicação interna entre setores (fase 2, 17/12/2026) */
@@ -240,7 +261,12 @@ table.carteira tbody tr:hover{background:var(--teal-light)}
 .pill-verde{background:var(--green-light);color:var(--green)}
 .pill-azul{background:var(--blue-light);color:var(--blue)}
 .pill-roxo{background:var(--purple-light);color:var(--purple)}
-.pill-teal{background:var(--teal-light);color:var(--teal-dark)}
+.pill-teal{background:var(--etq-fundo);color:var(--etq-texto)}
+.pill-contorno{border:1px solid var(--marca-ic);color:var(--marca-txt)}
+.pill-previsto{border:1px dashed var(--marca-ic);color:var(--marca-txt)}
+.pill-forte{background:var(--forte);color:white}
+.fg input[readonly]{background:var(--gray-1);color:var(--gray-5);cursor:default}
+.calc{text-transform:none;letter-spacing:0;font-weight:600;color:var(--marca-txt)}
 
 /* PAINEL */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;margin-bottom:1rem}
@@ -496,7 +522,6 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <input class="busca" id="busca" placeholder="Buscar contrato, cliente, cidade, condomínio..." oninput="render()">
         <label class="filtro-rot"><span>Status</span><select class="filtro" id="f-status-filtro" onchange="render()"><option value="">Todos</option></select></label>
         <label class="filtro-rot"><span>Revisão</span><select class="filtro" id="f-revisao-filtro" onchange="render()"><option value="">Todas</option></select></label>
-        <div class="filtro-rot"><span>Situação</span><div class="sit-botoes" id="sit-botoes"></div></div>
       </div>
       <div class="filtros-l2">
         <div class="per-tit"><strong>Período</strong><span>filtrar por data</span></div>
@@ -539,7 +564,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
 
       <div class="secao">Situação</div>
       <div class="form-grid" id="f-grid-situacao">
-        <div class="fg"><label>Status</label><select id="f-status" onchange="desenharResumoDaFicha()"></select></div>
+        <div class="fg"><label>Status</label><select id="f-status" onchange="recalcular()"></select></div>
         <div class="fg"><label>Revisão do projeto</label><select id="f-revisao"></select></div>
       </div>
 
@@ -556,13 +581,26 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
         <div class="fg"><label>Data da medição</label><input type="date" id="f-medicaodata" onchange="recalcular()">
           <span class="dica" id="d-medicaofeita"></span><span class="dica" id="d-medicaotrava"></span></div>
         <div class="fg"><label>Dias de produção (úteis)</label><input type="number" min="0" id="f-diasprod" oninput="recalcular()" placeholder="Ex.: 30"></div>
-        <div class="fg"><label>Projeção de entrada na obra</label><input type="date" id="f-projentrada" onchange="marcarManual('projEntrada');recalcular()">
+        <div class="fg"><label>Projeção de entrada na obra <span class="calc">calculada</span></label><input type="date" id="f-projentrada" readonly tabindex="-1">
           <span class="dica" id="d-projentrada"></span></div>
         <div class="fg"><label>Dias de instalação (úteis)</label><input type="number" min="0" id="f-diasinst" oninput="recalcular()" placeholder="Ex.: 15"></div>
-        <div class="fg"><label>Entrega</label><input type="date" id="f-entrega" onchange="marcarManual('entrega');recalcular()">
+        <div class="fg"><label>Entrega <span class="calc">calculada</span></label><input type="date" id="f-entrega" readonly tabindex="-1">
           <span class="dica" id="d-entrega"></span></div>
-        <div class="fg"><label>&nbsp;</label>
-          <button type="button" class="btn btn-outline" onclick="usarCalculo()" title="Preencher projeção de entrada e entrega com as contas em dias úteis">Recalcular pelas contas</button></div>
+      </div>
+      <div id="f-medicoes" class="caixa" style="display:none;margin-top:10px"></div>
+      <div id="f-historico-prazo" class="caixa" style="display:none;margin-top:10px"></div>
+
+      <!-- PENDÊNCIA (29/12/2026): aparece em Instalando, em Pendência ou quando
+           já há algo preenchido. Campos novos e opcionais. -->
+      <div id="f-pendencia" style="display:none">
+      <div class="secao">Pendência</div>
+      <div class="form-grid">
+        <div class="fg"><label>Instalada em</label><input type="date" id="f-instaladaem" onchange="recalcular()">
+          <span class="dica">Preenchida, a obra fica em Pendências até ser finalizada.</span></div>
+        <div class="fg"><label>Resolver até</label><input type="date" id="f-pendate" onchange="recalcular()"></div>
+        <div class="fg"><label>Quem resolve</label><input id="f-pendquem" maxlength="80" oninput="desenharResumoDaFicha()" placeholder="Ex.: equipe de instalação"></div>
+        <div class="fg span2"><label>O que falta resolver</label><textarea id="f-pendoque" maxlength="500" oninput="desenharResumoDaFicha()" placeholder="Ex.: trocar um vidro da fachada"></textarea></div>
+      </div>
       </div>
 
       <div class="secao">Esquadrias</div>
@@ -746,8 +784,8 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
       <div class="secao">Status da obra</div>
       <div class="aviso">É a lista que aparece no campo <strong>Status</strong> da ficha, nos cartões do painel e no filtro da carteira. As setas mandam na ordem. <strong>Entra na produção</strong> marcado quer dizer que a obra com esse status é levada para o quadro da Fábrica e para a lista do Compras — deixe desmarcado em status de obra que terminou ou parou. Status em uso não pode ser tirado, mas pode ser <strong>renomeado</strong>: o nome novo entra também nos contratos que o usam.</div>
       <div class="form-grid" style="margin-bottom:12px">
-        <div class="fg"><label>Nome do status</label><input id="st-nome" placeholder="Ex.: A ORÇAR"></div>
-        <div class="fg"><label>Cor da etiqueta</label><select id="st-cor"></select></div>
+        <div class="fg"><label>Nome do status</label><input id="st-nome" placeholder="Ex.: AGUARDANDO CLIENTE"></div>
+        <div class="fg" style="display:none"><label>Cor da etiqueta</label><select id="st-cor"></select></div>
         <div class="fg span2">
           <label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:13px;font-weight:400;cursor:pointer">
             <input type="checkbox" id="st-fabrica" checked style="width:18px;height:18px">
@@ -1060,17 +1098,39 @@ const CORES_STATUS=[
   {id:'vermelho', rotulo:'Vermelho',   pill:'pill-vermelho', cor:'var(--red)'},
   {id:'cinza',    rotulo:'Cinza',      pill:'pill-cinza',    cor:'var(--gray-3)'}
 ];
+// 4 ETAPAS (29/12/2026, pedido do Vitor): A COMPRAR, A MEDIR e A FABRICAR
+// viraram PREPARAÇÃO; A INSTALAR virou INSTALANDO. NÃO PAGO, PARALISADA e
+// PENDENCIA continuam. A troca de etapa é sempre manual, aqui na Obra.
 const STATUS_PADRAO=[
-  {nome:'A MEDIR',    cor:'ambar',    fabrica:true},
-  {nome:'A COMPRAR',  cor:'teal',     fabrica:true},
-  {nome:'A FABRICAR', cor:'azul',     fabrica:true},
-  {nome:'FABRICANDO', cor:'azul',     fabrica:true},
-  {nome:'A INSTALAR', cor:'roxo',     fabrica:true},
-  {nome:'INSTALANDO', cor:'roxo',     fabrica:true},
-  {nome:'FINALIZADA', cor:'verde',    fabrica:false},
-  {nome:'PARALISADA', cor:'vermelho', fabrica:false},
-  {nome:'PENDENCIA',  cor:'vermelho', fabrica:false}
+  {nome:'PREPARAÇÃO', cor:'teal',     fabrica:true},
+  {nome:'FABRICANDO', cor:'teal',     fabrica:true},
+  {nome:'INSTALANDO', cor:'teal',     fabrica:true},
+  {nome:'FINALIZADA', cor:'teal',     fabrica:false},
+  {nome:'PARALISADA', cor:'cinza',    fabrica:false},
+  {nome:'PENDENCIA',  cor:'teal',     fabrica:false}
 ];
+const ETAPAS_DA_OBRA=['PREPARAÇÃO','FABRICANDO','INSTALANDO','FINALIZADA'];
+const STATUS_CONVERTIDOS={'A COMPRAR':'PREPARAÇÃO','A MEDIR':'PREPARAÇÃO','A FABRICAR':'PREPARAÇÃO','A INSTALAR':'INSTALANDO'};
+// Roda na LEITURA (arrumar): uma tela antiga aberta que grave o status velho
+// é convertida de novo. O nome de antes fica em c.statusAntigo.
+function converterEtapas(d){
+  d.contratos.forEach(function(c){
+    const novo=c&&STATUS_CONVERTIDOS[nomeDeStatus(c.status)];
+    if(!novo) return;
+    c.statusAntigo=c.status;
+    delete c.statusConvertidoEm;   // ainda não foi anotado no histórico da obra
+    c.status=novo;
+  });
+  const vistos={};
+  d.statusObra=d.statusObra.map(function(s){
+    const novo=s&&STATUS_CONVERTIDOS[nomeDeStatus(s.nome)];
+    return novo?{nome:novo, cor:'teal', fabrica:true}:s;
+  }).filter(function(s){
+    if(!s||vistos[s.nome]) return false;
+    vistos[s.nome]=1; return true;
+  });
+  return d;
+}
 function statusPadraoNovo(){
   return STATUS_PADRAO.map(function(s){ return {nome:s.nome, cor:s.cor, fabrica:s.fabrica}; });
 }
@@ -1082,11 +1142,12 @@ function statusNomes(){ return statusLista().map(function(s){ return s.nome; });
 function statusDe(nome){
   return statusLista().find(function(s){ return s.nome===(nome||''); })||null;
 }
+// Etiqueta do status: só as cores da marca na Lista e no Quadro (29/12/2026).
 function corDoStatus(nome){
-  const s=statusDe(nome);
-  const c=s?CORES_STATUS.find(function(x){ return x.id===s.cor; }):null;
-  return c?c.pill:'pill-cinza';
+  return (!nome||nomeDeStatus(nome)==='PARALISADA')?'pill-cinza':'pill-teal';
 }
+// O texto gravado é PENDENCIA, sem acento; na tela sai com acento.
+function rotuloDoStatus(nome){ return nome==='PENDENCIA'?'PENDÊNCIA':(nome||''); }
 function corVarDoStatus(nome){
   const s=statusDe(nome);
   const c=s?CORES_STATUS.find(function(x){ return x.id===s.cor; }):null;
@@ -1102,187 +1163,106 @@ function vaiParaProducao(nome){
 // Fica em verde-água, e não em cinza: cinza é a cor do campo vazio, e as
 // duas coisas ficariam iguais na carteira.
 const REVISAO_LISTA=['OK','PARCIAL','PENDENTE','NÃO NECESSÁRIA'];
-const REVISAO_COR={'OK':'pill-verde','PARCIAL':'pill-ambar','PENDENTE':'pill-vermelho','NÃO NECESSÁRIA':'pill-teal','':'pill-cinza'};
+// Fechada preenchida, em aberto só com contorno (cores da marca, 29/12/2026).
+const REVISAO_COR={'OK':'pill-teal','PARCIAL':'pill-contorno','PENDENTE':'pill-contorno','NÃO NECESSÁRIA':'pill-teal','':'pill-cinza'};
 
-// ---- SEMÁFORO DA OBRA: VERDE, AMARELO, VERMELHO (pedido do Vitor, 17/12/2026) ----
-// Calculado na hora, nunca gravado: sai das datas e do status que já estão na
-// ficha. As etapas são os STATUS do sistema (resposta do Vitor: "pode manter
-// as etapas do sistema"), não as 6 etapas do desenho.
-// Os limites ficam aqui, num lugar só, para ajustar sem caçar no código.
-const SEMAFORO={
-  diasVermelho:7,     // faltam menos que isto e a obra não chegou em instalação
-  diasAmarelo:15,     // faltam de diasVermelho até isto
-  pontosAmarelo:10,   // andamento atrasado mais que isto (esperado − real)
-  pontosVermelho:25,  // ... e mais que isto
-  // Entrega longe (17/12/2026, pedido do Vitor): obras para 2027 apareciam
-  // como Crítico pela conta do andamento (a obra espera a construção andar).
-  // Faltando MAIS que isto para a entrega, a cor vem só da data.
-  diasSoPelaData:60
-};
-// Quanto da obra já está feito em cada status (%). Status que não está aqui
-// (PARALISADA, PENDENCIA ou um criado em Cadastros) não entra na conta do
-// andamento: vale só o prazo, para não inventar um número.
-const ANDAMENTO_POR_STATUS={
-  'A MEDIR':10, 'A COMPRAR':25, 'A FABRICAR':45, 'FABRICANDO':65,
-  'A INSTALAR':75, 'INSTALANDO':80, 'FINALIZADA':100
-};
-// "Chegou em instalação" = andamento a partir deste ponto.
-const ANDAMENTO_INSTALANDO=80;
-// Ainda não comprou: se a data "Iniciar compra até" passou nestes status, é atenção.
-const STATUS_ANTES_DA_COMPRA=['A MEDIR','A COMPRAR'];
+// ---- SITUAÇÃO DA OBRA (29/12/2026, pedido do Vitor) ----
+// Calculada na hora, nunca gravada, só com as datas reais: saiu a pontuação
+// (Atenção e Crítico). Desenho em docs/2026-12-29-obra-4-etapas-desenho.md.
+// Vale a PRIMEIRA que servir:
+//   1 paralisada · 2 pendencia · 3 atrasada (a entrega da conta passou) ·
+//   4 incompleta (falta dado para a conta; é aviso, não cartão) ·
+//   5 risco (o início da fabricação passou e ainda está em Preparação) · 6 prazo
 const SITUACOES=[
-  {id:'verde',    rotulo:'No prazo', dica:'seguem o planejado',     cor:'var(--green)'},
-  {id:'amarelo',  rotulo:'Atenção',  dica:'risco de atraso',        cor:'var(--amber)'},
-  {id:'vermelho', rotulo:'Crítico',  dica:'atrasadas ou vencendo',  cor:'var(--red)'}
+  {id:'prazo',      rotulo:'No prazo',    plural:'No prazo',    dica:'Dentro do prazo',         cor:'var(--sit-prazo)',      texto:'var(--sit-prazo-txt)'},
+  {id:'risco',      rotulo:'Em risco',    plural:'Em risco',    dica:'Início em atraso',        cor:'var(--sit-risco)',      texto:'var(--sit-risco-txt)'},
+  {id:'atrasada',   rotulo:'Atrasada',    plural:'Atrasadas',   dica:'Prazo vencido',           cor:'var(--sit-atrasada)',   texto:'var(--sit-atrasada-txt)'},
+  {id:'pendencia',  rotulo:'Pendência',   plural:'Pendências',  dica:'Instaladas com ajustes',  cor:'var(--sit-pendencia)',  texto:'var(--sit-pendencia-txt)'},
+  {id:'paralisada', rotulo:'Paralisada',  plural:'Paralisadas', dica:'Execução suspensa',       cor:'var(--sit-paralisada)', texto:'var(--sit-paralisada-txt)'}
 ];
-const PESO_DA_COR={vermelho:3, amarelo:2, verde:1};
-function nomeDeStatus(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toUpperCase(); }
+const SITUACAO_INCOMPLETA={id:'incompleta', rotulo:'Ficha incompleta', plural:'Ficha incompleta', dica:'Faltam dados', cor:'var(--sit-incompleta)', texto:'var(--sit-paralisada-txt)'};
+const PESO_DA_SITUACAO={atrasada:6, risco:5, pendencia:4, incompleta:3, prazo:2, paralisada:1};
+function nomeDeStatus(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase(); }
 function ehFinalizada(c){ return nomeDeStatus(c&&c.status)==='FINALIZADA'; }
-// Obra parada não corre contra o prazo (pedido do Vitor, 21/12/2026: "está
-// paralisada mas ainda está como crítico"). Fica cinza, fora das três cores.
 function ehParalisada(c){ return nomeDeStatus(c&&c.status)==='PARALISADA'; }
-function andamentoReal(c){
-  const v=ANDAMENTO_POR_STATUS[nomeDeStatus(c&&c.status)];
-  return typeof v==='number'?v:null;
+function ehPreparacao(c){ return nomeDeStatus(c&&c.status)==='PREPARACAO'; }
+// Pendência: pelo status ou por "Instalada em" preenchida, até finalizar.
+function ehPendencia(c){
+  return !ehFinalizada(c) && !ehParalisada(c) &&
+    (nomeDeStatus(c&&c.status)==='PENDENCIA' || !!textoLimpo(c&&c.instaladaEm));
 }
-// Quanto já deveria estar feito hoje: dias desde o fechamento sobre os dias
-// do fechamento até a entrega, entre 0 e 100.
-// DATAS DE RESERVA (17/12/2026, pedido do Ander): no teste 44 de 52 obras
-// estavam sem fechamento e 13 sem entrega, e sem elas não há cor. Só para a
-// conta, nada é gravado:
-// - sem Fechamento vale a Data do contrato (é o mesmo momento);
-// - sem Entrega vale a entrega calculada pelas contas da ficha (medição +
-//   produção + instalação, em dias úteis). A tela diz "prevista pela conta".
-function fechamentoParaSemaforo(c){
-  return (c&&c.fechamento) || ((c&&c.contrato)||{}).data || '';
+function pendenciaVencida(c, hoje){
+  const ate=textoLimpo(c&&c.pendenciaAte);
+  return ehPendencia(c) && !!ate && ate<(hoje||hojeISO());
 }
+// A entrega e a projeção que valem: a da conta. Sem dados para a conta fica a
+// gravada. Obra finalizada não é recalculada: a data dela já é história.
 function entregaParaSemaforo(c){
   if(!c) return '';
-  if(c.entrega) return c.entrega;
-  try{ return contasDe(c).entrega||''; }catch(e){ return ''; }
+  if(ehFinalizada(c)) return c.entrega||'';
+  return contasDe(c).entrega || c.entrega || '';
 }
-function entregaEhDaConta(c){ return !!(c && !c.entrega && entregaParaSemaforo(c)); }
-function andamentoEsperado(c, hoje){
-  const fech=fechamentoParaSemaforo(c), entrega=entregaParaSemaforo(c);
-  if(!fech||!entrega) return null;
-  const total=diasEntre(fech,entrega);
-  if(total===null||total<=0) return null;
-  const passou=diasEntre(fech,hoje);
-  return Math.max(0,Math.min(100,Math.round(passou/total*100)));
+function projecaoQueVale(c){
+  if(!c) return '';
+  if(ehFinalizada(c)) return c.projEntrada||'';
+  return contasDe(c).projEntrada || c.projEntrada || '';
 }
-function corDoPrazo(c, hoje){
-  const entrega=entregaParaSemaforo(c);
-  if(!entrega) return null;
-  const falta=diasEntre(hoje,entrega);
-  if(falta===null) return null;
-  if(falta<0) return 'vermelho';
-  const real=andamentoReal(c);
-  if(falta<SEMAFORO.diasVermelho && (real===null||real<ANDAMENTO_INSTALANDO)) return 'vermelho';
-  if(falta<=SEMAFORO.diasAmarelo) return 'amarelo';
-  const limite=contasDe(c).limiteMaterial;
-  if(limite && limite<hoje && STATUS_ANTES_DA_COMPRA.indexOf(nomeDeStatus(c.status))>=0) return 'amarelo';
-  return 'verde';
-}
-function corDoAndamento(c, hoje){
-  const real=andamentoReal(c), esperado=andamentoEsperado(c,hoje);
-  if(real===null||esperado===null) return null;
-  const atraso=esperado-real;
-  if(atraso>SEMAFORO.pontosVermelho) return 'vermelho';
-  if(atraso>SEMAFORO.pontosAmarelo) return 'amarelo';
-  return 'verde';
-}
-// A situação da obra = a pior cor entre prazo e andamento. Finalizada não
-// entra; obra sem entrega e sem fechamento fica 'semdata' (cinza), porque
-// não há com o que calcular.
 function situacaoDaObra(c, hoje){
   hoje=hoje||hojeISO();
   if(ehFinalizada(c)) return 'finalizada';
   if(ehParalisada(c)) return 'paralisada';
-  const a=corDoPrazo(c,hoje);
-  const entrega=entregaParaSemaforo(c), falta=entrega?diasEntre(hoje,entrega):null;
-  const b=(falta!==null && falta>SEMAFORO.diasSoPelaData)?null:corDoAndamento(c,hoje);
-  if(!a&&!b) return 'semdata';
-  return (PESO_DA_COR[a]||0)>=(PESO_DA_COR[b]||0)?a:b;
+  if(ehPendencia(c)) return 'pendencia';
+  const r=contasDe(c);
+  if(!r.entrega) return 'incompleta';
+  if(r.entrega<hoje) return 'atrasada';
+  if(ehPreparacao(c) && r.inicio<hoje) return 'risco';
+  return 'prazo';
 }
-// Por que a obra ficou desta cor (pedido do Vitor, 17/12/2026: passar o
-// mouse ou abrir a ficha e ver o motivo). Segue as MESMAS regras de
-// corDoPrazo/corDoAndamento/situacaoDaObra; mudou lá, muda aqui.
+// Por que a obra está nesta situação: aparece ao passar o mouse e na ficha.
+// Segue as MESMAS regras de situacaoDaObra; mudou lá, muda aqui.
 function motivosDaSituacao(c, hoje){
   hoje=hoje||hojeISO();
-  if(ehFinalizada(c)) return ['Obra finalizada.'];
-  if(ehParalisada(c)) return ['Obra paralisada: fica fora da conta da cor (no prazo, atenção, crítico) até voltar a andar.'];
-  const m=[], entrega=entregaParaSemaforo(c);
-  const falta=entrega?diasEntre(hoje,entrega):null;
-  const daConta=entregaEhDaConta(c)?' (prevista pela conta da ficha)':'';
-  if(falta!==null){
-    const real=andamentoReal(c);
-    if(falta<0) m.push('🔴 A entrega'+daConta+' passou há '+Math.abs(falta)+(falta===-1?' dia.':' dias.'));
-    else if(falta<SEMAFORO.diasVermelho && (real===null||real<ANDAMENTO_INSTALANDO))
-      m.push('🔴 Faltam '+falta+(falta===1?' dia':' dias')+' para a entrega'+daConta+' e a obra ainda não chegou em instalação.');
-    else if(falta<=SEMAFORO.diasAmarelo)
-      m.push('🟡 Faltam '+falta+' dias para a entrega'+daConta+' (de '+SEMAFORO.diasVermelho+' a '+SEMAFORO.diasAmarelo+' dias é atenção).');
-    else {
-      const limite=contasDe(c).limiteMaterial;
-      if(limite && limite<hoje && STATUS_ANTES_DA_COMPRA.indexOf(nomeDeStatus(c.status))>=0)
-        m.push('🟡 "Iniciar compra até" era '+fmtData(limite)+' ('+(medicaoQueVale(c)
-            ? 'medição '+fmtData(medicaoQueVale(c))+' menos '+(Number(c.prazoMaterial)||0)+' dias úteis do prazo de material'
-            : 'sem medição prevista: fechamento mais '+FOLGA_PARA_REVISAR+' dias úteis para revisar o projeto')+
-          ') e a obra ainda está em '+(c.status||'')+'.');
-    }
-    if(falta>SEMAFORO.diasSoPelaData){
-      m.push('Entrega daqui a mais de '+SEMAFORO.diasSoPelaData+' dias: o andamento ainda não conta.');
-    } else {
-      const esp=andamentoEsperado(c,hoje);
-      if(real!==null && esp!==null){
-        const atraso=esp-real;
-        const conta='já passou '+esp+'% do tempo entre o fechamento e a entrega e o status '+(c.status||'')+' vale '+real+'%';
-        if(atraso>SEMAFORO.pontosVermelho) m.push('🔴 Andamento atrasado: '+conta+' ('+atraso+' pontos atrás; mais de '+SEMAFORO.pontosVermelho+' é crítico).');
-        else if(atraso>SEMAFORO.pontosAmarelo) m.push('🟡 Andamento atrasado: '+conta+' ('+atraso+' pontos atrás; mais de '+SEMAFORO.pontosAmarelo+' é atenção).');
-        else m.push('Andamento no ritmo: '+conta+'.');
-      } else if(real===null && c.status){
-        m.push('O status '+c.status+' não entra na conta do andamento; vale só a data.');
-      } else if(esp===null){
-        m.push('Sem data de fechamento: o andamento não entra na conta.');
-      }
-    }
-  } else {
-    m.push('Sem data de entrega: não há com o que calcular a cor. Preencha a entrega ou a medição com os prazos.');
+  const sit=situacaoDaObra(c,hoje), r=contasDe(c), m=[];
+  if(sit==='finalizada') return ['Obra finalizada.'];
+  if(sit==='paralisada') return ['Obra paralisada: não conta atraso até voltar a andar.'];
+  if(sit==='pendencia'){
+    m.push(textoLimpo(c.instaladaEm)?'Instalada em '+fmtData(c.instaladaEm)+', com ajustes a resolver.':'Falta informar quando foi instalada.');
+    if(textoLimpo(c.pendenciaOQue)) m.push('O que falta: '+textoLimpo(c.pendenciaOQue));
+    if(textoLimpo(c.pendenciaQuem)) m.push('Quem resolve: '+textoLimpo(c.pendenciaQuem));
+    m.push(!textoLimpo(c.pendenciaAte)?'Falta informar até quando resolver.'
+      :(pendenciaVencida(c,hoje)?'O prazo para resolver venceu em ':'Resolver até ')+fmtData(c.pendenciaAte)+'.');
+    return m;
   }
-  if(situacaoDaObra(c,hoje)==='verde') m.unshift('🟢 Nenhuma regra de alerta acendeu.');
+  if(sit==='incompleta') return ['Para calcular a entrega falta: '+faltaParaAConta(c).join(', ')+'.'];
+  if(sit==='atrasada') m.push('A entrega era '+fmtData(r.entrega)+'.');
+  if(sit==='risco') m.push('A fabricação devia começar em '+fmtData(r.inicio)+' e a obra ainda está em Preparação.');
+  m.push('Início da fabricação: '+fmtData(r.inicio)+' (o que vem por último: medição '+fmtData(medicaoQueVale(c))+
+    ' ou fim do prazo do material '+fmtData(r.fimMaterial)+').');
+  m.push('Projeção de entrada '+fmtData(r.projEntrada)+' · Entrega '+fmtData(r.entrega)+'.');
   return m;
 }
 function textoDosMotivos(c, hoje){ return motivosDaSituacao(c,hoje).join('\n'); }
 function infoDaSituacao(id){
   return SITUACOES.find(function(s){ return s.id===id; }) ||
-    (id==='finalizada'?{id:id,rotulo:'Finalizada',cor:'var(--gray-4)'}:
-     id==='paralisada'?{id:id,rotulo:'Paralisada',cor:'var(--gray-4)'}:{id:id,rotulo:'Sem data',cor:'var(--gray-4)'});
+    (id==='incompleta'?SITUACAO_INCOMPLETA:
+      {id:id, rotulo:'Finalizada', plural:'Finalizadas', cor:'var(--sit-paralisada)', texto:'var(--sit-paralisada-txt)'});
+}
+// A cor da linha: pendência com o prazo de resolver vencido usa a de atrasada.
+function corDaObra(c, hoje){
+  return infoDaSituacao(pendenciaVencida(c,hoje)?'atrasada':situacaoDaObra(c,hoje));
 }
 // "faltam 27 dias", "vence amanhã", "vence hoje", "70 dias atrasada".
 function textoDoPrazo(c){
-  const entrega=entregaParaSemaforo(c);
-  if(!entrega) return 'sem data de entrega';
-  if(ehFinalizada(c)) return 'finalizada';
-  const d=diasEntre(hojeISO(),entrega);
-  if(d===null) return '';
-  let t;
-  if(d<0) t=Math.abs(d)+(d===-1?' dia atrasada':' dias atrasada');
-  else if(d===0) t='vence hoje';
-  else if(d===1) t='vence amanhã';
-  else t='faltam '+d+' dias';
-  return entregaEhDaConta(c) ? t+' (prevista pela conta)' : t;
-}
-// Dias até a entrega que vale para a cor (a de reserva, se faltar a gravada).
-function diasAteEntrega(c){
-  const e=entregaParaSemaforo(c);
-  return e?diasEntre(hojeISO(),e):null;
-}
-// Obras em que falta data para a conta da cor, mesmo com a de reserva.
-// 'entrega': sem entrega nem conta; 'fechamento': sem fechamento nem data do contrato.
-function faltaData(c, qual){
-  if(ehFinalizada(c)||ehParalisada(c)) return false;
-  if(qual==='entrega') return !entregaParaSemaforo(c);
-  if(qual==='fechamento') return !fechamentoParaSemaforo(c);
-  return false;
+  const sit=situacaoDaObra(c);
+  if(sit==='finalizada') return 'finalizada';
+  if(sit==='paralisada') return 'não conta atraso';
+  if(sit==='pendencia') return 'pendência a resolver';
+  if(sit==='incompleta') return 'ficha incompleta';
+  const d=diasEntre(hojeISO(),contasDe(c).entrega);
+  if(d<0) return Math.abs(d)+(d===-1?' dia atrasada':' dias atrasada');
+  if(d===0) return 'vence hoje';
+  if(d===1) return 'vence amanhã';
+  return 'faltam '+d+' dias';
 }
 
 // ---- COMUNICAÇÃO INTERNA ENTRE SETORES (fase 2, 17/12/2026, pedido do Vitor) ----
@@ -1638,12 +1618,12 @@ async function mudarSetorDaPessoa(nome, id){
   }, {acao:'mudou o setor de uma pessoa', alvo:nome, detalhe:id?nomeDoSetor(id):'sem setor'});
   if(ok){ renderSetores(); render(); }
 }
-// Da mais crítica para a mais tranquila; na mesma cor, a entrega mais
+// Da mais grave para a mais tranquila; na mesma situação, a entrega mais
 // próxima (ou mais atrasada) primeiro. Sem data vai para o fim.
 function ordenarPorGravidade(lista){
   const hoje=hojeISO();
   return lista.slice().sort(function(a,b){
-    const pa=PESO_DA_COR[situacaoDaObra(a,hoje)]||0, pb=PESO_DA_COR[situacaoDaObra(b,hoje)]||0;
+    const pa=PESO_DA_SITUACAO[situacaoDaObra(a,hoje)]||0, pb=PESO_DA_SITUACAO[situacaoDaObra(b,hoje)]||0;
     if(pa!==pb) return pb-pa;
     const da=entregaParaSemaforo(a)||'9999-99-99', db=entregaParaSemaforo(b)||'9999-99-99';
     if(da!==db) return da<db?-1:1;
@@ -1658,7 +1638,7 @@ const DATAS_DE_REFERENCIA=[
   {id:'fechamento',     rotulo:'Fechamento',          valor:function(c){ return c.fechamento||''; }},
   {id:'limiteMaterial', rotulo:'Iniciar compra até',  valor:function(c){ return contasDe(c).limiteMaterial||''; }},
   {id:'medicao',        rotulo:'Medição',             valor:function(c){ return dataDaColunaMedicao(c)||''; }},
-  {id:'projEntrada',    rotulo:'Projeção de entrada', valor:function(c){ return c.projEntrada||''; }}
+  {id:'projEntrada',    rotulo:'Projeção de entrada', valor:function(c){ return projecaoQueVale(c); }}
 ];
 const ATALHOS_DE_PERIODO=[
   {id:'hoje',rotulo:'Hoje'},{id:'semana',rotulo:'Esta semana'},{id:'mes',rotulo:'Este mês'},
@@ -1761,7 +1741,6 @@ let fichaId=null;
 // Campos de data que a pessoa digitou à mão nesta ficha. Enquanto o campo for
 // automático, a conta em dias úteis o preenche; depois de digitado, não mexe
 // mais — quem manda é quem digitou.
-let _manual={};
 // Cópia do que os outros módulos responderam, para a ficha mostrar sem
 // buscar de novo a cada abertura.
 let _fabricaObras=null, _comprasDados=null;
@@ -2419,6 +2398,7 @@ function arrumar(d){
   if(!Array.isArray(d.historico)) d.historico=[];
   if(!Array.isArray(d.tiposDoc)||!d.tiposDoc.length) d.tiposDoc=TIPOS_DOC_PADRAO.slice();
   if(!Array.isArray(d.statusObra)||!d.statusObra.length) d.statusObra=statusPadraoNovo();
+  converterEtapas(d);
   if(!Array.isArray(d.camposExtras)) d.camposExtras=[];
   if(!Array.isArray(d.colunasFicha)) d.colunasFicha=[];
   if(!d.layoutCarteira||typeof d.layoutCarteira!=='object') d.layoutCarteira={};
@@ -2631,7 +2611,9 @@ const CAMPOS_PRAZO=[
   ['diasProd','Dias de produção','dias'],
   ['projEntrada','Projeção de entrada','data'],
   ['diasInst','Dias de instalação','dias'],
-  ['entrega','Entrega','data']
+  ['entrega','Entrega','data'],
+  ['instaladaEm','Instalada em','data'],
+  ['pendenciaAte','Resolver pendência até','data']
 ];
 // Tudo virando texto limpo: o campo pode estar gravado como numero numa ficha
 // antiga e como texto na de hoje, e "30" com "30" nao pode contar como mudanca.
@@ -2761,10 +2743,14 @@ async function buscarMedicaoAcomp(){
     const j=await r.json();
     const novas=(j&&Array.isArray(j.obras))?j.obras:[];
     const mudou=JSON.stringify(novas)!==JSON.stringify(_medicaoAcomp);
-    _medicaoAcomp=novas;
+    _medicaoAcomp=novas; _medicaoLida=true;
     if(mudou && !telaAbertaParaEdicao()) render();
   }catch(e){}
+  await gravarCalculosPendentes();
 }
+// Só com o Acompanhamento lido é que as contas podem ser GRAVADAS: sem ele a
+// data da medição poderia estar velha.
+let _medicaoLida=false;
 // ---- QUANTO JÁ FOI COMPRADO (30/11/2026) ----
 // Mesmo desenho da leitura do Acompanhamento: só leitura, por uma porta do
 // Worker com recorte próprio. A Obra NÃO grava no Compras.
@@ -2809,71 +2795,59 @@ function ctSemZerosObra(t){
 }
 function medicaoDoAcompanhamento(c){
   if(!c) return null;
-  return _medicaoAcomp.find(function(m){ return m.ctoId && c.id && m.ctoId===c.id; }) ||
-         _medicaoAcomp.find(function(m){ return m.ct && c.ct && ctSemZerosObra(m.ct)===ctSemZerosObra(c.ct); }) || null;
+  const peloId=_medicaoAcomp.find(function(m){ return m.ctoId && c.id && m.ctoId===c.id; });
+  if(peloId) return peloId;
+  // Pelo número do CT só quando não há dúvida: a data agora é GRAVADA, e há CT
+  // repetido de propósito na carteira (29/12/2026).
+  const alvo=ctSemZerosObra(c.ct);
+  if(!alvo) return null;
+  const iguais=ativos().filter(function(x){ return x.id!==c.id && ctSemZerosObra(x.ct)===alvo; });
+  if(iguais.length) return null;
+  return _medicaoAcomp.find(function(m){
+    return m.ct && ctSemZerosObra(m.ct)===alvo &&
+      (!m.ctoId || !(dados.contratos||[]).some(function(x){ return x.id===m.ctoId; }));
+  }) || null;
 }
-
-// O que a coluna "Obra medida" mostra. Três respostas possíveis, nesta ordem:
-//   "Sim · 12/11/2026"  — todos os vãos medidos (ou a data preenchida à mão);
-//   "5 de 12"           — a medição começou e não terminou;
-//   "Não"               — nenhum vão medido e nada preenchido.
-// A data preenchida à mão na ficha ganha da conta dos vãos: se alguém digitou,
-// foi porque sabe de algo que o sistema não sabe.
-function resumoObraMedida(c){
-  if(!c) return '';
-  const manual=String(c.medicaoFeita||'').trim();
-  const m=medicaoDoAcompanhamento(c);
-  const total=m?Number(m.vaos||0):0;
-  const medidos=m?Number(m.vaosMedidos||0):0;
-  // Sem a data desde 17/11/2026: ela já aparece na coluna "Medida", ao lado.
-  if(manual || (total>0 && medidos>=total)) return 'Sim';
-  if(total>0 && medidos>0) return medidos+' de '+total;
-  return 'Não';
+// ---- A MEDIÇÃO ESTÁ COMPLETA? (29/12/2026, respostas do Vitor) ----
+// Completa: todos os vãos medidos no Acompanhamento OU "Realizada" na ficha.
+// Aí vale a data MAIS RECENTE entre a última visita de Medição e a da ficha.
+// Incompleta: a visita fica guardada e a conta usa a previsão.
+// medicaoCompletaEm: já foi contada como completa, mas sem dia informado.
+function estadoDaMedicao(c){
+  const m=medicaoDoAcompanhamento(c), hoje=hojeISO();
+  const vaos=m?Number(m.vaos||0):0, medidos=m?Number(m.vaosMedidos||0):0;
+  let visitas=((m&&Array.isArray(m.visitas))?m.visitas:[]).filter(function(v){ return v&&/^\d{4}-\d{2}-\d{2}$/.test(v.data||''); });
+  if(!visitas.length && m && m.dataMedicao) visitas=[{data:String(m.dataMedicao), hora:'', quem:''}];
+  visitas=visitas.slice().sort(function(a,b){ return String(b.data+(b.hora||'')).localeCompare(String(a.data+(a.hora||''))); });
+  const feitas=visitas.filter(function(v){ return v.data<=hoje; });
+  const ultima=feitas.length?feitas[0].data:'';
+  const daFicha=textoLimpo(c&&c.medicaoFeita);
+  const todosOsVaos=vaos>0 && medidos>=vaos;
+  const completa=todosOsVaos || !!daFicha || !!(c&&c.medicaoCompletaEm);
+  return {vaos:vaos, medidos:medidos, visitas:visitas, ultimaVisita:ultima, todosOsVaos:todosOsVaos,
+    completa:completa, data:completa?(ultima>daFicha?ultima:daFicha):'',
+    prevista:textoLimpo(c&&c.medicao)};
 }
+function textoLimpo(v){ return String(v==null?'':v).trim(); }
 
-// A data que a coluna "Medida" mostra: o que foi digitado na ficha e, na falta,
-// o dia da visita de Medição registrada no Acompanhamento. Sem isto a data de
-// uma obra medida lá sumiria da carteira, porque o "Obra medida" não a mostra
-// mais.
-function dataMedidaQueAparece(c){
-  const manual=String((c&&c.medicaoFeita)||'').trim();
-  if(manual) return manual;
-  const m=medicaoDoAcompanhamento(c);
-  return m?String(m.dataMedicao||'').trim():'';
-}
-
-// ---- A COLUNA "MEDIÇÃO" (17/11/2026) ----
-// Uma coluna só, no lugar das três que havia. A cor é que diz o que a data é:
-//   verde  — medição realizada (a data da ficha ou a do Acompanhamento);
-//   âmbar  — ainda é previsão; se a medição começou, vem o "5 de 12" junto;
-//   vazio  — não foi medida e não tem previsão.
+// ---- A COLUNA "MEDIÇÃO" ----
+// Realizada: etiqueta preenchida. Prevista: só o contorno tracejado; se a
+// medição começou e não terminou, vem o "11 de 12" junto.
 function celulaMedicao(c){
-  // A CONTAGEM VEM PRIMEIRO. Antes isto olhava a data antes dos vãos: bastava
-  // existir uma visita de Medição para a obra ficar verde, mesmo faltando vão
-  // para medir — a obra FULL TIME, com 11 de 12, aparecia como pronta
-  // (17/11/2026).
-  const resumo=resumoObraMedida(c);          // 'Sim' · 'Não' · '11 de 12'
-  const prevista=String((c&&c.medicao)||'').trim();
-  if(resumo!=='Sim' && resumo!=='Não'){
-    // Falta vão: âmbar, com a contagem. A data mostrada é a prevista; não
-    // havendo, a da visita em que os vãos já medidos foram medidos.
-    const dia=prevista || dataMedidaQueAparece(c);
-    return '<td class="td-nowrap">'+
-      pill((dia?fmtData(dia)||dia:'Sem data')+' · '+resumo,'pill-ambar')+'</td>';
+  const m=estadoDaMedicao(c);
+  if(m.completa){
+    const aviso=(m.vaos>0&&!m.todosOsVaos)?m.medidos+' de '+m.vaos+' vãos medidos no Acompanhamento':
+      (m.data?'':'Medição completa sem o dia informado: a conta usa a previsão');
+    return '<td class="td-nowrap"'+(aviso?' title="'+esc(aviso)+'"':'')+'>'+pill(m.data?fmtData(m.data):'Medida','pill-teal')+'</td>';
   }
-  if(resumo==='Sim'){
-    const real=dataMedidaQueAparece(c);
-    // Medida no Acompanhamento sem visita registrada: não há data para
-    // mostrar, mas dizer "não medida" seria mentira.
-    return '<td class="td-nowrap">'+
-      pill(real?(fmtData(real)||real):'Medida','pill-verde')+'</td>';
-  }
-  if(!prevista) return '<td class="td-nowrap td-fraco">—</td>';
-  return '<td class="td-nowrap">'+pill(fmtData(prevista)||prevista,'pill-ambar')+'</td>';
+  const dia=m.prevista||m.ultimaVisita;
+  const parcial=(m.vaos>0&&m.medidos>0)?m.medidos+' de '+m.vaos:'';
+  if(!dia&&!parcial) return '<td class="td-nowrap td-fraco">—</td>';
+  return '<td class="td-nowrap">'+pill([dia?fmtData(dia)||dia:'Sem data',parcial].filter(Boolean).join(' · '),'pill-previsto')+'</td>';
 }
 // O valor da coluna para ordenar e para quem lê sem HTML: a data que vale.
 function dataDaColunaMedicao(c){
-  return dataMedidaQueAparece(c) || String((c&&c.medicao)||'').trim();
+  return medicaoQueVale(c) || estadoDaMedicao(c).ultimaVisita;
 }
 
 // Alguma tela de edição aberta? Enquanto houver, não redesenhamos: trocar
@@ -3040,8 +3014,12 @@ function somaDiasUteis(iso, n){
 // ================= AS CONTAS DA FICHA =================
 // Iniciar a compra  COM medição = medição prevista − prazo de material
 //                   SEM medição = fechamento + 5 dias úteis
-// Projeção de entrada na obra   = medição prevista + dias de produção
+// Desde 29/12/2026 (pedido do Vitor), em dias úteis:
+// Fim do prazo do material      = fechamento + prazo de material
+// Início da fabricação          = o que vier por último: medição ou fim do material
+// Projeção de entrada na obra   = início + dias de produção
 // Entrega                       = projeção de entrada + dias de instalação
+// Campo vazio não vale zero: faltando um, a conta para ali.
 //
 // A data é SEMPRE a mesma coisa: quando INICIAR A COMPRA. A data de o
 // material estar na fábrica não precisa aparecer — ela é a própria medição.
@@ -3053,29 +3031,144 @@ function somaDiasUteis(iso, n){
 // Sem medição — que é o normal na hora de fechar, porque a previsão só sai
 // depois da primeira visita à obra —, contrato fechado se compra logo: a
 // folga é só para revisar o projeto.
-// A data de medicao que MANDA nas contas: a realizada, quando ja houve, senao
-// a prevista. E a diferenca entre prometer e cumprir — com a obra medida, a
-// entrada na obra e a entrega deixam de ser estimativa (pedido de 16/11/2026).
+// A data de medição que MANDA nas contas: a realizada quando está completa,
+// senão a prevista (ver estadoDaMedicao).
 function medicaoQueVale(c){
-  const feita=String((c&&c.medicaoFeita)||'').trim();
-  return feita || String((c&&c.medicao)||'').trim();
+  const m=estadoDaMedicao(c);
+  return m.data || m.prevista;
 }
-
+function somaSePreenchido(iso, dias){
+  return textoLimpo(dias)===''?'':somaDiasUteis(iso, dias);
+}
 function contasDe(c){
   const med=medicaoQueVale(c);
+  const fimMaterial=somaSePreenchido(c.fechamento, c.prazoMaterial);
+  const inicio=(med&&fimMaterial)?(med>fimMaterial?med:fimMaterial):'';
+  const projEntrada=somaSePreenchido(inicio, c.diasProd);
   return {
-    // Sem medição o prazo de material nem entra na conta: o que manda é a
-    // folga depois do fechamento. Com medição, prazo em branco NÃO é zero —
-    // sem ele a conta não existe, e sem esta trava Number('') daria 0 e a
-    // tela mostraria a própria data da medição como resposta (pego no teste
-    // em 15/10/2026).
+    // "Iniciar compra até" não mudou. Sem medição vale a folga depois do
+    // fechamento; com medição, prazo em branco não é zero.
     limiteMaterial: med
-      ? ((String(c.prazoMaterial==null?'':c.prazoMaterial).trim()==='')
-          ? '' : voltaDiasUteis(med, c.prazoMaterial))
+      ? (textoLimpo(c.prazoMaterial)==='' ? '' : voltaDiasUteis(med, c.prazoMaterial))
       : somaDiasUteis(c.fechamento, FOLGA_PARA_REVISAR),
-    projEntrada:    somaDiasUteis(med, c.diasProd),
-    entrega:        somaDiasUteis(c.projEntrada || somaDiasUteis(med, c.diasProd), c.diasInst)
+    fimMaterial: fimMaterial, inicio: inicio, projEntrada: projEntrada,
+    entrega: somaSePreenchido(projEntrada, c.diasInst)
   };
+}
+// O que falta preencher para a entrega sair da conta.
+function faltaParaAConta(c){
+  return [['fechamento',c.fechamento],['prazo de material',c.prazoMaterial],['medição',medicaoQueVale(c)],
+    ['dias de produção',c.diasProd],['dias de instalação',c.diasInst]]
+    .filter(function(x){ return textoLimpo(x[1])===''; }).map(function(x){ return x[0]; });
+}
+
+// ---- AS CONTAS SÃO GRAVADAS NA OBRA (29/12/2026) ----
+// Projeção e entrega não são mais digitadas. Quem tem permissão de edição abre
+// a Obra e as datas novas são gravadas; delas o Compras e a Fábrica recebem.
+// O que havia antes fica em c.historicoPrazo, dentro da própria obra.
+// Devolve true se a obra mudou.
+const MAX_HISTORICO_PRAZO=40;
+function anotarNaObra(c, antes, motivo){
+  const itens=[];
+  [['status','Etapa','texto'],['medicaoFeita','Medição realizada','data'],
+   ['projEntrada','Projeção de entrada','data'],['entrega','Entrega','data']].forEach(function(p){
+    const de=textoLimpo(antes&&antes[p[0]]), para=textoLimpo(c[p[0]]);
+    if(antes && de!==para) itens.push({campo:p[1], de:mostrarPrazo(de,p[2]), para:mostrarPrazo(para,p[2])});
+  });
+  if(c.statusAntigo && !c.statusConvertidoEm){
+    c.statusConvertidoEm=agoraISO();
+    itens.unshift({campo:'Etapa (de 7 para 4)', de:c.statusAntigo, para:STATUS_CONVERTIDOS[nomeDeStatus(c.statusAntigo)]||c.status});
+  }
+  if(!itens.length) return false;
+  c.historicoPrazo=[{em:agoraISO(), motivo:motivo, itens:itens}]
+    .concat(Array.isArray(c.historicoPrazo)?c.historicoPrazo:[]).slice(0,MAX_HISTORICO_PRAZO);
+  return true;
+}
+function aplicarContas(c){
+  if(ehFinalizada(c)||c.excluido) return;
+  const m=estadoDaMedicao(c);
+  if(m.data) c.medicaoFeita=m.data;
+  else if(m.completa && !c.medicaoCompletaEm) c.medicaoCompletaEm=hojeISO();
+  const r=contasDe(c);
+  if(r.projEntrada) c.projEntrada=r.projEntrada;
+  if(r.entrega){ c.entrega=r.entrega; if(!c.prazoCalculadoEm) c.prazoCalculadoEm=agoraISO(); }
+}
+function contaPendente(c){
+  const copia=JSON.parse(JSON.stringify(c));
+  aplicarContas(copia);
+  return !!(c.statusAntigo&&!c.statusConvertidoEm) ||
+    ['medicaoFeita','medicaoCompletaEm','projEntrada','entrega','prazoCalculadoEm'].some(function(k){ return textoLimpo(copia[k])!==textoLimpo(c[k]); });
+}
+let _contasFalharam=false, _gravandoContas=false;
+function noEspelho(){ try{ return !!sessionStorage.getItem('dalum-espelho'); }catch(e){ return false; } }
+async function gravarCalculosPendentes(){
+  // Falhou uma vez: não insiste nesta abertura, senão o aviso voltaria a cada minuto.
+  if(_gravandoContas||!_medicaoLida||_contasFalharam||_gravando>0||telaAbertaParaEdicao()||noEspelho()||!podeLancar()) return;
+  _gravandoContas=true;
+  try{
+    if((dados.contratos||[]).some(contaPendente)){
+      let feitas=[];
+      const ok=await alterar(function(base){
+        feitas=[];
+        base.contratos.forEach(function(c){
+          if(!contaPendente(c)) return;
+          const antes=prazosDe(c);
+          aplicarContas(c);
+          anotarNaObra(c, antes, 'conta automática');
+          feitas.push('CT '+(c.ct||'—'));
+        });
+      }, function(){
+        return feitas.length?{acao:'atualizou prazos e etapas (automático)', alvo:feitas.length+' obra(s)', detalhe:feitas.join(', ')}:null;
+      });
+      if(!ok){ _contasFalharam=true; return; }
+    }
+    await levarContasAosModulos();
+  } finally { _gravandoContas=false; }
+}
+// Leva as datas da conta ao Compras e à Fábrica. Confere pelo que já está
+// lido na tela, para só gravar quando há diferença. A Fábrica guarda em
+// prazoObra o que a Obra mandou: se lá alguém ajustar o prazo à mão, ele fica
+// até a Obra mudar. Falha não desfaz nada: tenta na próxima abertura.
+let _levarFalhou={compras:false, fabrica:false};
+async function levarContasAosModulos(){
+  const contados=ativos().filter(function(c){ return c.prazoCalculadoEm && c.entrega && !ehFinalizada(c); });
+  if(_comprasDados && !_levarFalhou.compras){
+    const mudam=contados.filter(function(c){
+      const d=datasParaCompras(c);
+      return pedidosDoContratoNoCompras(_comprasDados,c).some(function(r){
+        const o=(r.datasObra&&typeof r.datasObra==='object')?r.datasObra:{};
+        return CAMPOS_DATAS_OBRA.some(function(k){ return String(o[k]||'')!==d[k]; });
+      });
+    });
+    if(mudam.length){ try{ await levarDatasAoCompras(mudam,'Conta automática do prazo'); }catch(e){ _levarFalhou.compras=true; } }
+  }
+  const mudaNaFabrica=function(o){
+    if(!o||!o.ctoId||o.excluida||o.excluido) return null;
+    const c=contados.find(function(x){ return x.id===o.ctoId; });
+    return (c && o.prazoObra!==c.entrega)?c:null;
+  };
+  if(_fabricaObras && !_levarFalhou.fabrica && _fabricaObras.some(mudaNaFabrica)){
+    try{
+      const fab=await lerFabrica();
+      let n=0;
+      (fab.obras||[]).forEach(function(o){
+        const c=mudaNaFabrica(o);
+        if(c){ o.prazo=c.entrega; o.prazoObra=c.entrega; n++; }
+      });
+      if(!n){ _fabricaObras=fab.obras||[]; return; }
+      if(!Array.isArray(fab.historico)) fab.historico=[];
+      fab.historico.unshift({id:novoId(), ts:agoraISO(), user:usuario||'—', acao:'prazos atualizados pelo Gerenciamento de Obra',
+        alvo:n+' obra(s)', detalhe:'conta automática do prazo'});
+      if(fab.historico.length>500) fab.historico=fab.historico.slice(0,500);
+      const versao=String(fab.atualizadoEm||'');
+      fab.atualizadoEm=agoraISO(); fab.atualizadoPor=usuario;
+      const r=await fetch(WORKER,{method:'PATCH',
+        headers:cabecalhosFabrica(Object.assign({'Content-Type':'application/json'},versao?{'X-Base':versao}:{})),
+        body:JSON.stringify({data:fab})});
+      if(!r.ok) throw new Error('Fábrica '+r.status);
+      _fabricaObras=fab.obras;
+    }catch(e){ _levarFalhou.fabrica=true; }
+  }
 }
 
 // ---- A MEDIÇÃO NA FICHA: uma data e uma situação (17/11/2026) ----
@@ -3110,23 +3203,15 @@ let _medicaoVeioDoAcompanhamento=false;
 // abaixo continuavam saindo da previsão. NÃO grava nada: só entra no banco se
 // alguém salvar a ficha.
 function porMedicaoNaFicha(c){
-  const feita=String((c&&c.medicaoFeita)||'').trim();
-  const prevista=String((c&&c.medicao)||'').trim();
-  _medicaoPrevistaGuardada=prevista;
-  _medicaoVeioDoAcompanhamento=false;
-  let mostrar=feita, situacao=feita?'realizada':'prevista';
-  if(!feita && c){
-    const m=medicaoDoAcompanhamento(c);
-    const vaos=m?Number(m.vaos||0):0, medidos=m?Number(m.vaosMedidos||0):0;
-    const dia=m?String(m.dataMedicao||'').trim():'';
-    if(dia && vaos>0 && medidos>=vaos){
-      mostrar=dia; situacao='realizada'; _medicaoVeioDoAcompanhamento=true;
-    }
-  }
+  const m=estadoDaMedicao(c), feita=textoLimpo(c&&c.medicaoFeita);
+  _medicaoPrevistaGuardada=m.prevista;
+  // Completa pelos vãos do Acompanhamento e ainda não gravada na ficha.
+  _medicaoVeioDoAcompanhamento=!!(m.completa && m.data && m.data!==feita);
   const sit=document.getElementById('f-medicaosit');
   const data=document.getElementById('f-medicaodata');
-  if(sit) sit.value=situacao;
-  if(data) data.value=mostrar||prevista;
+  if(sit) sit.value=m.completa?'realizada':'prevista';
+  // Completa sem dia informado: o campo fica vazio, e não com a previsão.
+  if(data) data.value=m.completa?m.data:m.prevista;
 }
 // Trocou a lista suspensa. Indo para "realizada", a data que estava na tela
 // era a previsão — guarda antes de ela ser substituída.
@@ -3156,6 +3241,8 @@ function lerFicha(){
     medicao:medicaoPrevistaDaFicha(), medicaoFeita:medicaoRealizadaDaFicha(), diasProd:v('f-diasprod'),
     projEntrada:v('f-projentrada'), diasInst:v('f-diasinst'),
     entrega:v('f-entrega'),
+    instaladaEm:v('f-instaladaem'), pendenciaAte:v('f-pendate'),
+    pendenciaQuem:v('f-pendquem'), pendenciaOQue:v('f-pendoque'),
     linhas:v('f-linhas'), cores:v('f-cores'), vidros:v('f-vidros'),
     pecas:v('f-pecas'), m2:v('f-m2'), peso:v('f-peso'), obs:document.getElementById('f-obs').value.trim(),
     contrato:lerFichaContrato(),
@@ -3163,6 +3250,14 @@ function lerFicha(){
   };
 }
 
+// O que está digitado agora, com o que só existe no contrato gravado (o id
+// acha a obra no Acompanhamento). Marcou "Prevista": o "já contada" não vale.
+function fichaNaTela(){
+  const gravado=(dados.contratos||[]).find(function(x){ return x.id===fichaId; })||{};
+  const c=Object.assign({}, gravado, lerFicha());
+  if(situacaoDaMedicao()==='prevista') c.medicaoCompletaEm='';
+  return c;
+}
 // ---- O RESUMO NO ALTO DA FICHA (17/12/2026) ----
 // Sai do que está digitado AGORA, junto com o que só existe no contrato
 // gravado (id, compras): mudar status ou data já muda a cor, antes de salvar.
@@ -3170,27 +3265,22 @@ function desenharResumoDaFicha(){
   const caixa=document.getElementById('ficha-resumo');
   if(!caixa) return;
   let c;
-  try{
-    const gravado=(dados.contratos||[]).find(function(x){ return x.id===fichaId; })||{};
-    c=Object.assign({}, gravado, lerFicha());
-  }catch(e){ caixa.style.display='none'; return; }
-  const sit=infoDaSituacao(situacaoDaObra(c));
-  const d=diasAteEntrega(c);
-  const etapas=etapasDoFluxo();
-  const i=etapas.indexOf(c.status);
+  try{ c=fichaNaTela(); }catch(e){ caixa.style.display='none'; return; }
+  const sit=corDaObra(c), nome=infoDaSituacao(situacaoDaObra(c)).rotulo, entrega=entregaParaSemaforo(c);
+  const etapas=ETAPAS_DA_OBRA, i=etapaDaTrilha(c);
   let h='<div class="fr-topo">'+
-    '<span class="q-sit" style="--cor:'+sit.cor+';font-size:12px;padding:5px 14px" title="'+esc(textoDosMotivos(c))+'">'+esc(sit.rotulo)+'</span>'+
-    '<div class="fr-entrega"><strong>'+(entregaParaSemaforo(c)?'Entrega '+fmtData(entregaParaSemaforo(c)):'Sem data de entrega')+'</strong>'+
-    '<span class="td-prazo'+(!ehFinalizada(c)&&d!==null&&d<=1?' ruim':'')+'">'+(entregaParaSemaforo(c)?esc(textoDoPrazo(c)):'')+'</span></div></div>';
+    '<span class="q-sit" style="--cor:'+sit.cor+';--txt:'+sit.texto+';font-size:12px;padding:5px 14px" title="'+esc(textoDosMotivos(c))+'">'+esc(nome)+'</span>'+
+    '<div class="fr-entrega"><strong>'+(entrega?'Entrega '+fmtData(entrega):'Sem data de entrega')+'</strong>'+
+    '<span class="td-prazo'+(situacaoDaObra(c)==='atrasada'?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</span></div></div>';
   if(!ehFinalizada(c)){
-    h+='<div class="fr-porque"><b>Por que '+esc(sit.rotulo)+':</b><ul>'+
+    h+='<div class="fr-porque"><b>Por que '+esc(nome)+':</b><ul>'+
       motivosDaSituacao(c).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div>';
   }
   if(i>=0){
-    h+='<div class="fr-trilha">'+htmlTrilha(c, sit.cor)+'<div class="fr-trilha-nomes">'+
-      etapas.map(function(e,k){ return k===i?'<b>'+esc(e)+'</b>':'<span>'+esc(e)+'</span>'; }).join('')+'</div></div>';
+    h+='<div class="fr-trilha">'+htmlTrilha(c)+'<div class="fr-trilha-nomes">'+
+      etapas.map(function(e,k){ return k===i?'<b>'+esc(e)+'</b>':'<span>'+esc(e)+'</span>'; }).join('')+'</div></div>'+htmlEtiquetas(c);
   } else {
-    h+='<div>'+pill(c.status||'Sem status',corDoStatus(c.status))+
+    h+='<div>'+pill(rotuloDoStatus(c.status)||'Sem status',corDoStatus(c.status))+
       ' <span class="td-fraco" style="font-size:12px">fora das etapas de produção</span></div>';
   }
   if(vejoValoresDeContrato()){
@@ -3210,12 +3300,50 @@ function desenharResumoDaFicha(){
   caixa.style.display='';
 }
 
-function marcarManual(campo){ _manual[campo]=true; }
+// O histórico de visitas de Medição, vindo do Acompanhamento.
+function desenharMedicoes(c){
+  const el=document.getElementById('f-medicoes');
+  if(!el) return;
+  const m=estadoDaMedicao(c);
+  if(!m.visitas.length && !m.vaos){ el.style.display='none'; el.innerHTML=''; return; }
+  let jaValeu=false;
+  const linhas=m.visitas.map(function(v){
+    const vale=m.completa && !jaValeu && v.data===m.data;
+    if(vale) jaValeu=true;
+    return '<div class="caixa-linha"><span><b>'+esc(fmtData(v.data))+'</b>'+(v.hora?' às '+esc(v.hora):'')+
+      (v.quem?' · '+esc(v.quem):'')+'</span>'+pill(vale?'Vale para o prazo':'Guardada',vale?'pill-teal':'pill-cinza')+'</div>';
+  }).join('');
+  el.innerHTML='<div class="caixa-linha"><span><strong>Histórico de medições</strong></span><span class="td-fraco">'+
+    (m.vaos?m.medidos+' de '+m.vaos+' vãos medidos no Acompanhamento':'sem vãos no Acompanhamento')+'</span></div>'+
+    (linhas||'<div class="caixa-linha"><span class="td-fraco">Nenhuma visita de Medição registrada.</span></div>')+
+    (m.completa&&m.vaos&&!m.todosOsVaos?'<div class="caixa-linha"><span>⚠️ A ficha está como Realizada, mas faltam vãos no Acompanhamento.</span></div>':'')+
+    (m.completa&&m.data&&!jaValeu?'<div class="caixa-linha"><span><b>'+esc(fmtData(m.data))+'</b> · informada na ficha</span>'+pill('Vale para o prazo','pill-teal')+'</div>':'');
+  el.style.display='';
+}
+// O que a conta automática mudou nesta obra, e a etapa de antes.
+function desenharHistoricoDoPrazo(c){
+  const el=document.getElementById('f-historico-prazo');
+  if(!el) return;
+  const lista=Array.isArray(c.historicoPrazo)?c.historicoPrazo:[];
+  if(!lista.length){ el.style.display='none'; el.innerHTML=''; return; }
+  el.innerHTML='<details><summary style="cursor:pointer"><strong>Histórico de prazo e etapa</strong> <span class="td-fraco">('+lista.length+')</span></summary>'+
+    lista.map(function(h){
+      return '<div class="caixa-linha"><span><b>'+esc(fmtData(diaLocalDoISO(h.em)))+'</b> · '+esc(h.motivo||'')+'<br>'+
+        (h.itens||[]).map(function(i){ return esc(i.campo)+': '+esc(i.de)+' → '+esc(i.para); }).join('<br>')+'</span></div>';
+    }).join('')+'</details>';
+  el.style.display='';
+}
+function diaLocalDoISO(ts){ const d=new Date(ts); return isNaN(d)?'':isoDe(d); }
 
-// Mostra as contas embaixo dos campos e, enquanto o campo for automático,
-// preenche sozinho. Quem digitou a data manda: aí só aparece o aviso.
+// Mostra as contas embaixo dos campos. Projeção e entrega são sempre as da
+// conta; faltando dado, fica a data gravada e a dica diz o que falta.
 function recalcular(){
-  const c=lerFicha();
+  const c=fichaNaTela();
+  const estado=estadoDaMedicao(c);
+  const caixaPend=document.getElementById('f-pendencia');
+  if(caixaPend) caixaPend.style.display=(['PENDENCIA','INSTALANDO'].indexOf(nomeDeStatus(c.status))>=0||
+    c.instaladaEm||c.pendenciaAte||c.pendenciaQuem||c.pendenciaOQue)?'':'none';
+  desenharMedicoes(c); desenharHistoricoDoPrazo(c);
   const r=contasDe(c);
   const d=(id,txt,cor)=>{ const e=document.getElementById(id); if(e){ e.innerHTML=txt; e.style.color=cor||''; } };
 
@@ -3230,35 +3358,26 @@ function recalcular(){
       : (dif>0
           ? 'Medida <b>'+dif+' dia'+(dif===1?'':'s')+' depois</b> do previsto ('+fmtData(c.medicao)+') — a entrega abaixo já considera isso.'
           : 'Medida <b>'+(-dif)+' dia'+(dif===-1?'':'s')+' antes</b> do previsto ('+fmtData(c.medicao)+').'),
-      dif>0?'var(--amber)':'');
-  } else if(c.medicaoFeita){
-    d('d-medicaofeita','As datas abaixo saem desta medição — são reais, não previsão.');
+      '');
+  } else if(estado.completa && !estado.data){
+    d('d-medicaofeita','Medição completa, mas sem o dia informado: a conta usa a previsão'+(estado.prevista?' ('+fmtData(estado.prevista)+')':'')+'. <b>Preencha a data.</b>');
+  } else if(estado.completa){
+    d('d-medicaofeita', c.medicaoFeita ? 'As datas abaixo saem desta medição.'
+      : 'Todos os vãos estão medidos no Acompanhamento: ao salvar, passa para <b>Realizada</b> em '+fmtData(estado.data)+'.');
+  } else if(estado.medidos>0){
+    d('d-medicaofeita','<b>'+estado.medidos+' de '+estado.vaos+'</b> vãos medidos. Ao medir o último, passa sozinha para <b>Realizada</b>; até lá vale a previsão.');
   } else {
-    // A carteira pode estar mostrando esta obra em verde por causa do
-    // Acompanhamento, enquanto a ficha ainda diz "Prevista". Dizer isso aqui
-    // evita a pergunta "por que lá está medida e aqui não?".
-    const m=medicaoDoAcompanhamento(c);
-    const vaos=m?Number(m.vaos||0):0, medidos=m?Number(m.vaosMedidos||0):0;
-    if(vaos>0 && medidos>=vaos){
-      d('d-medicaofeita','O Acompanhamento já registra esta obra como medida'+
-        (m.dataMedicao?' em <b>'+fmtData(m.dataMedicao)+'</b>':'')+
-        '. Para as contas abaixo saírem dessa data, troque para <b>Realizada</b> e preencha-a.','var(--amber)');
-    }else if(vaos>0 && medidos>0){
-      d('d-medicaofeita','A medição começou no Acompanhamento: <b>'+medidos+' de '+vaos+
-        '</b> vãos já medidos. Troque para <b>Realizada</b> quando terminar.');
-    }else{
-      d('d-medicaofeita','Ainda é previsão: as datas abaixo são projeção. Troque para <b>Realizada</b> no dia em que a obra for medida.');
-    }
+    d('d-medicaofeita','Ainda é previsão. Passa sozinha para <b>Realizada</b> quando todos os vãos estiverem medidos no Acompanhamento.');
+  }
+  if(c.medicaoFeita && estado.data>c.medicaoFeita){
+    d('d-medicaofeita','Vale <b>'+fmtData(estado.data)+'</b>, a última visita de Medição do Acompanhamento.');
   }
 
   // A data pode cair no passado quando a medição está perto e o prazo é
   // longo. Mostrar a data seca ali seria confuso; o aviso é o que interessa.
-  if(c.medicaoFeita){
-    // Obra medida: a conta de quando comprar o material olhava para a FRENTE,
-    // para uma medição que ainda ia acontecer. Agora ela virou história, e
-    // repetir "a data já passou" em vermelho só assustaria sem servir a nada.
-    d('d-limite','✅ Obra medida em <b>'+fmtData(c.medicaoFeita)+'</b>. '+
-      'O prazo de comprar material era para antes da medição; o que conta agora são a produção e a instalação.');
+  if(estado.completa && estado.data){
+    d('d-limite','✅ Obra medida em <b>'+fmtData(estado.data)+'</b>. '+
+      (r.fimMaterial?'Fim do prazo do material: <b>'+fmtData(r.fimMaterial)+'</b>.':'Preencha o fechamento e o prazo de material para a conta da entrega.'));
   } else if(r.limiteMaterial && med){
     // Com medição: a data é o PRAZO PARA COMEÇAR a compra.
     if(r.limiteMaterial >= hojeISO()){
@@ -3304,41 +3423,19 @@ function recalcular(){
     d('d-limite','Preencha o <b>fechamento</b> (ou a medição prevista) para ver quando iniciar a compra.');
   }
 
-  if(r.projEntrada && !_manual.projEntrada){
-    document.getElementById('f-projentrada').value=r.projEntrada;
-    c.projEntrada=r.projEntrada;
-  }
-  d('d-projentrada', r.projEntrada
-    ? (document.getElementById('f-projentrada').value===r.projEntrada
-        ? 'Bate com a conta: '+(c.medicaoFeita?'medição realizada':'medição prevista')+' + dias de produção.'
-        : 'A conta daria <b>'+fmtData(r.projEntrada)+'</b>.')
-    : '');
-
-  const rEntrega=contasDe(Object.assign({},c,{projEntrada:document.getElementById('f-projentrada').value})).entrega;
-  if(rEntrega && !_manual.entrega){
-    document.getElementById('f-entrega').value=rEntrega;
-  }
+  const falta=faltaParaAConta(c), fechada=ehFinalizada(c);
+  const poe=function(id,conta){ if(conta && !fechada) document.getElementById(id).value=conta; };
+  poe('f-projentrada',r.projEntrada); poe('f-entrega',r.entrega);
   const eAtual=document.getElementById('f-entrega').value;
-  let txt='';
-  if(rEntrega) txt = (eAtual===rEntrega) ? 'Bate com a conta: entrada na obra + dias de instalação.'
-                                         : 'A conta daria <b>'+fmtData(rEntrega)+'</b>.';
-  const fer=eAtual?nomeDoFeriado(eAtual):'';
-  if(fer) txt+=(txt?' ':'')+'⚠️ '+fmtData(eAtual)+' é feriado ('+fer+').';
-  d('d-entrega', txt);
-  // A cor e a entrega do resumo acompanham o que acabou de mudar.
+  const semConta=fechada?'Obra finalizada: a data não é recalculada.'
+    :'Para calcular falta: <b>'+esc(falta.join(', '))+'</b>.';
+  d('d-projentrada', fechada?'':(r.projEntrada
+    ? 'Fabricação a partir de <b>'+fmtData(r.inicio)+'</b> ('+(r.inicio===med?'medição':'fim do prazo do material')+') + dias de produção.'
+    : semConta));
+  d('d-entrega', (!fechada&&r.entrega)?'Projeção de entrada + dias de instalação.'
+    :semConta+(!fechada&&eAtual?' Por enquanto fica a data que estava gravada.':''));
+  // A situação e a entrega do resumo acompanham o que acabou de mudar.
   try{ desenharResumoDaFicha(); }catch(e){}
-}
-
-// Botão "Recalcular pelas contas": joga fora o que foi digitado à mão e
-// refaz as duas datas pela regra de dias úteis.
-function usarCalculo(){
-  _manual={};
-  const c=lerFicha();
-  const r=contasDe(c);
-  if(r.projEntrada) document.getElementById('f-projentrada').value=r.projEntrada;
-  const r2=contasDe(Object.assign({},c,{projEntrada:document.getElementById('f-projentrada').value}));
-  if(r2.entrega) document.getElementById('f-entrega').value=r2.entrega;
-  recalcular();
 }
 
 // ================= LISTAS E FILTROS =================
@@ -3367,7 +3464,7 @@ function preencherListas(){
     const el=document.getElementById(id); if(!el) return;
     const antes=el.value;
     el.innerHTML='<option value="">'+primeiro+'</option>'+
-      valores.map(function(v){ return '<option value="'+esc(v)+'">'+esc(v)+'</option>'; }).join('');
+      valores.map(function(v){ return '<option value="'+esc(v)+'">'+esc(rotuloDoStatus(v))+'</option>'; }).join('');
     if(valores.indexOf(antes)>=0) el.value=antes;
   }
   enche('f-status-filtro','Todos',statusNomes().filter(function(s){
@@ -3388,14 +3485,14 @@ function preencherListas(){
 // Busca sem acento e sem diferenca de maiuscula (pedido do Ander, 29/10/2026):
 // "flavia" acha "FLÁVIA", "joao" acha "João". Igual ao Financeiro e ao CRM.
 function paraBusca(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
-// Situacao (verde/amarelo/vermelho) e periodo: ficam na memoria da tela, nao
+// Situacao (no prazo, em risco...) e periodo: ficam na memoria da tela, nao
 // no banco (17/12/2026). Nenhuma cor ligada = todas.
-let filtroSituacao={verde:false, amarelo:false, vermelho:false};
+function semSituacaoLigada(){ return {prazo:false, risco:false, atrasada:false, pendencia:false, paralisada:false, incompleta:false}; }
+let filtroSituacao=semSituacaoLigada();
 let periodo={ref:'entrega', atalho:'', de:'', ate:''};
-function algumaSituacaoLigada(){ return filtroSituacao.verde||filtroSituacao.amarelo||filtroSituacao.vermelho; }
+function algumaSituacaoLigada(){ return Object.keys(filtroSituacao).some(function(k){ return filtroSituacao[k]; }); }
 // ignorarSituacao: os contadores de cor contam com todos os outros filtros,
-// menos o da propria cor — senao, ligado o Verde, Atencao e Critico iriam a
-// zero e nao daria para trocar.
+// menos o da propria situacao — senao, ligado um, os outros iriam a zero.
 function filtrados(esconderFinalizadas, ignorarSituacao){
   const busca=paraBusca(document.getElementById('busca').value||'').trim();
   const fs=document.getElementById('f-status-filtro').value;
@@ -3430,7 +3527,7 @@ function filtrados(esconderFinalizadas, ignorarSituacao){
 // que o Painel usa sempre — lá o assunto é prazo, não outra coluna.
 function ordenar(lista){
   return lista.slice().sort(function(a,b){
-    const da=a.entrega||'9999-99-99', db=b.entrega||'9999-99-99';
+    const da=entregaParaSemaforo(a)||'9999-99-99', db=entregaParaSemaforo(b)||'9999-99-99';
     if(da!==db) return da<db?-1:1;
     return (a.cliente||'').localeCompare(b.cliente||'','pt-BR');
   });
@@ -3500,13 +3597,13 @@ function valorParaOrdenar(col, c){
     case 'prazo': {
       // Prazo é o mesmo que entrega: o selo mostra quanto falta, e quanto
       // falta é a data.
-      const t=c.entrega||'';
+      const t=entregaParaSemaforo(c);
       return t?{vazio:false, v:t}:{vazio:true, v:''};
     }
     case 'situacao': {
-      // Crítico primeiro; finalizada e sem data no fim.
-      const p=PESO_DA_COR[situacaoDaObra(c)];
-      return p?{vazio:false, v:4-p, numero:true}:{vazio:true, v:''};
+      // Atrasada primeiro; finalizada no fim.
+      const p=PESO_DA_SITUACAO[situacaoDaObra(c)];
+      return p?{vazio:false, v:9-p, numero:true}:{vazio:true, v:''};
     }
     case 'cliente':  return campoTexto(c.cliente);
     case 'status':   return campoTexto(c.status);
@@ -3790,7 +3887,7 @@ function blocoEstouroDeMaterial(lista){
   const fora=obrasQuePassaramDoPrevisto(lista);
   if(!fora.length) return '';
   return '<div class="bloco"><div class="bloco-head">'+
-    '<span style="color:var(--red)">💸 Material acima do previsto</span>'+
+    '<span>Material acima do previsto</span>'+
     '<span class="pill pill-cinza">'+fora.length+'</span></div><div class="bloco-body">'+
     fora.map(function(x){
       return '<div class="linha-alerta" onclick="abrirFicha(\''+x.c.id+'\')">'+
@@ -3798,155 +3895,143 @@ function blocoEstouroDeMaterial(lista){
         '<span style="flex:1;min-width:150px">'+esc(x.c.cliente||'')+'</span>'+
         '<span class="td-fraco">previsto '+esc(emReais(x.previsto))+'</span>'+
         '<span class="td-fraco">comprado '+esc(emReais(x.comprado))+'</span>'+
-        pill('passou '+emReais(x.passou)+' · '+x.parte.toFixed(0)+'%','pill-vermelho')+
+        pill('passou '+emReais(x.passou)+' · '+x.parte.toFixed(0)+'%','pill-forte')+
         '</div>';
     }).join('')+'</div></div>';
 }
 
 // ---- O QUADRO (antigo Painel), pedido do Vitor em 17/12/2026 ----
-// As etapas sao os status do sistema, na ordem do cadastro. A trilha mostra
-// so os que vao para a producao, mais FINALIZADA no fim.
-function etapasDoFluxo(){
-  const lista=statusLista();
-  const fluxo=lista.filter(function(s){ return s.fabrica!==false; }).map(function(s){ return s.nome; });
-  const fin=lista.find(function(s){ return nomeDeStatus(s.nome)==='FINALIZADA'; });
-  if(fin && fluxo.indexOf(fin.nome)<0) fluxo.push(fin.nome);
-  return fluxo;
+// Refeito em 29/12/2026 (PDF "Referencia visual - Gerenciamento de Obra"):
+// duas visões, Por situação (abre primeiro) e Por etapa.
+let visaoDoQuadro='situacao';
+function trocarVisaoDoQuadro(v){ visaoDoQuadro=(v==='etapa')?'etapa':'situacao'; render(); }
+const ICONES_DO_QUADRO={
+  todas:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  prazo:'<polyline points="20 6 9 17 4 12"/>',
+  risco:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17.01"/>',
+  atrasada:'<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
+  pendencia:'<line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><line x1="4" y1="6" x2="4" y2="6.01"/><line x1="4" y1="12" x2="4" y2="12.01"/><line x1="4" y1="18" x2="4" y2="18.01"/>',
+  paralisada:'<polygon points="8 2.5 16 2.5 21.5 8 21.5 16 16 21.5 8 21.5 2.5 16 2.5 8"/><line x1="8" y1="12" x2="16" y2="12"/>'
+};
+function contarSituacoes(lista){
+  const conta={prazo:0, risco:0, atrasada:0, pendencia:0, paralisada:0, incompleta:0}, hoje=hojeISO();
+  lista.forEach(function(c){ const s=situacaoDaObra(c,hoje); if(s in conta) conta[s]++; });
+  return conta;
 }
-// A linha de bolinhas. Status fora do fluxo (PARALISADA, PENDENCIA) nao tem
-// lugar na trilha: devolve vazio e quem chama mostra o nome do status.
-function htmlTrilha(c, cor){
-  const etapas=etapasDoFluxo();
-  const i=etapas.indexOf(c.status);
+// Em qual das 4 bolinhas a obra está. Pendência, Não pago e Paralisada: -1.
+function etapaDaTrilha(c){
+  if(ehPendencia(c)) return -1;
+  const n=nomeDeStatus(c&&c.status);
+  return ETAPAS_DA_OBRA.findIndex(function(e){ return nomeDeStatus(e)===n; });
+}
+function htmlTrilha(c){
+  const i=etapaDaTrilha(c);
   if(i<0) return '';
-  let h='<div class="trilha" style="--cor:'+cor+'">';
-  etapas.forEach(function(e,k){
-    if(k>0) h+='<u class="'+(k<=i?'feito':'')+'"></u>';
-    h+='<i class="'+(k<i?'feito':(k===i?'agora':''))+'" title="'+esc(e)+'"></i>';
-  });
-  return h+'</div>';
+  return '<div class="trilha">'+ETAPAS_DA_OBRA.map(function(e,k){
+    return (k>0?'<u class="'+(k<=i?'feito':'')+'"></u>':'')+
+      '<i class="'+(k<i?'feito':(k===i?'agora':''))+'" title="'+esc(e)+'"></i>';
+  }).join('')+'</div>';
+}
+// As etiquetas da Preparação: comprar e medir acontecem ao mesmo tempo.
+function htmlEtiquetas(c){
+  if(!ehPreparacao(c)||ehPendencia(c)) return '';
+  const m=estadoDaMedicao(c), fim=contasDe(c).fimMaterial;
+  const curta=function(iso){ return fmtData(iso).slice(0,5); };
+  const partes=[];
+  if(m.completa) partes.push('<span class="etq cheia">✓ Medição'+(m.data?' '+curta(m.data):'')+'</span>');
+  else partes.push('<span class="etq">'+(m.prevista?'Medição prevista '+curta(m.prevista):'Medição sem previsão')+
+    (m.medidos>0?' · '+m.medidos+' de '+m.vaos:'')+'</span>');
+  if(fim) partes.push(fim<=hojeISO()?'<span class="etq cheia">✓ Material '+curta(fim)+'</span>':'<span class="etq">Material previsto '+curta(fim)+'</span>');
+  if(m.completa) partes.push('<span class="etq forte">Pronta para fabricar</span>');
+  return '<div class="etqs">'+partes.join('')+'</div>';
 }
 function htmlQuadro(){
+  const semFinalizadas=function(l){ return l.filter(function(c){ return verExcluidos || !ehFinalizada(c); }); };
+  // Os cartões contam com todos os filtros menos o da própria situação.
+  const base=semFinalizadas(filtrados(true,true));
+  const lista=semFinalizadas(filtrados(true));
+  const botao=function(id,nome){
+    return '<button type="button" class="'+(visaoDoQuadro===id?'ligado':'')+'" aria-pressed="'+(visaoDoQuadro===id)+'" onclick="trocarVisaoDoQuadro(\''+id+'\')">'+nome+'</button>';
+  };
+  return '<div class="quadro"><div class="quadro-topo"><span>Quadro</span><div class="quadro-visoes">'+
+      botao('situacao','Por situação')+botao('etapa','Por etapa')+'</div></div>'+
+    '<div class="quadro-corpo">'+(visaoDoQuadro==='etapa'?htmlQuadroPorEtapa(lista):htmlQuadroPorSituacao(base,lista))+'</div></div>'+
+    blocoEstouroDeMaterial(lista);
+}
+function htmlQuadroPorSituacao(base, lista){
+  if(!base.length) return '<div class="vazio"><div class="vazio-t">Nada para mostrar</div>'+
+    (verExcluidos?'A lixeira está vazia.':'Nenhuma obra em andamento bate com a busca ou com os filtros.')+'</div>';
+  const hoje=hojeISO(), conta=contarSituacoes(base);
+  const icone=function(id){ return '<svg class="q-ic" viewBox="0 0 24 24" aria-hidden="true">'+ICONES_DO_QUADRO[id]+'</svg>'; };
+  let h='<div class="q-cards"><button type="button" class="q-card todas" onclick="verObrasDoQuadro()" title="Ver estas obras na Lista">'+icone('todas')+
+      '<span class="q-card-n">'+base.length+'</span><span class="q-card-t">Obras no quadro</span><span class="q-card-s">Total em aberto</span></button>'+
+    SITUACOES.map(function(s){
+      return '<button type="button" class="q-card'+(filtroSituacao[s.id]?' ligado':'')+'" aria-pressed="'+!!filtroSituacao[s.id]+'" onclick="ligarSituacao(\''+s.id+'\')" title="Mostrar só '+esc(s.plural.toLowerCase())+'">'+icone(s.id)+
+        '<span class="q-card-n">'+conta[s.id]+'</span><span class="q-card-t">'+esc(s.plural)+'</span><span class="q-card-s">'+esc(s.dica)+'</span></button>';
+    }).join('')+'</div>';
+  if(conta.incompleta) h+='<div class="q-faltam"><b>Ficha incompleta: '+conta.incompleta+(conta.incompleta===1?' obra.':' obras.')+'</b> Faltam dados para calcular a entrega. '+
+    '<button type="button" onclick="ligarSituacao(\'incompleta\')">'+(filtroSituacao.incompleta?'Ver todas':'Ver quais')+'</button></div>';
+  if(!lista.length) return h+'<div class="vazio">Nenhuma obra nesta situação.</div>';
+  return h+'<div class="q-linhas"><div class="q-cab"><span>Obra</span><span>Etapa</span><span>Entrega</span><span>Situação</span></div>'+
+    ordenarPorGravidade(lista).map(function(c){
+      const id=situacaoDaObra(c,hoje), sit=infoDaSituacao(id), cor=corDaObra(c,hoje), trilha=htmlTrilha(c);
+      const entrega=entregaParaSemaforo(c);
+      let data=entrega?fmtData(entrega):'—', abaixo=textoDoPrazo(c), ruim=id==='atrasada';
+      if(id==='pendencia'){ data='Resolver até'; abaixo=c.pendenciaAte?fmtData(c.pendenciaAte):'a preencher'; ruim=pendenciaVencida(c,hoje); }
+      if(id==='incompleta') abaixo='falta: '+faltaParaAConta(c).join(', ');
+      return '<div class="q-linha" style="--cor:'+cor.cor+';--txt:'+cor.texto+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(textoDosMotivos(c,hoje))+'">'+
+        '<span class="bolinha"></span>'+
+        '<div><div class="q-nome">'+esc(c.cliente||'—')+'</div><div class="q-sub">CT '+esc(ctFormatado(c.ct)||'—')+'</div></div>'+
+        '<div class="q-etapa">'+(trilha?trilha+'<div class="trilha-nome">'+esc(c.status||'')+'</div>'+htmlEtiquetas(c)
+          :pill(id==='pendencia'?'PENDÊNCIA':(rotuloDoStatus(c.status)||'Sem status'),corDoStatus(c.status)))+
+          (id==='pendencia'&&!c.instaladaEm?'<div class="q-prazo">Falta informar quando foi instalada</div>':'')+'</div>'+
+        '<div><div class="q-data">'+data+'</div><div class="q-prazo'+(ruim?' ruim':'')+'">'+esc(abaixo)+'</div></div>'+
+        '<div class="q-celsit"><span class="q-sit">'+esc(sit.rotulo)+'</span></div></div>';
+    }).join('')+'</div>';
+}
+// Em que coluna a obra aparece. Pendência entra em Instalando, com etiqueta.
+function colunaDaObra(c){
+  const n=nomeDeStatus(c.status);
+  return (ehPendencia(c)||n==='PENDENCIA')?'INSTALANDO':n;
+}
+const CARTOES_POR_COLUNA=6;
+let colunasAbertas={};
+function abrirColunaDoQuadro(i){ colunasAbertas[i]=!colunasAbertas[i]; render(); }
+function htmlQuadroPorEtapa(lista){
   const hoje=hojeISO();
-  const lista=filtrados(true).filter(function(c){ return verExcluidos || !ehFinalizada(c); });
-  if(!lista.length){
-    return '<div class="vazio"><div class="vazio-t">Nada para mostrar</div>'+
-      (verExcluidos?'A lixeira está vazia.':'Nenhuma obra em andamento bate com a busca ou com os filtros.')+'</div>';
-  }
-  const conta={verde:0, amarelo:0, vermelho:0};
-  lista.forEach(function(c){ const s=situacaoDaObra(c,hoje); if(s in conta) conta[s]++; });
-  const total=lista.length;
-  const pct=function(n){ return total?Math.round(n/total*100):0; };
-
-  // 1. Os quatro cartoes e a barra da proporcao.
-  let topo='<div class="q-cards">'+
-    '<div class="q-card clica" onclick="verObrasDoQuadro()" title="Clique para ver estas obras na Lista">'+
-      '<div class="q-card-t">Obras no quadro</div><div class="q-card-n">'+total+'</div>'+
-    '<div class="q-card-s" style="color:var(--gray-4)">'+
-      (vejoValoresDeContrato()?esc(emReais(totaisDeContrato(lista).valor))+' em contratos':'em andamento')+
-    '</div></div>';
-  SITUACOES.forEach(function(s){
-    topo+='<div class="q-card cor'+(filtroSituacao[s.id]?' ligado':'')+'" style="--cor:'+s.cor+'" '+
-      'onclick="ligarSituacao(\''+s.id+'\',true)" title="Clique para mostrar só '+esc(s.rotulo.toLowerCase())+'">'+
-      '<div class="q-card-t">'+esc(s.rotulo)+'</div><div class="q-card-n">'+conta[s.id]+'</div>'+
-      '<div class="q-card-s">'+pct(conta[s.id])+'% · '+esc(s.dica)+'</div></div>';
-  });
-  topo+='</div><div class="q-barra">'+
-    ['vermelho','amarelo','verde'].map(function(id){
-      const s=infoDaSituacao(id);
-      return conta[id]?'<span style="width:'+(conta[id]/total*100)+'%;background:'+s.cor+'"></span>':'';
-    }).join('')+'</div>';
-
-  // Quantas obras ainda não têm data para a cor (17/12/2026): sem entrega
-  // ficam "Sem data"; sem fechamento a cor vale só pelo prazo.
-  const semEntrega=lista.filter(function(c){ return faltaData(c,'entrega'); }).length;
-  const semFechamento=lista.filter(function(c){ return faltaData(c,'fechamento'); }).length;
-  const porConta=lista.filter(function(c){ return !ehFinalizada(c) && entregaEhDaConta(c); }).length;
-  const partes=[];
-  if(semEntrega) partes.push(semEntrega+(semEntrega===1?' obra sem data de entrega (fica cinza)':' obras sem data de entrega (ficam cinza)'));
-  if(semFechamento) partes.push(semFechamento+' sem fechamento nem data do contrato (a cor vale só pelo prazo)');
-  if(porConta) partes.push(porConta+' com a entrega prevista pela conta da ficha, ainda não gravada');
-  if(partes.length){
-    topo+='<div class="q-faltam" style="margin:6px 0 12px;font-size:12.5px;color:var(--gray-4)">'+
-      '⚠ '+esc(partes.join(' · '))+'. Preencha na ficha para a cor ficar certa.</div>';
-  }
-
-  // O aviso de material comprado acima do previsto continua (30/11/2026):
-  // dinheiro gasto a mais nao se desfaz.
-  const estouro=blocoEstouroDeMaterial(lista);
-
-  // 1b. Responsavel (fase 2): um cartao por setor; clique filtra.
-  const rs=resumoPorSetor(lista);
-  const responsaveis=!COMUNICACAO_INTERNA?'':'<div class="q-tit">Responsável<span>com quem está cada obra agora</span></div><div class="q-setores">'+
-    setoresLista().map(function(s){
-      const r=rs.porSetor[s.id]||{obras:0,maisAntiga:0,paradas:0};
-      return '<div class="q-setor'+(filtroSetor===s.id?' ligado':'')+'" style="--cor:'+corDoSetor(s.id)+'" onclick="ligarSetor('+esc(JSON.stringify(s.id))+',true)" title="Mostrar só as obras com '+esc(s.nome)+'">'+
-        '<div class="q-setor-t">'+esc(s.nome)+'</div><div class="q-setor-n">'+r.obras+'</div>'+
-        '<div class="q-setor-s">'+(r.obras?'mais antiga '+(r.maisAntiga<=0?'de hoje':(r.maisAntiga===1?'há 1 dia':'há '+r.maisAntiga+' dias')):'nenhuma obra')+'</div>'+
-        (r.paradas?'<div class="q-setor-alerta">'+r.paradas+(r.paradas===1?' parada':' paradas')+' há mais de '+PENDENCIA_LIMITE_DIAS+' dias</div>':'')+
-      '</div>';
-    }).join('')+
-    (rs.semResponsavel?'<div class="q-setor sem'+(filtroSetor==='__sem'?' ligado':'')+'" style="--cor:var(--gray-4)" onclick="ligarSetor(\'__sem\',true)" title="Obras sem pendência aberta">'+
-      '<div class="q-setor-t">Sem responsável</div><div class="q-setor-n">'+rs.semResponsavel+'</div>'+
-      '<div class="q-setor-s">abra a ficha e use "Passar para…"</div></div>':'')+
-  '</div>';
-
-  // 2. Precisam de atencao: da mais critica para a mais tranquila.
-  const linhas=ordenarPorGravidade(lista).map(function(c){
-    const sit=infoDaSituacao(situacaoDaObra(c,hoje));
-    const trilha=htmlTrilha(c, sit.cor);
-    const d=diasAteEntrega(c);
-    const ruim=(d!==null && d<=1);
-    return '<div class="q-linha" style="--cor:'+sit.cor+'" onclick="abrirFicha(\''+c.id+'\')">'+
-      '<span class="bolinha"></span>'+
-      '<div><div class="q-nome">'+esc(c.cliente||'—')+'</div>'+
-        '<div class="q-sub"><b>CT '+esc(ctFormatado(c.ct)||'—')+'</b>'+
-        ((c.condominio||c.cidade)?' · '+esc([c.condominio,c.cidade].filter(Boolean).join(' · ')):'')+'</div></div>'+
-      '<div>'+(trilha?trilha+'<div class="trilha-nome">'+esc(c.status||'')+'</div>'
-                     :pill(c.status||'Sem status',corDoStatus(c.status)))+'</div>'+
-      '<div><div class="q-data">'+(entregaParaSemaforo(c)?fmtData(entregaParaSemaforo(c)):'—')+'</div>'+
-        '<div class="q-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div></div>'+
-      '<div><span class="q-sit" title="'+esc(textoDosMotivos(c,hoje))+'">'+esc(sit.rotulo)+'</span></div>'+
-      (COMUNICACAO_INTERNA?'<div class="q-resp">'+htmlResponsavel(c,true)+'</div>':'')+
-    '</div>';
-  }).join('');
-  const atencao='<div class="q-tit" id="q-atencao">Precisam de atenção<span>da mais crítica para a mais tranquila</span></div>'+
-    '<div class="q-linhas'+(COMUNICACAO_INTERNA?'':' sem-resp')+'"><div class="q-cab"><span>Obra</span><span>Etapa</span><span>Entrega</span><span>Situação</span>'+(COMUNICACAO_INTERNA?'<span>Responsável</span>':'')+'</div>'+
-    linhas+'</div>';
-
-  // 3. Etapa: uma coluna por status do cadastro. Status fora do fluxo
-  // (PARALISADA, PENDENCIA...) so aparece se tiver obra.
-  const fluxo=etapasDoFluxo();
-  const colunas=statusLista().map(function(s){ return s.nome; }).filter(function(nome){
-    return fluxo.indexOf(nome)>=0 || lista.some(function(c){ return c.status===nome; });
-  });
-  // Obra sem status (ou com status que saiu do cadastro) vai para a ultima
-  // coluna. A lista "comNome" e separada de proposito: depois do push o ''
-  // entra em colunas, e a conta pelo indexOf deixaria de achar essas obras.
-  const comNome=colunas.slice();
-  const semColuna=function(c){ return comNome.indexOf(c.status)<0; };
-  if(lista.some(semColuna)) colunas.push('');
-  const etapas='<div class="q-tit">Etapa</div><div class="q-etapas">'+
-    colunas.map(function(nome,i){
-      const dela=ordenarPorGravidade(lista.filter(function(c){
-        return nome ? c.status===nome : semColuna(c);
-      }));
-      return '<div class="q-col"><div class="q-col-h"><span><em>'+(i+1)+'</em>'+esc(nome||'Sem status')+'</span>'+
-        '<span class="pill '+(dela.length?'pill-teal':'pill-cinza')+'">'+dela.length+'</span></div>'+
-        (dela.length?dela.map(function(c){
-          const sit=infoDaSituacao(situacaoDaObra(c,hoje));
-          const d=diasAteEntrega(c);
-          return '<div class="q-mini" style="--cor:'+sit.cor+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(sit.rotulo+'\n'+textoDosMotivos(c,hoje))+'">'+
-            '<div class="ct">CT '+esc(ctFormatado(c.ct)||'—')+'</div>'+
-            '<div class="nm">'+esc(c.cliente||'—')+'</div>'+
-            '<div class="pz'+((d!==null&&d<=1)?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</div>'+
-            (pendenciaAberta(c)?'<div class="rs">'+seloDoSetor(pendenciaAberta(c).para)+'</div>':'')+
-            '<span class="bolinha"></span></div>';
-        }).join(''):'<div class="q-col-vazia">nenhuma obra</div>')+
-      '</div>';
-    }).join('')+'</div>';
-
-  return topo+estouro+responsaveis+atencao+etapas;
+  const finalizadas=(verExcluidos||algumaSituacaoLigada())?0:filtrados(false).filter(ehFinalizada).length;
+  const titulo=function(nome){ const t=nome.toLowerCase(); return t.charAt(0).toUpperCase()+t.slice(1); };
+  // A ordem do desenho; status criado em Cadastros entra antes de Paralisada.
+  const ordem=['NAO PAGO','PREPARACAO','FABRICANDO','INSTALANDO'];
+  const nomes=statusLista().map(function(s){ return s.nome; }).filter(function(n){ return nomeDeStatus(n)!=='PENDENCIA'; });
+  const acha=function(n){ return nomes.find(function(x){ return nomeDeStatus(x)===n; }); };
+  const extras=nomes.filter(function(n){ return ordem.concat('PARALISADA','FINALIZADA').indexOf(nomeDeStatus(n))<0; });
+  const colunas=ordem.map(acha).concat(extras,acha('PARALISADA'),acha('FINALIZADA')).filter(Boolean);
+  const conhecidas=colunas.map(nomeDeStatus);
+  const fora=lista.filter(function(c){ return conhecidas.indexOf(colunaDaObra(c))<0; });
+  const desenha=function(nome,i,delas){
+    const aberta=!!colunasAbertas[i], mostra=aberta?delas:delas.slice(0,CARTOES_POR_COLUNA), resto=delas.length-mostra.length;
+    return '<div class="q-col"><div class="q-col-h"><span>'+esc(nome)+'</span><em>'+delas.length+'</em></div>'+
+      (delas.length?'':'<div class="q-col-vazia">nenhuma obra</div>')+
+      mostra.map(function(c){
+        const id=situacaoDaObra(c,hoje), cor=corDaObra(c,hoje), entrega=entregaParaSemaforo(c);
+        const linha=id==='pendencia'?(c.pendenciaAte?'Resolver até '+fmtData(c.pendenciaAte):'Prazo a preencher')
+          :(id==='paralisada'?'Não conta atraso':(entrega?'Entrega '+fmtData(entrega):'Sem data de entrega'));
+        return '<div class="q-mini" style="--cor:'+cor.cor+';--txt:'+cor.texto+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc('CT '+(ctFormatado(c.ct)||'—')+'\n'+textoDosMotivos(c,hoje))+'">'+
+          '<div class="nm">'+esc(c.cliente||'—')+'</div><div class="pz">'+esc(linha)+'</div>'+
+          '<span class="q-sit">'+esc(infoDaSituacao(id).rotulo)+'</span></div>';
+      }).join('')+
+      (delas.length>CARTOES_POR_COLUNA?'<button type="button" class="q-mais" onclick="abrirColunaDoQuadro('+i+')">'+
+        (aberta?'mostrar menos':'+ '+resto+(resto===1?' obra':' obras'))+'</button>':'')+'</div>';
+  };
+  return '<div class="q-etapas">'+colunas.map(function(nome,i){
+    const n=nomeDeStatus(nome);
+    if(n==='FINALIZADA'&&!verExcluidos){
+      return '<div class="q-col"><div class="q-col-h"><span>Finalizada</span><em>'+finalizadas+'</em></div>'+
+        '<button type="button" class="q-mais" onclick="verSoFinalizadas()">'+finalizadas+(finalizadas===1?' obra':' obras')+'</button></div>';
+    }
+    return desenha(titulo(nome),i,ordenarPorGravidade(lista.filter(function(c){ return colunaDaObra(c)===n; })));
+  }).join('')+(fora.length?desenha('Sem status',99,ordenarPorGravidade(fora)):'')+'</div>';
 }
 
 function htmlPainel(){
@@ -4036,14 +4121,10 @@ function filtrarStatus(s){
 function verObrasDoQuadro(){
   setView('carteira');
 }
-function ligarSituacao(cor, rolar){
-  if(!(cor in filtroSituacao)) return;
-  filtroSituacao[cor]=!filtroSituacao[cor];
+function ligarSituacao(id){
+  if(!(id in filtroSituacao)) return;
+  filtroSituacao[id]=!filtroSituacao[id];
   render();
-  if(rolar && filtroSituacao[cor]){
-    const alvo=document.getElementById('q-atencao');
-    if(alvo) alvo.scrollIntoView({behavior:'smooth', block:'start'});
-  }
 }
 function escolherAtalho(id){
   if(periodo.atalho===id){ periodo={ref:periodo.ref, atalho:'', de:'', ate:''}; render(); return; }
@@ -4077,9 +4158,9 @@ function filtrosAtivos(){
   if(fr) saida.push({texto:'Revisão: '+fr, tirar:'revisao'});
   const tp=textoDoPeriodo(periodo);
   if(tp) saida.push({texto:tp, tirar:'periodo'});
-  const cores=SITUACOES.filter(function(s){ return filtroSituacao[s.id]; });
+  const cores=SITUACOES.concat(SITUACAO_INCOMPLETA).filter(function(s){ return filtroSituacao[s.id]; });
   if(filtroSetor) saida.push({texto:'Responsável: '+(filtroSetor==='__sem'?'sem responsável':nomeDoSetor(filtroSetor)), tirar:'setor'});
-  saida.push({texto:'Situação: '+(cores.length?cores.map(function(s){ return s.rotulo; }).join(', '):'todas'),
+  saida.push({texto:'Situação: '+(cores.length?cores.map(function(s){ return s.plural; }).join(', '):'todas'),
     tirar:cores.length?'situacao':''});
   return saida;
 }
@@ -4088,7 +4169,7 @@ function tirarFiltro(tipo){
   else if(tipo==='status') document.getElementById('f-status-filtro').value='';
   else if(tipo==='revisao') document.getElementById('f-revisao-filtro').value='';
   else if(tipo==='periodo') periodo={ref:periodo.ref, atalho:'', de:'', ate:''};
-  else if(tipo==='situacao') filtroSituacao={verde:false, amarelo:false, vermelho:false};
+  else if(tipo==='situacao') filtroSituacao=semSituacaoLigada();
   else if(tipo==='setor') filtroSetor='';
   render();
 }
@@ -4097,31 +4178,23 @@ function limparFiltros(){
   document.getElementById('f-status-filtro').value='';
   document.getElementById('f-revisao-filtro').value='';
   periodo={ref:'entrega', atalho:'', de:'', ate:''};
-  filtroSituacao={verde:false, amarelo:false, vermelho:false};
+  filtroSituacao=semSituacaoLigada();
   filtroSetor='';
   render();
 }
 // Redesenha as partes da barra que mudam (a busca nao e redesenhada: perderia
 // o cursor no meio da digitacao).
 function atualizarBarraDeFiltros(){
-  const hoje=hojeISO();
   // Contadores: obras fora da lixeira e nao finalizadas, com todos os
   // filtros menos o da cor.
   const base=filtrados(true, true);
-  const conta={verde:0, amarelo:0, vermelho:0};
-  base.forEach(function(c){ const s=situacaoDaObra(c,hoje); if(s in conta) conta[s]++; });
+  const conta=contarSituacoes(base);
   const cx=document.getElementById('contadores');
   if(cx) cx.innerHTML=SITUACOES.map(function(s){
     return '<button type="button" class="contador'+(filtroSituacao[s.id]?' ligado':'')+'" style="--cor:'+s.cor+'" '+
-      'onclick="ligarSituacao(\''+s.id+'\')" title="Mostrar só '+esc(s.rotulo.toLowerCase())+'">'+
-      '<span class="bolinha"></span>'+esc(s.rotulo)+' <b>'+conta[s.id]+'</b></button>';
+      'onclick="ligarSituacao(\''+s.id+'\')" title="Mostrar só '+esc(s.plural.toLowerCase())+'">'+
+      '<span class="bolinha"></span>'+esc(s.plural)+' <b>'+conta[s.id]+'</b></button>';
   }).join('')+'<span class="contadores-dica">clique para filtrar</span>';
-  const sb=document.getElementById('sit-botoes');
-  if(sb) sb.innerHTML=SITUACOES.map(function(s){
-    const nome={verde:'Verde',amarelo:'Amarelo',vermelho:'Vermelho'}[s.id];
-    return '<button type="button" class="sit-btn'+(filtroSituacao[s.id]?' ligado':'')+'" style="--cor:'+s.cor+'" '+
-      'onclick="ligarSituacao(\''+s.id+'\')"><span class="bolinha"></span>'+nome+'</button>';
-  }).join('');
   const ref=document.getElementById('per-ref');
   if(ref){
     if(!ref.options.length) ref.innerHTML=DATAS_DE_REFERENCIA.map(function(d){
@@ -4202,7 +4275,7 @@ function atualizarSelectStatus(){
   const antes=st.value;
   const nomes=statusNomes();
   let html='<option value="">— sem status —</option>'+
-    nomes.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join('');
+    nomes.map(function(s){ return '<option value="'+esc(s)+'">'+esc(rotuloDoStatus(s))+'</option>'; }).join('');
   // Contrato com um status que nao esta (mais) no cadastro: o texto continua
   // gravado nele. Sem uma opcao para esse texto, o select cairia para vazio e
   // SALVAR apagaria o status sem ninguem ter pedido.
@@ -4285,7 +4358,6 @@ function aplicarClienteCrm(){
 function novoContrato(){
   if(!podeLancar()){ aviso('Modo consulta','Você está no modo consulta: pode olhar, mas não cadastrar.'); return; }
   fichaId=null;
-  _manual={};
   try{ desenharComunicacao(); }catch(e){}
   fichaDocs=[]; docsApagados={};
   document.getElementById('f-compras-agrupamento').value='separadas';
@@ -4295,12 +4367,13 @@ function novoContrato(){
   const p=(id,v)=>{ document.getElementById(id).value=v; };
   ['f-ct','f-cliente','f-coord','f-respcom','f-cidade','f-condominio','f-fechamento',
    'f-prazomat','f-medicaodata','f-diasprod','f-projentrada','f-diasinst','f-entrega',
+   'f-instaladaem','f-pendate','f-pendquem','f-pendoque',
    'f-linhas','f-cores','f-vidros','f-pecas','f-m2','f-peso','f-obs'].forEach(function(id){ p(id,''); });
   // Contrato novo nasce com a medição em "Prevista" e sem previsão guardada da
   // ficha anterior.
   porMedicaoNaFicha(null);
   p('f-ano',String(new Date().getFullYear()));
-  p('f-status','A MEDIR');
+  p('f-status','PREPARAÇÃO');
   p('f-revisao','PENDENTE');
   document.getElementById('ficha-titulo').textContent='Novo contrato';
   document.getElementById('ficha-btn-excluir').style.display='none';
@@ -4326,7 +4399,6 @@ function abrirFicha(id){
   if(!c) return;
   anotarAcesso('abriu a ficha', alvoDoContrato(c), {id:c.id});
   fichaId=id;
-  _manual={projEntrada:!!c.projEntrada, entrega:!!c.entrega};
   document.getElementById('f-compras-agrupamento').value=modoCompras(c);
   fichaDocs=Array.isArray(c.docs)?JSON.parse(JSON.stringify(c.docs)):[];
   docsApagados={};
@@ -4347,6 +4419,8 @@ function abrirFicha(id){
   porMedicaoNaFicha(c); p('f-diasprod',c.diasProd);
   p('f-projentrada',c.projEntrada); p('f-diasinst',c.diasInst);
   p('f-entrega',c.entrega);
+  p('f-instaladaem',c.instaladaEm); p('f-pendate',c.pendenciaAte);
+  p('f-pendquem',c.pendenciaQuem); p('f-pendoque',c.pendenciaOQue);
   p('f-linhas',c.linhas); p('f-cores',c.cores); p('f-vidros',c.vidros);
   p('f-pecas',c.pecas); p('f-m2',c.m2); p('f-peso',c.peso); p('f-obs',c.obs);
   document.getElementById('ficha-titulo').textContent='CT '+(ctFormatado(c.ct)||'—')+' · '+(c.cliente||'');
@@ -4450,7 +4524,8 @@ async function salvarFicha(manterAberta){
   {
     const salvo=fichaId?((dados.contratos||[]).find(function(x){ return x.id===fichaId; })||{}):{};
     const antes=String(salvo.medicaoFeita||'').trim();
-    if(antes && c.medicaoFeita!==antes){
+    const daConta=estadoDaMedicao(salvo).data;
+    if(antes && c.medicaoFeita!==antes && c.medicaoFeita!==daConta){
       if(!podeMexerNaMedicao()){
         c.medicaoFeita=antes;
       } else {
@@ -4493,7 +4568,7 @@ async function salvarFicha(manterAberta){
     // aprende a responder no automático — e aí ela não protege mais nada.
     const obraJaMedida = !!(c.medicaoFeita && c.medicaoFeita<=hoje);
     const passadas=obraJaMedida ? []
-      : [['Entrega','entrega'],['Projeção de entrada na obra','projEntrada'],['Medição prevista','medicao']]
+      : [['Medição prevista','medicao']]
       .filter(function(p){ const v=c[p[1]]; return v && v<hoje && v!==antes[p[1]]; });
     if(passadas.length){
       const lista=passadas.map(function(p){ return '• '+p[0]+': '+fmtData(c[p[1]]); }).join('\n');
@@ -4512,11 +4587,12 @@ async function salvarFicha(manterAberta){
   }
 
   const id=fichaId||novoId();
+  const marcadaPrevista=situacaoDaMedicao()==='prevista';
   // O prazo que estava gravado ANTES, para o historico. E preenchido aqui
   // dentro, e nao antes de chamar o alterar, porque o servidor e relido em
   // cada tentativa de gravacao: o que vale e o prazo daquela tentativa, nao o
   // que a tela mostrava quando a ficha foi aberta. Fica null em contrato novo.
-  let prazosAntes=null;
+  let prazosAntes=null, salvoAgora=null;
   const ok=await alterar(function(base){
     let alvo=(base.contratos||[]).find(function(x){ return x.id===id; });
     prazosAntes=alvo?prazosDe(alvo):null;
@@ -4534,7 +4610,13 @@ async function salvarFicha(manterAberta){
     const medicaoDoServidor=String(alvo.medicaoFeita||'').trim();
     Object.assign(alvo, c);
     if(medicaoDoServidor && !podeMexerNaMedicao()) alvo.medicaoFeita=medicaoDoServidor;
+    if(marcadaPrevista) alvo.medicaoCompletaEm='';
+    // Projeção e entrega saem da conta com o que acabou de ser salvo, e o que
+    // mudou fica guardado dentro da própria obra.
+    aplicarContas(alvo);
+    anotarNaObra(alvo, prazosAntes, 'ficha salva'+(motivoMedicao?' · '+motivoMedicao:''));
     alvo.extras=extrasJuntos;
+    salvoAgora=alvo;
     // Anexos: junta o que está no servidor com o que foi anexado nesta tela e
     // tira o que foi apagado aqui. Nessa ordem, o arquivo que um colega anexou
     // enquanto a ficha estava aberta não é perdido — e o que eu apaguei não
@@ -4569,7 +4651,7 @@ async function salvarFicha(manterAberta){
     // quando o prazosAntes acima ja foi preenchido com o que estava no
     // servidor. Em contrato novo nao ha o que comparar.
     return {acao:novo?'cadastrou':'alterou', alvo:'CT '+c.ct+' · '+c.cliente,
-      detalhe: (prazosAntes?diferencaDePrazos(prazosAntes, c):'')+
+      detalhe: (prazosAntes?diferencaDePrazos(prazosAntes, salvoAgora||c):'')+
         (motivoMedicao?' · Motivo da correção da medição: '+motivoMedicao:'')};
   });
 
@@ -6130,7 +6212,8 @@ const CAMPOS_FICHA_TABELA=[
     valor:function(c){ return dataDaColunaMedicao(c); },
     celula:function(c){ return celulaMedicao(c); }},
   {campo:'diasProd',       rotulo:'Dias de produção',    tipo:'numero'},
-  {campo:'projEntrada',    rotulo:'Projeção de entrada', tipo:'data'},
+  {campo:'projEntrada',    rotulo:'Projeção de entrada', tipo:'data',
+    valor:function(c){ return projecaoQueVale(c); }},
   {campo:'diasInst',       rotulo:'Dias de instalação',  tipo:'numero'},
   {campo:'cores',          rotulo:'Cores',               tipo:'texto'},
   {campo:'vidros',         rotulo:'Vidros',              tipo:'texto'},
@@ -6441,12 +6524,12 @@ function colunasPadrao(){
 // meio delas sem duplicar o desenho da tabela.
 // O saldo negativo precisa saltar aos olhos: é obra que estourou o material.
 // 04/12/2026: as duas colunas seguem a regra da ficha (mostrarGastoDaObra):
-// verde ate 85% do previsto, ambar de 85% a 100%, vermelho quando passa.
+// preenchida ate 85% do previsto, contorno de 85% a 100%, escura quando passa.
 function corDoGasto(c){
   const previsto=Number(((c&&c.contrato)||{}).custoMaterial||0);
   if(!(previsto>0)) return null;
   const parte=compradoNaObra(c)/previsto*100;
-  return {parte:parte, classe: parte>100.0001?'pill-vermelho':(parte>=85?'pill-ambar':'pill-verde')};
+  return {parte:parte, classe: parte>100.0001?'pill-forte':(parte>=85?'pill-contorno':'pill-teal')};
 }
 function celulaJaComprado(c){
   const v=compradoNaObra(c);
@@ -6460,7 +6543,7 @@ function celulaSaldoMaterial(c){
   const s=saldoDeMaterial(c);
   if(s==='') return '<td class="td-nowrap td-fraco">—</td>';
   const cor=corDoGasto(c);
-  if(s<0) return '<td class="td-nowrap">'+pill('-'+emReais(-s),'pill-vermelho')+'</td>';
+  if(s<0) return '<td class="td-nowrap">'+pill('-'+emReais(-s),'pill-forte')+'</td>';
   // Nada comprado ainda: sem cor, senão a carteira inteira fica pintada à toa.
   if(!(compradoNaObra(c)>0) || !cor) return '<td class="td-nowrap">'+esc(emReais(s))+'</td>';
   return '<td class="td-nowrap">'+pill(emReais(s),cor.classe)+'</td>';
@@ -6480,7 +6563,7 @@ function celulaDaCarteira(col, c){
   }
   switch(col.key){
     case 'situacao': {
-      const sit=infoDaSituacao(situacaoDaObra(c));
+      const sit=Object.assign({}, infoDaSituacao(situacaoDaObra(c)), {cor:corDaObra(c).cor});
       // Só a cor desde 18/12/2026 (vídeo do Vitor): a etiqueta escrita
       // ocupava a largura de que a Observação precisa. O nome da situação
       // continua no title (com os motivos) e no aria-label, para leitor de tela.
@@ -6495,7 +6578,7 @@ function celulaDaCarteira(col, c){
         ((c.condominio||c.cidade)?'<span class="td-local">'+esc([c.condominio,c.cidade].filter(Boolean).join(' · '))+'</span>':'')+
         blocoPedido(c)+'</td>';
     case 'status':
-      return '<td>'+pill(c.status||'—',corDoStatus(c.status))+'</td>';
+      return '<td>'+pill(rotuloDoStatus(c.status)||'—',corDoStatus(c.status))+'</td>';
     case 'revisao':
       return '<td class="td-nowrap">'+pill(c.revisao||'—',REVISAO_COR[c.revisao]||'pill-cinza')+'</td>';
     case 'coord':
@@ -6505,10 +6588,8 @@ function celulaDaCarteira(col, c){
     case 'entrega': {
       const entregaVale=entregaParaSemaforo(c);
       if(!entregaVale) return '<td class="td-nowrap"><span class="td-fraco">—</span></td>';
-      const d=diasEntre(hojeISO(),entregaVale);
-      const ruim=!ehFinalizada(c) && d!==null && d<=1;
-      // Entrega calculada pela conta (não gravada) sai sem negrito.
-      return '<td class="td-nowrap">'+(c.entrega?'<strong>'+fmtData(entregaVale)+'</strong>':'<span class="td-fraco">'+fmtData(entregaVale)+'</span>')+
+      const ruim=situacaoDaObra(c)==='atrasada'||pendenciaVencida(c);
+      return '<td class="td-nowrap"><strong>'+fmtData(entregaVale)+'</strong>'+
         (ehFinalizada(c)?'':'<span class="td-prazo'+(ruim?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</span>')+'</td>';
     }
     case 'prazo':
@@ -7284,7 +7365,7 @@ async function mandarAnexoParaCompras(c, d){
     // cobranca de material, e o Compras exige a data de entrega da obra — e
     // dela que sai o alerta de prazo de material.
     if(!vaiParaProducao(c.status)) throw new Error(porqueOStatusNaoVai(c)+', então não abri pedido no Compras');
-    if(!c.entrega) throw new Error('falta a DATA DE ENTREGA DA OBRA. O Compras exige essa data — é dela que sai o alerta de prazo de material. Preencha a entrega, salve, e mande o arquivo de novo');
+    if(!c.entrega) throw new Error('falta a DATA DE ENTREGA DA OBRA. O Compras exige essa data — é dela que sai o alerta de prazo de material. Para calcular a entrega falta: '+faltaParaAConta(c).join(', ')+'. Preencha, salve, e mande o arquivo de novo');
     alvo={aba:'importante', reg:criarLancamentoNoCompras(comp, c, grupo, [d])};
     criado=true;
   }
@@ -7684,6 +7765,7 @@ async function addStatus(){
   const cor=document.getElementById('st-cor').value||'cinza';
   const naProducao=document.getElementById('st-fabrica').checked;
   if(!nome){ aviso('Falta o nome','Escreva o nome do status.'); return; }
+  if(STATUS_CONVERTIDOS[nomeDeStatus(nome)]){ aviso('Esse nome mudou','"'+nome+'" agora faz parte de '+STATUS_CONVERTIDOS[nomeDeStatus(nome)]+'. Use a etapa nova.'); return; }
   const antigo=_editandoStatus;
   const repetido=statusLista().some(function(s){
     return s.nome.toUpperCase()===nome && s.nome!==antigo;
@@ -8171,7 +8253,7 @@ function criarObraNaFabrica(fab, c, etapa){
   const o={
     id: novoId(), ctoId: c.id,
     cliente: c.cliente, obra: c.ct, tipo:'',
-    resp: c.coord||'', prazo: c.entrega||'',
+    resp: c.coord||'', prazo: c.entrega||'', prazoObra: c.entrega||'',
     etapa: etapa, prev:'', just:'',
     obs: 'Veio do Gerenciamento de Obra · CT '+(c.ct||'')+'/'+(c.ano||''),
     criadoEm: agoraISO(), criadoPor: usuario
@@ -8226,7 +8308,7 @@ async function enviarParaFabrica(c, ehNovo){
       // de quem produz.
       jaExiste.cliente=c.cliente;
       jaExiste.obra=c.ct;
-      if(c.entrega) jaExiste.prazo=c.entrega;
+      if(c.entrega){ jaExiste.prazo=c.entrega; jaExiste.prazoObra=c.entrega; }
       if(c.coord) jaExiste.resp=c.coord;
       jaExiste.atualizadoEm=agoraISO();
       jaExiste.atualizadoPor=usuario;
@@ -8628,29 +8710,29 @@ function blocoPedido(c){
   const txt=esc(p.texto).replace(/\n/g,'<br>');
   if(p.feito){
     return '<span class="td-local" style="display:block;margin-top:4px;white-space:normal;'+
-      'background:#E8F5E9;border:1px solid #A5D6A7;border-radius:6px;padding:5px 7px;color:#2E7D32">'+
+      'background:var(--etq-fundo);border:1px solid var(--etq-borda);border-radius:6px;padding:5px 7px;color:var(--etq-texto)">'+
       (p.feito.como==='manual'
-        ? '✅ Marcado como feito por <strong>'+esc(p.feito.marcadoPor||'—')+'</strong> em '
+        ? '✓ Marcado como feito por <strong>'+esc(p.feito.marcadoPor||'—')+'</strong> em '
         : '✅ Feito por <strong>'+esc(p.feito.por)+'</strong> em ')+
       fmtData(String(p.feito.em||'').slice(0,10))+
-      '<span style="display:block;color:#558B2F;margin-top:2px">'+txt+'</span></span>';
+      '<span style="display:block;margin-top:2px">'+txt+'</span></span>';
   }
   const cob=((p.cobrancas||[]).length);
   const estilo='border:none;border-radius:6px;padding:4px 10px;font-weight:600;'+
     'font-size:11.5px;cursor:pointer;font-family:inherit';
   const botoes=souDestinatario(p)
     ? '<button type="button" onclick="event.stopPropagation();confirmarPedido(\''+c.id+'\',true)" '+
-      'style="background:#25D366;color:#fff;'+estilo+'">Já fiz</button>'
+      'style="background:#994c22;color:#fff;'+estilo+'">Já fiz</button>'
     : '<button type="button" onclick="event.stopPropagation();cobrarPedido(\''+c.id+'\')" '+
-      'style="background:#FB8C00;color:#fff;'+estilo+'">Cobrar</button> '+
+      'style="background:#994c22;color:#fff;'+estilo+'">Cobrar</button> '+
       '<button type="button" onclick="event.stopPropagation();confirmarPedido(\''+c.id+'\',false)" '+
-      'style="background:#fff;border:1px solid #D6BC6E;color:#8D6E00;border-radius:6px;'+
+      'style="background:transparent;border:1px solid var(--etq-borda);color:var(--etq-texto);border-radius:6px;'+
       'padding:4px 10px;font-weight:600;font-size:11.5px;cursor:pointer;font-family:inherit">Já foi feito</button>';
   return '<span class="td-local" style="display:block;margin-top:4px;white-space:normal;'+
-    'background:#FFF8E1;border:1px solid #FFE082;border-radius:6px;padding:5px 7px;color:#8D6E00">'+
+    'background:var(--etq-fundo);border:1px solid var(--etq-borda);border-radius:6px;padding:5px 7px;color:var(--etq-texto)">'+
     '⏳ Aguardando <strong>'+esc(nomesDoPedido(p))+'</strong> — pedido por '+esc(p.por||'—')+' '+textoDias(diasDesde(p.em))+
     (cob?' · '+cob+' cobrança'+(cob>1?'s':''):'')+
-    '<span style="display:block;margin:3px 0 6px;color:#6D5600">'+txt+'</span>'+
+    '<span style="display:block;margin:3px 0 6px">'+txt+'</span>'+
     botoes+'</span>';
 }
 
@@ -9027,7 +9109,7 @@ async function enviarParaCompras(c){
         'O contrato está guardado aqui. Só não deu para criar o lançamento no '+
         'Compras porque ele exige a DATA DE ENTREGA DA OBRA — é dela que sai o '+
         'alerta de prazo de material.\n\n'+
-        'Preencha a entrega e salve de novo: a lista será enviada junto.');
+        'A entrega sai da conta. Falta preencher: '+faltaParaAConta(c).join(', ')+'.\n\nPreencha e salve de novo: a lista será enviada junto.');
       anotarEnvio('comp','não foi para o Compras: falta a data de entrega da obra','entrega');
       return;
     }
@@ -9430,8 +9512,7 @@ function abrirApp(nome,papelDoUsuario){
   if(view==='historico' && !soAdmin()) view='painel';
   setView(view);
   sincronizar();
-  carregarFabrica();
-  carregarCompras();
+  Promise.all([carregarFabrica(),carregarCompras()]).then(gravarCalculosPendentes);
   carregarAvisaveis();
   receberDoCrm();
 
@@ -9454,6 +9535,8 @@ function abrirApp(nome,papelDoUsuario){
   // Busca alterações de outras pessoas a cada 60 segundos.
   setInterval(function(){ atualizarDoBanco(false); },60000);
   setInterval(function(){ carregarFabrica(); carregarCompras(); },5*60000);
+  // Medição nova no Acompanhamento, com a tela aberta (29/12/2026).
+  setInterval(function(){ if(!document.hidden) buscarMedicaoAcomp(); },5*60000);
   document.addEventListener('visibilitychange',function(){
     if(!document.hidden) atualizarDoBanco(false);
   });
