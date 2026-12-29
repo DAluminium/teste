@@ -587,7 +587,7 @@ function irPara(aba){
   });
   if(_relogioAgora){ clearInterval(_relogioAgora); _relogioAgora=null; }
   if(aba==='resumo') carregarResumo();
-  if(aba==='agora'){ carregarAgora(); _relogioAgora=setInterval(carregarAgora,10000); }
+  if(aba==='agora'){ carregarAgora(); _relogioAgora=setInterval(function(){ if(!document.hidden) carregarAgora(); },10000); }
   if(aba==='tempo') carregarTempo();
   if(aba==='backups') carregarBackups(false);
   if(aba==='tentativas') carregarTentativas();

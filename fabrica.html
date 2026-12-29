@@ -1711,9 +1711,26 @@ async function removerSessaoFab(){
 
 // A cada 30 segundos: confere se o admin mandou deslogar e renova o sinal de
 // vida. A gravação só acontece quando o carimbo passa de 5 minutos.
+// ---- DE QUANTO EM QUANTO TEMPO FALAR COM O SERVIDOR (29/12/2026) ----
+// Eram 5 s em toda tela aberta, pedido demais ao Worker para pouca novidade.
+// Agora 30 s: quem for derrubado sai em ate 30 s.
+// Com a aba escondida, 4 min — menos que os 5 em que o Worker renova a
+// presenca, para a pessoa continuar verde (10 min) em "Quem esta agora".
+const SINAL_MS=30*1000, SINAL_ESCONDIDA_MS=4*60*1000;
+let _sinalEm=0;
+let _crachaRecusado='';   // cracha que o Worker recusou (401): nao insistir com ele
+function horaDoSinal(agora, ultimo, escondida){
+  return agora-ultimo >= (escondida?SINAL_ESCONDIDA_MS:SINAL_MS)-1000;
+}
 async function checkForceLogoutFab(){
+  // Sem cracha, ou com um que o Worker ja recusou, a resposta e sempre 401.
+  // Quem avisa a pessoa que o acesso venceu e a busca de dados.
+  const cracha=lerToken();
+  if(!cracha || cracha.token===_crachaRecusado) return;
+  if(!horaDoSinal(Date.now(),_sinalEm,document.hidden)) return;
+  _sinalEm=Date.now();
   let r=null;
-  try{ r=await acaoSessaoFab('sessao-sinal',{sistema:'fabrica'}); }catch(e){ return; }
+  try{ r=await acaoSessaoFab('sessao-sinal',{sistema:'fabrica'}); }catch(e){ if(String(e&&e.message)==='worker 401') _crachaRecusado=cracha.token; return; }
   if(!r||!r.derrubado) return;
   await avisoSistema(r.motivo==='outro-login'
     ?'Sua sessão foi encerrada porque este usuário entrou em outro navegador.'
@@ -4363,9 +4380,9 @@ function abrirApp(nome,papelDoUsuario){
   // A Fábrica nunca registrava sessão: não aparecia em "Sessões ativas" nem no
   // tempo de uso, e o Deslogar do portal não a alcançava.
   registrarSessaoFab(nome, nome);
-  // 5s, igual ao portal: com 30s a pessoa continuava trabalhando por meio minuto
-  // depois de ja ter sido derrubada em outro navegador.
-  if(!_checkFab) _checkFab=setInterval(checkForceLogoutFab,5000);
+  if(!_checkFab) _checkFab=setInterval(checkForceLogoutFab,SINAL_MS);
+  // Voltou para a aba: confere na hora, sem esperar a proxima rodada.
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) checkForceLogoutFab(); });
   carregarAvisaveis();
   document.getElementById('bloqueio').style.display='none';
   document.getElementById('app').style.display='block';
@@ -4405,7 +4422,8 @@ function abrirApp(nome,papelDoUsuario){
   document.getElementById('tipos-ov').addEventListener('click',function(e){ if(e.target===this) closeTipos(); });
 
   // Busca alterações de outras pessoas a cada 60 segundos.
-  setInterval(function(){ atualizarDoBanco(false); },60000);
+  // Escondida ou com o acesso vencido nao busca: ao voltar para a aba, atualiza na hora.
+  setInterval(function(){ if(document.hidden || window.__sessaoExpirada) return; atualizarDoBanco(false); },60000);
   // Ao voltar para a aba depois de um tempo, atualiza sem esperar o minuto.
   document.addEventListener('visibilitychange',function(){
     if(!document.hidden) atualizarDoBanco(false);

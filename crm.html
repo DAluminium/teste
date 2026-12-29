@@ -1546,9 +1546,26 @@ async function registrarSessaoCrm(){
 async function removerSessaoCrm(){
   try{ await acaoSessaoCrm('sessao-sair',{}); }catch(e){}
 }
+// ---- DE QUANTO EM QUANTO TEMPO FALAR COM O SERVIDOR (29/12/2026) ----
+// Eram 5 s em toda tela aberta, pedido demais ao Worker para pouca novidade.
+// Agora 30 s: quem for derrubado sai em ate 30 s.
+// Com a aba escondida, 4 min — menos que os 5 em que o Worker renova a
+// presenca, para a pessoa continuar verde (10 min) em "Quem esta agora".
+const SINAL_MS=30*1000, SINAL_ESCONDIDA_MS=4*60*1000;
+let _sinalEm=0;
+let _crachaRecusado='';   // cracha que o Worker recusou (401): nao insistir com ele
+function horaDoSinal(agora, ultimo, escondida){
+  return agora-ultimo >= (escondida?SINAL_ESCONDIDA_MS:SINAL_MS)-1000;
+}
 async function checkForceLogoutCrm(){
+  // Sem cracha, ou com um que o Worker ja recusou, a resposta e sempre 401.
+  // Quem avisa a pessoa que o acesso venceu e a busca de dados.
+  const cracha=lerToken();
+  if(!cracha || cracha.token===_crachaRecusado) return;
+  if(!horaDoSinal(Date.now(),_sinalEm,document.hidden)) return;
+  _sinalEm=Date.now();
   let r=null;
-  try{ r=await acaoSessaoCrm('sessao-sinal',{sistema:'crm'}); }catch(e){ return; }
+  try{ r=await acaoSessaoCrm('sessao-sinal',{sistema:'crm'}); }catch(e){ if(String(e&&e.message)==='worker 401') _crachaRecusado=cracha.token; return; }
   if(!r||!r.derrubado) return;
   aviso('Sessão encerrada',
     r.motivo==='outro-login'
@@ -6370,7 +6387,9 @@ function abrirApp(nome,papelDoUsuario,login){
   papel=String(papelDoUsuario||'').toLowerCase();
   usuarioLogin=String(login||'').toLowerCase();
   registrarSessaoCrm();
-  if(!_checkCrm) _checkCrm=setInterval(checkForceLogoutCrm,5000);
+  if(!_checkCrm) _checkCrm=setInterval(checkForceLogoutCrm,SINAL_MS);
+  // Voltou para a aba: confere na hora, sem esperar a proxima rodada.
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) checkForceLogoutCrm(); });
   document.getElementById('bloqueio').style.display='none';
   document.getElementById('app').style.display='block';
   document.getElementById('btn-sair').style.display='';
@@ -6395,7 +6414,8 @@ function abrirApp(nome,papelDoUsuario,login){
     else if(document.getElementById('ficha-ov').classList.contains('open')) fecharFicha();
   });
 
-  setInterval(function(){ atualizarDoBanco(false); },60000);
+  // Escondida ou com o acesso vencido nao busca: ao voltar para a aba, atualiza na hora.
+  setInterval(function(){ if(document.hidden || window.__sessaoExpirada) return; atualizarDoBanco(false); },60000);
   document.addEventListener('visibilitychange',function(){
     if(!document.hidden) atualizarDoBanco(false);
   });

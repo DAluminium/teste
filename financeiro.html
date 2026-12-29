@@ -1904,11 +1904,28 @@ async function removerSessao(){
   try{ await acaoSessao('sessao-sair',{}); }catch(e){}
 }
 
+// ---- DE QUANTO EM QUANTO TEMPO FALAR COM O SERVIDOR (29/12/2026) ----
+// Eram 5 s em toda tela aberta, pedido demais ao Worker para pouca novidade.
+// Agora 30 s: quem for derrubado sai em ate 30 s.
+// Com a aba escondida, 4 min — menos que os 5 em que o Worker renova a
+// presenca, para a pessoa continuar verde (10 min) em "Quem esta agora".
+const SINAL_MS=30*1000, SINAL_ESCONDIDA_MS=4*60*1000;
+let _sinalEm=0;
+let _crachaRecusado='';   // cracha que o Worker recusou (401): nao insistir com ele
+function horaDoSinal(agora, ultimo, escondida){
+  return agora-ultimo >= (escondida?SINAL_ESCONDIDA_MS:SINAL_MS)-1000;
+}
 async function checkForceLogout(){
+  // Sem cracha, ou com um que o Worker ja recusou, a resposta e sempre 401.
+  // Quem avisa a pessoa que o acesso venceu e a busca de dados.
+  const cracha=lerToken();
+  if(!cracha || cracha.token===_crachaRecusado) return;
+  if(!horaDoSinal(Date.now(),_sinalEm,document.hidden)) return;
+  _sinalEm=Date.now();
   // Um pedido so: diz se esta tela foi derrubada e marca que a pessoa
   // continua trabalhando. A resposta fala SO desta sessao.
   let r=null;
-  try{ r=await acaoSessao('sessao-sinal',{sistema:'financeiro'}); }catch(e){ return; }
+  try{ r=await acaoSessao('sessao-sinal',{sistema:'financeiro'}); }catch(e){ if(String(e&&e.message)==='worker 401') _crachaRecusado=cracha.token; return; }
   if(!r||!r.derrubado) return;
   await avisoSistema(r.motivo==='outro-login'
     ?'Sua sessão foi encerrada porque este usuário entrou em outro navegador.'
@@ -1927,9 +1944,9 @@ async function checkForceLogout(){
 let _forceLogoutInterval=null;
 function startSessionCheck(){
   if(_forceLogoutInterval) return;
-  // 5s, igual ao portal: com 30s a pessoa continuava lancando por meio minuto
-  // depois de ja ter sido derrubada em outro navegador.
-  _forceLogoutInterval=setInterval(checkForceLogout, 5000);
+  _forceLogoutInterval=setInterval(checkForceLogout, SINAL_MS);
+  // Voltou para a aba: confere na hora, sem esperar a proxima rodada.
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) checkForceLogout(); });
 }
 
 // ---- SEGURANÇA ----
@@ -2490,6 +2507,9 @@ async function syncFromCloud(forcar){
     });
     if(r.status===503){ let m=''; try{ m=(await r.json()).mensagem||''; }catch(e){} telaManutencao(m); return; }
     if(r.status===403){ bloqueioAcesso(); return; }
+    // Igual aos outros modulos: antes o 401 passava calado, e a tela seguia
+    // pedindo a cada 10 s com o acesso vencido.
+    if(r.status===401){ sessaoExpirada(); return; }
     if(!r.ok) return;
     const remote=await r.json();
     if(!remote) return;
@@ -6614,6 +6634,7 @@ function addPortalBackBtn(){
 }
 
 // ---- INIT ----
+let _ouveVoltaSync=false;
 async function init(){
   try{
     const saved=localStorage.getItem('fin-data');
@@ -6629,8 +6650,16 @@ async function init(){
   // troca os dados por baixo de quem esta editando.
   syncInterval=setInterval(function(){
     if(document.querySelector('.modal-overlay.open')) return;
+    if(document.hidden || window.__sessaoExpirada) return;   // ao voltar para a aba, busca na hora
     syncFromCloud();
   },10000);
+  if(!_ouveVoltaSync){
+    _ouveVoltaSync=true;
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden || window.__sessaoExpirada || document.querySelector('.modal-overlay.open')) return;
+      syncFromCloud();
+    });
+  }
 }
 
 ['pagar-overlay','receber-overlay','transf-overlay','baixa-overlay','user-admin-overlay','attach-overlay','saldos-overlay','contasdados-overlay','marca-overlay','empresa-overlay','empresas-overlay','editbaixas-overlay','relato-overlay'].forEach(id=>{

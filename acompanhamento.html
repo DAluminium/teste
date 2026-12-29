@@ -433,9 +433,26 @@ async function acaoSessao(nome, corpo){
   return r.json();
 }
 let _checkSessao=null;
+// ---- DE QUANTO EM QUANTO TEMPO FALAR COM O SERVIDOR (29/12/2026) ----
+// Eram 5 s em toda tela aberta, pedido demais ao Worker para pouca novidade.
+// Agora 30 s: quem for derrubado sai em ate 30 s.
+// Com a aba escondida, 4 min — menos que os 5 em que o Worker renova a
+// presenca, para a pessoa continuar verde (10 min) em "Quem esta agora".
+const SINAL_MS=30*1000, SINAL_ESCONDIDA_MS=4*60*1000;
+let _sinalEm=0;
+let _crachaRecusado='';   // cracha que o Worker recusou (401): nao insistir com ele
+function horaDoSinal(agora, ultimo, escondida){
+  return agora-ultimo >= (escondida?SINAL_ESCONDIDA_MS:SINAL_MS)-1000;
+}
 async function checkForceLogout(){
+  // Sem cracha, ou com um que o Worker ja recusou, a resposta e sempre 401.
+  // Quem avisa a pessoa que o acesso venceu e a busca de dados.
+  const cracha=lerToken();
+  if(!cracha || cracha.token===_crachaRecusado) return;
+  if(!horaDoSinal(Date.now(),_sinalEm,document.hidden)) return;
+  _sinalEm=Date.now();
   let r=null;
-  try{ r=await acaoSessao('sessao-sinal',{sistema:'acompanhamento'}); }catch(e){ return; }
+  try{ r=await acaoSessao('sessao-sinal',{sistema:'acompanhamento'}); }catch(e){ if(String(e&&e.message)==='worker 401') _crachaRecusado=cracha.token; return; }
   if(!r||!r.derrubado) return;
   await avisoSistema(r.motivo==='outro-login'
     ?'Sua sessão foi encerrada porque este usuário entrou em outro navegador.'
@@ -2828,7 +2845,9 @@ function abrirApp(nome,papelDoUsuario){
   usuario=nome;
   papel=String(papelDoUsuario||'').toLowerCase();
   acaoSessao('sessao-entrar',{sistema:'acompanhamento'}).catch(function(){});
-  if(!_checkSessao) _checkSessao=setInterval(checkForceLogout,5000);
+  if(!_checkSessao) _checkSessao=setInterval(checkForceLogout,SINAL_MS);
+  // Voltou para a aba: confere na hora, sem esperar a proxima rodada.
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) checkForceLogout(); });
   document.getElementById('bloqueio').style.display='none';
   document.getElementById('app').style.display='block';
   lerLocal();
@@ -2842,7 +2861,8 @@ function abrirApp(nome,papelDoUsuario){
   // Busca alteracoes de colegas a cada 60 s. Com medida digitada e nao salva,
   // os dados chegam mas a tela nao e redesenhada por baixo de quem digita: a
   // juncao acontece no Salvar.
-  setInterval(function(){ atualizarDoBanco(); },60000);
+  // Escondida ou com o acesso vencido nao busca: ao voltar para a aba, atualiza na hora.
+  setInterval(function(){ if(document.hidden || window.__sessaoExpirada) return; atualizarDoBanco(); },60000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) atualizarDoBanco(); });
 }
 async function atualizarDoBanco(){

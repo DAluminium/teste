@@ -3055,7 +3055,7 @@ function openSessoes(){
   loadSessoes();
   // Enquanto o painel estiver aberto, a lista se refaz sozinha: quem trocou de
   // modulo ou acabou de sair aparece sem ninguem clicar em Atualizar.
-  if(!_sessoesRelogio) _sessoesRelogio=setInterval(loadSessoes,10000);
+  if(!_sessoesRelogio) _sessoesRelogio=setInterval(function(){ if(!document.hidden) loadSessoes(); },10000);
 }
 
 async function loadSessoes(){
@@ -3179,7 +3179,7 @@ async function acaoSessao(nome, corpo){
   });
   if(r.status===401){
     // Cracha vencido ou recusado: nada mais vai funcionar nesta tela. Avisa
-    // uma vez so — este ciclo repete a cada 5 s — e devolve a pessoa ao
+    // uma vez so — este ciclo se repete — e devolve a pessoa ao
     // login, em vez de deixar o portal aberto sem servir para nada.
     if(!_avisouFalhaSessao && !_saiuDeProposito){
       _avisouFalhaSessao=true;
@@ -3267,6 +3267,16 @@ function outroUsuarioEntrouAqui(){
   const daTela=String(sessionStorage.getItem('portal-admin-key')||'').toLowerCase().trim();
   return !!doCracha && !!daTela && doCracha!==daTela;
 }
+// ---- DE QUANTO EM QUANTO TEMPO FALAR COM O SERVIDOR (29/12/2026) ----
+// Eram 5 s em toda tela aberta, pedido demais ao Worker para pouca novidade.
+// Agora 30 s: quem for derrubado sai em ate 30 s.
+// Com a aba escondida, 4 min — menos que os 5 em que o Worker renova a
+// presenca, para a pessoa continuar verde (10 min) em "Quem esta agora".
+const SINAL_MS=30*1000, SINAL_ESCONDIDA_MS=4*60*1000;
+let _sinalEm=0;
+function horaDoSinal(agora, ultimo, escondida){
+  return agora-ultimo >= (escondida?SINAL_ESCONDIDA_MS:SINAL_MS)-1000;
+}
 let _avisouTrocaDeUsuario=false;
 async function checkForceLogoutPortal(){
   if(outroUsuarioEntrouAqui()){
@@ -3277,6 +3287,8 @@ async function checkForceLogoutPortal(){
     location.reload();
     return;
   }
+  if(!horaDoSinal(Date.now(),_sinalEm,document.hidden)) return;
+  _sinalEm=Date.now();
   // Um pedido so faz as duas coisas: diz se esta tela foi derrubada e marca
   // que a pessoa continua trabalhando. A resposta fala SO desta sessao.
   let r=null;
@@ -3888,6 +3900,8 @@ function duracaoTexto(minutos){
 }
 function startSessionCheckPortal(){
   if(_sessCheck) return;
+  // O relogio continua em 5 s por causa da troca de usuario no mesmo navegador,
+  // que e conferida aqui mesmo, sem pedido. Quem segura o pedido e horaDoSinal.
   _sessCheck=setInterval(checkForceLogoutPortal,5000);
 }
 function forcarSaida(){
