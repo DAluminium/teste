@@ -2331,6 +2331,12 @@ function veTodosOsUsuarios(){
 // Usuarios de teste (21/12/2026, pedido do Ander): login comecando com
 // "teste." so aparece e so e editado pelo admin.
 function usuarioDeTeste(u){ return /^teste\./.test(String((u&&u.username)||'').toLowerCase()); }
+// O gerente geral so aparece para o admin e para ele mesmo (30/12/2026, pedido
+// do Ander): nem o gerente que o cadastrou um dia continua vendo.
+function gerenteGeralEscondido(u){
+  return !souAdmin() && !!u && u.veTodosUsuarios===true && nivelDe(u.role)===NIVEL.gerente &&
+         String(u.username||'').toLowerCase()!==meuUsuario();
+}
 function podeMexerEm(u){
   if(meuNivel() <= nivelDe(u && u.role)) return false;
   if(usuarioDeTeste(u) && !souAdmin()) return false;
@@ -2629,6 +2635,7 @@ function renderUserList(){
     .map(function(u,i){ return {u:u, i:i}; })
     .filter(function(x){
       if(usuarioDeTeste(x.u) && !souAdmin()) return false;
+      if(gerenteGeralEscondido(x.u)) return false;
       return souAdmin() || criouEsse(x.u) ||
              (veTodosOsUsuarios() && nivelDe(x.u&&x.u.role)<NIVEL.admin) ||
              String((x.u&&x.u.username)||'').toLowerCase()===meuUsuario();
