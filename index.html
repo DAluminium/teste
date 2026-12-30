@@ -2346,7 +2346,7 @@ function podeMexerEm(u){
 // gerentes (16/12/2026, escolha do Ander). Senha, funcao, nome, WhatsApp e
 // desativar seguem so com o admin. O Worker confere de novo.
 function soModulosDe(u){
-  return veTodosOsUsuarios() && nivelDe(u && u.role)===NIVEL.gerente && !usuarioDeTeste(u) &&
+  return veTodosOsUsuarios() && nivelDe(u && u.role)===NIVEL.gerente && !usuarioDeTeste(u) && !gerenteGeralEscondido(u) &&
          String((u&&u.username)||'').toLowerCase()!==meuUsuario();
 }
 let _soModulos=false;
