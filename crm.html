@@ -1120,7 +1120,7 @@ function sugerirContexto(o){
   const partes=[];
   const quer=String(o.interesse||'').trim();
   if(quer) partes.push('Cliente quer: '+quer.replace(/[.\s]+$/,'')+'.');
-  const nota=(o.notas||[]).filter(function(n){ return n && n.texto && n.tipo!=='etapa' && n.tipo!=='anexo'; })
+  const nota=(o.notas||[]).filter(function(n){ return n && n.texto && n.tipo!=='etapa' && n.tipo!=='anexo' && n.tipo!=='valor' && n.tipo!=='passagem'; })
     .sort(function(a,b){ return String(b.ts||'').localeCompare(String(a.ts||'')); })[0];
   if(nota){
     const t=String(nota.texto).trim();
@@ -2337,7 +2337,7 @@ function janelaContatoWhats(cliente, opcoes){
       qual.oninput=function(){ erro.style.display='none'; };
     }
     ajustar();
-    j.querySelector('[data-s]').onclick=function(){
+    j.querySelector('[data-s]').onclick=async function(){
       const mostrar=function(t,foco){ erro.textContent=t; erro.style.display=''; foco.focus(); };
       let resposta=null;
       if(comResposta){
@@ -2376,6 +2376,12 @@ function janelaContatoWhats(cliente, opcoes){
         const outroTxt=impedimentoOutroValido(imp.value, impOutro.value);
         if(imp.value==='outros' && !outroTxt){ mostrar('Escreva qual é o impedimento.', impOutro); return; }
         proximo={data:d, semRetorno:sr.checked, impedimento:imp.value, impedimentoOutro:outroTxt};
+      }
+      // Encerrando: confere o valor por cima desta janela; cancelar volta para ela.
+      if(mudanca){
+        const conferido=await conferirValorAoEncerrar(neg, mudanca.etapa);
+        if(!conferido) return;
+        Object.assign(mudanca, conferido);
       }
       escolha={resposta:resposta, obs:String(j.querySelector('[data-o]').value||'').trim().slice(0,300), proximo:proximo, mudanca:mudanca};
       j.close();
@@ -3121,7 +3127,7 @@ function etiquetaRetorno(o){
 // Ideia aproveitada do CRM que o comercial usava antes (09/10/2026).
 // O que o proprio sistema anota (mudanca de etapa, anexo, criacao) nao e
 // contato com o cliente: senao arrastar o cartao "zeraria" o relogio.
-const TIPOS_DO_SISTEMA={etapa:1, anexo:1, criacao:1};
+const TIPOS_DO_SISTEMA={etapa:1, anexo:1, criacao:1, valor:1, passagem:1};
 // Nome proprio desde 28/12/2026: havia duas diasSemContato, a de baixo (com
 // `hoje`) valia no lugar desta e o cartao mostrava "ha NaN dia".
 function diasDesdeContatoAnotado(o){
@@ -3468,13 +3474,16 @@ async function moverParaEtapa(id, etapaId){
   const antes=etapaDe(o.etapa);
   const pedido=await janelaEtapaNova(o, etapaId);
   if(!pedido) return;   // cancelou: o cartao fica onde estava
+  const conferido=await conferirValorAoEncerrar(o, etapaId);
+  if(!conferido) return;
+  Object.assign(pedido, conferido);
   await alterar(function(base){
     const alvo=(base.oportunidades||[]).find(function(x){ return x.id===id; });
     if(!alvo) return false;
     aplicarEtapa(alvo, etapaId);
     gravarDadosDaEtapaNova(alvo, pedido);
     alvo.atualizadoEm=agoraISO(); alvo.atualizadoPor=usuario;
-  },{acao:'mudou a etapa', alvo:alvoDoNegocio(o), detalhe:(antes?antes.nome:'—')+' → '+e.nome});
+  },{acao:'mudou a etapa', alvo:alvoDoNegocio(o), detalhe:(antes?antes.nome:'—')+' → '+e.nome+(pedido.conferido?' · '+textoValorConferido(o, pedido):'')});
 }
 // MUDOU DE COLUNA (16/12/2026): arrastar o cartao ou o "Enviar para" apagavam
 // o impedimento (aplicarEtapa) sem pedir outro, e o "Enviar para Vendas" nao
@@ -3498,8 +3507,76 @@ function gravarDadosDaEtapaNova(alvo, pedido){
   gravarValorPedido(alvo, pedido);
 }
 function gravarValorPedido(alvo, pedido){
+  if(pedido.conferido) anotarValorConferido(alvo, pedido);
   if(pedido.valor){ alvo.valor=pedido.valor; alvo.valorACombinar=false; }
-  else if(pedido.valorACombinar) alvo.valorACombinar=true;
+  else if(pedido.valorACombinar){ alvo.valorACombinar=true; if(pedido.conferido) alvo.valor=lerValor(''); }
+}
+// CONFERIR O VALOR AO ENCERRAR (Vitor, 30/12/2026): muito negocio fechado
+// estava com um valor que nao era o combinado. Ao passar para Fechado ou
+// Perdido, por qualquer caminho, o sistema mostra o valor e pergunta se esta
+// certo. Fica anotado no negocio (nota 'valor') quem conferiu e o que mudou.
+// Regra pura: sem valor nenhum nao ha o que conferir (em Vendas ele ja e
+// pedido por faltaNaEtapaNova).
+function precisaConferirValor(o, etapaId){
+  const e=etapaDe(etapaId);
+  return !!(o && e && e.tipo!=='aberta' && o.etapa!==etapaId && !o.anonimizadoEm && !semValor(o));
+}
+function textoValorConferido(antes, depois){
+  const mostra=function(o){ return Number(o&&o.valor)>0?fmtMoeda(o.valor):valorACombinar(o)?'a combinar':'sem valor'; };
+  const a=mostra(antes), d=mostra(depois);
+  return a===d?'Valor conferido: '+d:'Valor corrigido: de '+a+' para '+d;
+}
+function anotarValorConferido(alvo, pedido){
+  if(!Array.isArray(alvo.notas)) alvo.notas=[];
+  alvo.notas.push({id:novoId(), ts:agoraISO(), por:usuario, tipo:'valor', texto:textoValorConferido(alvo, pedido)+'.'});
+}
+// Devolve {} (nada a conferir), {conferido, valor ou valorACombinar} ou null
+// (cancelou: nada muda). Texto do cliente so por textContent.
+function conferirValorAoEncerrar(o, etapaId){
+  if(!precisaConferirValor(o, etapaId)) return Promise.resolve({});
+  const e=etapaDe(etapaId), ganhou=e.tipo==='ganho', tem=Number(o.valor)>0;
+  return new Promise(function(resolve){
+    const j=document.createElement('dialog');
+    j.style.cssText='border:0;padding:0;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.25);'+
+      'max-width:440px;width:calc(100vw - 32px);position:fixed;inset:0;margin:auto;height:fit-content;'+
+      'max-height:calc(100vh - 32px);overflow:auto;font-family:inherit;color:#23282F;background:#fff';
+    const campo='width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid #DEE1E5;border-radius:8px;font:inherit;font-size:16px;font-weight:600';
+    const btn='padding:8px 16px;border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;border:1px solid ';
+    j.innerHTML='<div style="padding:14px 18px;border-bottom:1px solid #EEF0F2;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
+        '<strong style="font-size:15px">O valor está correto?</strong>'+
+        '<button type="button" data-x aria-label="Fechar" style="border:1px solid #DEE1E5;background:#fff;border-radius:6px;width:28px;height:28px;cursor:pointer;color:#5A6370">✕</button></div>'+
+      '<div style="padding:16px 18px">'+
+        '<div data-m style="font-size:14px;line-height:1.5"></div>'+
+        '<label style="display:block;margin-top:12px;font-size:12px;color:#5A6370">Valor do negócio (R$)'+
+          '<input data-v type="text" inputmode="decimal" placeholder="Ex.: 12.500,00" style="'+campo+'"></label>'+
+        '<label style="font-size:12px;color:#5A6370;cursor:pointer">'+CAIXINHA_A_COMBINAR+'</label>'+
+        '<div style="font-size:12px;color:#5A6370;margin-top:8px">Se o valor mudou, corrija aqui antes de confirmar.</div>'+
+        '<div data-erro style="display:none;color:#C0392B;font-size:12.5px;margin-top:8px"></div>'+
+      '</div>'+
+      '<div style="padding:12px 18px;border-top:1px solid #EEF0F2;display:flex;justify-content:flex-end;gap:8px">'+
+        '<button type="button" data-c style="'+btn+'#DEE1E5;background:#fff;color:#23282F">Cancelar</button>'+
+        '<button type="button" data-s style="'+btn+'#994B22;background:#B0633A;color:#fff">Confirmar valor</button></div>';
+    j.querySelector('[data-m]').textContent=(o.cliente||'Este negócio')+' vai para “'+e.nome+'” com o valor '+
+      (tem?'de '+fmtMoeda(o.valor):'“A combinar”')+'. '+(ganhou?'É este o valor combinado com o cliente?':'É este o valor que foi proposto ao cliente?');
+    const val=j.querySelector('[data-v]'), erro=j.querySelector('[data-erro]');
+    const aCombinar=ligarACombinar(j, val);
+    val.value=tem?fmtValorCampo(o.valor):'';
+    aCombinar.checked=!tem;
+    let escolha=null;
+    j.querySelector('[data-s]').onclick=function(){
+      const n=lerValor(val.value);
+      if(!(Number(n)>0) && !aCombinar.checked){ erro.textContent='Preencha o valor do negócio ou marque “A combinar”.'; erro.style.display=''; val.focus(); return; }
+      escolha=Number(n)>0?{conferido:true, valor:n}:{conferido:true, valorACombinar:true};
+      j.close();
+    };
+    j.querySelector('[data-c]').onclick=function(){ j.close(); };
+    j.querySelector('[data-x]').onclick=function(){ j.close(); };
+    j.addEventListener('keydown',function(ev){ ev.stopPropagation(); });
+    j.addEventListener('close',function(){ j.remove(); resolve(escolha); });
+    document.body.appendChild(j);
+    j.showModal();
+    j.querySelector('[data-s]').focus();
+  });
 }
 // Janelas: a caixinha "A combinar" embaixo do valor. Marcar limpa o valor;
 // digitar desmarca.
@@ -3900,7 +3977,7 @@ async function retornoFeito(id){
     }
     darBaixaNoRetorno(alvo, r.proximo);
   },{acao:MOSTRAR_RETORNOS?'fez o retorno':'registrou o contato', alvo:alvoDoNegocio(o),
-     detalhe:[etapaNova?'etapa: '+etapaNova.nome:'', r.proximo.data?'próximo: '+fmtData(r.proximo.data):''].filter(Boolean).join(' · ')});
+     detalhe:[etapaNova?'etapa: '+etapaNova.nome:'', (r.mudanca && r.mudanca.conferido)?textoValorConferido(o, r.mudanca):'', r.proximo.data?'próximo: '+fmtData(r.proximo.data):''].filter(Boolean).join(' · ')});
 }
 
 // ================= FOLLOW-UP (esboco do Vitor, 22/12/2026) =================
@@ -5839,6 +5916,16 @@ async function salvarFicha(){
   const id=fichaId||novoId();
   const novo=!fichaId;
   const antes=(dados.oportunidades||[]).find(function(x){ return x.id===id; })||{};
+  // Mudou para Fechado ou Perdido: confere o valor que esta na ficha.
+  const conferido=novo?{}:await conferirValorAoEncerrar(
+    {cliente:f.cliente, etapa:antes.etapa, anonimizadoEm:antes.anonimizadoEm, valor:f.valor, valorACombinar:f.valorACombinar}, f.etapa);
+  if(!conferido) return;
+  if(conferido.conferido){
+    f.valor=conferido.valor||lerValor(''); f.valorACombinar=!!conferido.valorACombinar;
+    // A ficha tambem mostra o valor conferido, se algo adiante nao salvar.
+    document.getElementById('o-valor').value=fmtValorCampo(f.valor);
+    document.getElementById('o-valor-combinar').checked=f.valorACombinar;
+  }
   // Quem orca mudou a etapa para "Falta informacao" pela ficha: pergunta o que
   // falta, como no arrastar, e avisa o vendedor depois de salvar.
   let faltaPedida=null;
@@ -5892,6 +5979,7 @@ async function salvarFicha(){
     // um dia alguem perguntar "quando eu autorizei isso?".
     if(f.autorizaContato && !alvo.autorizaContato){ alvo.autorizaEm=hojeISO(); alvo.autorizaPor=usuario; }
     if(!f.autorizaContato){ alvo.autorizaEm=''; alvo.autorizaPor=''; }
+    if(conferido.conferido) anotarValorConferido(alvo, conferido);
     Object.assign(alvo,f2);
     alvo.vendedorNome=nomeVend;
     aplicarEtapa(alvo, etapaNova);
@@ -5915,6 +6003,7 @@ async function salvarFicha(){
   }, function(){
     const mud=[];
     if(!novo && antes.etapa!==f.etapa){ const a=etapaDe(antes.etapa), b=etapaDe(f.etapa); mud.push((a?a.nome:'—')+' → '+(b?b.nome:'—')); }
+    if(conferido.conferido) mud.push(textoValorConferido(antes, conferido));
     if(!novo && antes.vendedor && antes.vendedor!==f.vendedor) mud.push('passou para '+nomeVend);
     return {acao:novo?'cadastrou o negócio':'alterou o negócio', alvo:'CRM · '+f.cliente.slice(0,80), detalhe:mud.join(' · ')};
   });
@@ -5970,6 +6059,9 @@ async function confirmarEnvioFunil(){
   // Cancelou: a ficha continua aberta e nada muda.
   const pedido=(e && e.vendedorCompleta)?{}:await janelaEtapaNova(o, etapaId);
   if(!pedido) return;
+  const conferido=await conferirValorAoEncerrar(o, etapaId);
+  if(!conferido) return;
+  Object.assign(pedido, conferido);
   _notasNovas=[];
   document.getElementById('ficha-ov').classList.remove('open');
   fichaId=null;
@@ -6088,6 +6180,90 @@ function abrirCadastros(){
   document.getElementById('cad-ov').classList.add('open');
 }
 function fecharCadastros(){ document.getElementById('cad-ov').classList.remove('open'); render(); }
+
+// ---- PASSAR NEGOCIOS PARA OUTRO VENDEDOR (Vitor, 30/12/2026) ----
+// A vendedora saiu e os clientes dela ficam com outra pessoa. So gerente e
+// admin (o Worker tambem: ninguem mais grava negocio em nome de outro).
+// Regra pura: quais negocios vao. A Lixeira nunca vai. Encerrados so se
+// marcar, porque mudam o Relatorio e a meta de quem vendeu.
+function negociosParaPassar(lista, de, comEncerrados){
+  const login=String(de||'').toLowerCase();
+  if(!login) return [];
+  return (lista||[]).filter(function(o){
+    return o && !o.excluido && String(o.vendedor||'').toLowerCase()===login && (comEncerrados || tipoDe(o)==='aberta');
+  });
+}
+// Nao mexe em atualizadoEm: nos encerrados antigos sem data de fechamento ele
+// serve de data no Relatorio, e o negocio mudaria de mes.
+function passarNegocio(alvo, para, nomePara){
+  const nomeDe=alvo.vendedorNome||nomeDoVendedor(alvo.vendedor);
+  alvo.vendedor=para; alvo.vendedorNome=nomePara;
+  if(!Array.isArray(alvo.notas)) alvo.notas=[];
+  alvo.notas.push({id:novoId(), ts:agoraISO(), por:usuario, tipo:'passagem', texto:'Negócio passou de '+nomeDe+' para '+nomePara+'.'});
+}
+function contarNegocios(n){ return n+(n===1?' negócio':' negócios'); }
+function fecharPassarNegocios(){ const ov=document.getElementById('passar-ov'); if(ov) ov.remove(); }
+function abrirPassarNegocios(){
+  if(recusarSeConsulta()) return;
+  if(!podeGerenciar()){ aviso('Sem permissão','Só administrador ou gerente passa negócios para outro vendedor.'); return; }
+  fecharPassarNegocios();
+  const opcoes=function(l){ return '<option value="">Escolha…</option>'+l.map(function(v){ return '<option value="'+esc(v.u)+'">'+esc(v.n)+'</option>'; }).join(''); };
+  const todos=vendedoresConhecidos();
+  const comNegocio=todos.filter(function(v){ return negociosParaPassar(dados.oportunidades, v.u, true).length>0; });
+  const ov=document.createElement('div');
+  ov.id='passar-ov'; ov.className='overlay open'; ov.style.zIndex='270';
+  ov.innerHTML='<div class="modal" style="max-width:480px;height:auto"><div class="modal-head"><div class="modal-title">Passar negócios</div>'+
+    '<button class="x" onclick="fecharPassarNegocios()" title="Fechar">×</button></div><div class="modal-body">'+
+    '<div class="fg"><label for="passar-de">De quem</label><select id="passar-de" onchange="mostrarResumoPassar()">'+opcoes(comNegocio)+'</select></div>'+
+    '<div class="fg"><label for="passar-para">Para quem</label><select id="passar-para" onchange="mostrarResumoPassar()">'+opcoes(todos.filter(function(v){ return !v.outro; }))+'</select>'+
+      '<span class="dica">Não aparece? Marque “💼 Vende” no cadastro da pessoa no Portal.</span></div>'+
+    '<label class="marca" style="padding:6px 0"><input type="checkbox" id="passar-encerrados" onchange="mostrarResumoPassar()"> Passar também os fechados e perdidos</label>'+
+    '<div class="dica" style="font-size:12px;color:var(--gray-5);line-height:1.5">Se passar, as vendas antigas contam para a pessoa nova no Relatório e na meta.</div>'+
+    '<div id="passar-resumo" style="margin-top:12px;font-size:13.5px;line-height:1.6"></div>'+
+    '</div><div class="modal-foot"><button class="btn btn-outline" onclick="fecharPassarNegocios()">Cancelar</button>'+
+    '<button class="btn btn-teal" id="passar-ok" onclick="confirmarPassarNegocios()" disabled>Passar</button></div></div>';
+  document.body.appendChild(ov);
+  mostrarResumoPassar();
+}
+function escolhaPassar(){
+  const v=function(id){ return document.getElementById(id).value; };
+  return {de:v('passar-de'), para:v('passar-para'), encerrados:document.getElementById('passar-encerrados').checked};
+}
+function mostrarResumoPassar(){
+  const x=escolhaPassar(), cx=document.getElementById('passar-resumo'), b=document.getElementById('passar-ok');
+  const vao=negociosParaPassar(dados.oportunidades, x.de, x.encerrados);
+  const mesma=!!x.de && x.de===x.para;
+  b.disabled=!x.de || !x.para || mesma || !vao.length;
+  b.textContent=b.disabled?'Passar':'Passar '+contarNegocios(vao.length);
+  if(!x.de){ cx.textContent=''; return; }
+  if(mesma){ cx.textContent='Escolha duas pessoas diferentes.'; return; }
+  const abertos=vao.filter(function(o){ return tipoDe(o)==='aberta'; });
+  const vendas=abertos.filter(function(o){ return funilDoNegocio(o)==='vendas'; }).length;
+  const partes=['<b>'+abertos.length+'</b> em aberto ('+vendas+' em Vendas e '+(abertos.length-vendas)+' em Orçamentos)'];
+  const encerrados=negociosParaPassar(dados.oportunidades, x.de, true).length-negociosParaPassar(dados.oportunidades, x.de, false).length;
+  if(encerrados) partes.push('<b>'+encerrados+'</b> '+(encerrados===1?'fechado ou perdido':'fechados e perdidos')+(x.encerrados?'':' (não vão)'));
+  cx.innerHTML=partes.join('<br>');
+}
+async function confirmarPassarNegocios(){
+  const x=escolhaPassar();
+  if(!podeGerenciar() || !x.de || !x.para || x.de===x.para) return;
+  const nomeDe=nomeDoVendedor(x.de), nomePara=nomeDoVendedor(x.para);
+  const n=negociosParaPassar(dados.oportunidades, x.de, x.encerrados).length;
+  if(!n) return;
+  if(!await confirmarSistema('Passar '+contarNegocios(n)+' de '+nomeDe+' para '+nomePara+'?\n\nCada negócio fica com a anotação da troca. Não há um botão para desfazer tudo de uma vez.')) return;
+  let passou=0;
+  const ok=await alterar(function(base){
+    const vao=negociosParaPassar(base.oportunidades, x.de, x.encerrados);
+    if(!vao.length) return false;
+    vao.forEach(function(o){ passarNegocio(o, x.para, nomePara); });
+    passou=vao.length;
+  },function(){ return {acao:'passou negócios', alvo:'CRM · '+contarNegocios(passou), detalhe:nomeDe+' → '+nomePara+(x.encerrados?' · com fechados e perdidos':' · só em aberto')}; });
+  if(!ok) return;
+  fecharPassarNegocios();
+  renderCadastros();
+  preencherFiltroVendedor();
+  aviso('Negócios passados', contarNegocios(passou)+(passou===1?' agora está':' agora estão')+' com '+nomePara+'.');
+}
 
 // ---- IMPORTAR DO EVOLUTI (14/10/2026, so o administrador) ----
 // Le a pasta "evoluti-anexos" (Downloads): o _importacao-evoluti.json (montado a
@@ -6232,6 +6408,9 @@ function renderCadastros(){
       '<div style="display:flex;gap:6px;margin-top:8px"><input id="cad-nova-etapa-'+f+'" class="busca" placeholder="Nova coluna (ex.: '+(f==='vendas'?'Aguardando projeto':'Aguardando medida')+')"><button class="btn btn-outline" onclick="addEtapa(\''+f+'\')">Acrescentar</button></div>';
   };
   document.getElementById('cad-corpo').innerHTML=
+    '<div class="secao">Passar negócios para outro vendedor</div>'+
+    '<div class="dica" style="font-size:12.5px;color:var(--gray-5);line-height:1.5;margin-bottom:8px">Para quando alguém sai da equipe: passa todos os negócios de uma pessoa para outra de uma vez. Faça <b>antes</b> de desativar o usuário no Portal.</div>'+
+    '<button class="btn btn-outline btn-sm" onclick="abrirPassarNegocios()">👥 Passar negócios</button>'+
     FUNIS.map(function(x){ return htmlEtapasDoFunil(x.id); }).join('')+
 
     htmlListaSimples('Como o cliente chega até nós','origens','Nova origem (ex.: Feira)')+
