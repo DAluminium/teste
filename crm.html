@@ -325,6 +325,36 @@ table.tab tbody tr:hover{background:var(--teal-light)}
 .busca-cx .busca{width:100%;padding-left:32px}
 .painel .filtro{font-weight:600}
 table.tab th{background:#3B2416;color:#fff;border-bottom:0}
+/* Relatorio: bloco "Motivos de perda" (30/12/2026). --p = tamanho da barra (0 a 1). */
+table.tab.mp-tab,table.tab.mp-lista{min-width:0}
+.mp-tab{table-layout:fixed}
+table.tab.mp-tab th{font-size:12px;text-transform:none;letter-spacing:0}
+.mp-tab th:first-child{width:22%}
+table.tab.mp-tab td{vertical-align:middle;font-size:13px}
+.mp-medida{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.mp-medida i{flex:none;height:16px;border-radius:0 4px 4px 0;background:var(--teal-dark);width:calc((100% - var(--rotulo)) * var(--p))}
+.mp-medida small{font-size:12px;color:var(--gray-5)}
+.mp-un{display:none}
+.mp-tab.tem-escolha tr:not(.escolhido) .mp-medida i{opacity:.32}
+html[data-tema="escuro"] .mp-tab.tem-escolha tr:not(.escolhido) .mp-medida i{opacity:.5}
+.mp-tab tr.escolhido td{background:var(--teal-light)}
+.mp-tab tr.escolhido .mp-motivo{font-weight:700}
+.mp-fechar{border:0;background:none;color:var(--teal-dark);font:inherit;font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;padding:2px 4px}
+.mp-fechar:hover{text-decoration:underline}
+@media(max-width:760px){
+  .mp-tab,.mp-tab tbody,.mp-lista,.mp-lista tbody{display:block}
+  .mp-tab thead,.mp-lista thead{display:none}
+  .mp-tab tr{display:block;padding:9px 12px;border-bottom:1px solid #EEF0F2}
+  .mp-tab tr.escolhido{background:var(--teal-light)}
+  table.tab.mp-tab td{display:block;border:0;padding:2px 0;overflow-wrap:anywhere}
+  .mp-motivo{font-weight:600}
+  .mp-un{display:inline;font-weight:400}
+  .mp-lista tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 12px;border-bottom:1px solid #EEF0F2}
+  table.tab.mp-lista td{border:0;padding:0;overflow-wrap:anywhere}
+  .mp-lista td:nth-child(1){order:1}.mp-lista td:nth-child(4){order:2}
+  .mp-lista td:nth-child(2){order:3}.mp-lista td:nth-child(5){order:4}
+  .mp-lista td:nth-child(3){order:5}
+}
 /* Abas grandes, filtros legiveis, temperatura (prompt mestre do Vitor, 18/12/2026) */
 .abas-tela{display:flex;gap:10px;margin:0 0 14px}
 .aba-tela{flex:1 1 0;min-width:0;position:relative;display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 12px;background:#fff;border:1px solid #D5D8DD;border-radius:10px;font-family:inherit;text-align:left;cursor:pointer;color:var(--gray-6)}
@@ -4098,6 +4128,86 @@ function linhasDoRelatorio(){
     .filter(function(x){ return x.s.entrou || x.s.ganhou || x.s.perdeu; });
   return {p:p, base:base, noPeriodo:noPeriodo};
 }
+// ---- MOTIVOS DE PERDA (30/12/2026) ----
+// Regra pura: junta os negocios perdidos pelo campo "Motivo da perda". Mais
+// negocios primeiro; no empate, o maior valor. "Outro" e uma linha so (o texto
+// escrito fica na tabela "Negocios perdidos"). Sem valor soma zero.
+const SEM_MOTIVO_PERDA='Sem motivo informado';
+function agruparMotivosDePerda(perdidos){
+  const grupos=new Map();
+  let valorTotal=0;
+  perdidos.forEach(function(o){
+    const motivo=String(o.motivoPerda||'').trim()||SEM_MOTIVO_PERDA, valor=Number(o.valor)||0;
+    if(!grupos.has(motivo)) grupos.set(motivo,{motivo:motivo, valor:0, negocios:[]});
+    const g=grupos.get(motivo);
+    g.negocios.push(o); g.valor+=valor; valorTotal+=valor;
+  });
+  const linhas=Array.from(grupos.values()).sort(function(a,b){ return b.negocios.length-a.negocios.length || b.valor-a.valor; });
+  const maiorQtd=Math.max.apply(null,[0].concat(linhas.map(function(g){ return g.negocios.length; })));
+  const maiorValor=Math.max.apply(null,[0].concat(linhas.map(function(g){ return g.valor; })));
+  linhas.forEach(function(g){
+    g.barraQtd=maiorQtd?g.negocios.length/maiorQtd:0;
+    g.barraValor=maiorValor?g.valor/maiorValor:0;
+    g.pctQtd=Math.round(100*g.negocios.length/perdidos.length);
+    g.pctValor=valorTotal?Math.round(100*g.valor/valorTotal):0;
+  });
+  return {quantidade:perdidos.length, valor:valorTotal, linhas:linhas};
+}
+// Motivo aberto no bloco ('' = nenhum). So de tela: nao grava nada.
+let _motivoPerdaAberto='';
+function escolherMotivoPerda(motivo){
+  _motivoPerdaAberto=(motivo===_motivoPerdaAberto)?'':motivo;
+  render();
+}
+// A tela e redesenhada no clique: devolve o foco a quem usa o teclado.
+function teclaNoMotivoPerda(ev, el){
+  if(ev.key!=='Enter' && ev.key!==' ') return;
+  ev.preventDefault();
+  const motivo=el.dataset.motivo;
+  escolherMotivoPerda(motivo);
+  const volta=Array.from(document.querySelectorAll('.mp-motivo')).find(function(x){ return x.dataset.motivo===motivo; });
+  if(volta) volta.focus();
+}
+function htmlMotivosDePerda(perdidos){
+  const resumo=agruparMotivosDePerda(perdidos);
+  const reais=function(v){ return 'R$ '+Math.round(v).toLocaleString('pt-BR'); };
+  const negocios=function(n){ return n+' negócio'+(n===1?'':'s'); };
+  const cabeca=function(titulo, n, valor, extra){
+    return '<div class="bloco-head"><span><b>'+esc(titulo)+'</b> · '+negocios(n)+' · '+reais(valor)+'</span>'+(extra||'')+'</div>';
+  };
+  if(!resumo.quantidade) return '<div class="bloco rel-grupo">'+cabeca('Motivos de perda',0,0)+
+    '<div class="bloco-body" style="color:var(--gray-5);font-size:13px">Nenhum negócio perdido neste período.</div></div>';
+  const aberto=resumo.linhas.find(function(g){ return g.motivo===_motivoPerdaAberto; });
+  // rotulo = espaco guardado para os numeros, para nunca cortar.
+  const medida=function(barra, rotulo, texto, unidade, pct){
+    return '<td><div class="mp-medida" style="--rotulo:'+rotulo+'px;--p:'+barra.toFixed(4)+'"><i></i><span><b>'+texto+'</b>'+
+      (unidade?'<span class="mp-un"> '+unidade+'</span>':'')+' <small>'+pct+'%</small></span></div></td>';
+  };
+  let h='<div class="bloco rel-grupo">'+cabeca('Motivos de perda',resumo.quantidade,resumo.valor)+
+    '<table class="tab mp-tab'+(aberto?' tem-escolha':'')+'"><thead><tr><th>Motivo da perda</th><th>Negócios perdidos</th><th>Valor perdido</th></tr></thead><tbody>'+
+    resumo.linhas.map(function(g){
+      const n=g.negocios.length;
+      return '<tr'+(g===aberto?' class="escolhido"':'')+' data-motivo="'+esc(g.motivo)+'" onclick="escolherMotivoPerda(this.dataset.motivo)">'+
+        '<td><span class="mp-motivo" role="button" tabindex="0" aria-expanded="'+(g===aberto)+'" data-motivo="'+esc(g.motivo)+'" onkeydown="teclaNoMotivoPerda(event,this)" title="Ver os negócios perdidos por este motivo">'+esc(g.motivo)+'</span></td>'+
+        medida(g.barraQtd,130,n,n===1?'negócio':'negócios',g.pctQtd)+
+        medida(g.barraValor,165,reais(g.valor),'',g.pctValor)+'</tr>';
+    }).join('')+'</tbody></table></div>';
+  if(!aberto) return h;
+  // A lista do clique e so da tela (classe so-tela): nao sai no papel.
+  const lista=aberto.negocios.slice().sort(function(a,b){
+    return (Number(b.valor)||0)-(Number(a.valor)||0) || String(b.fechadoEm||'').localeCompare(String(a.fechadoEm||''));
+  });
+  const titulo=aberto.motivo===SEM_MOTIVO_PERDA?'Perdidos sem motivo informado':'Perdidos por '+aberto.motivo;
+  return h+'<div class="bloco so-tela">'+cabeca(titulo,lista.length,aberto.valor,'<button type="button" class="mp-fechar" onclick="escolherMotivoPerda(\'\')">Fechar</button>')+
+    '<table class="tab mp-lista"><thead><tr><th>Cliente</th><th>Origem</th><th>Vendedora</th><th style="text-align:right">Valor</th><th style="text-align:right" title="Dias desde a entrada no CRM até ser perdido">Período de negociação</th></tr></thead><tbody>'+
+    lista.map(function(o){
+      return '<tr data-id="'+esc(o.id)+'" onclick="abrirFicha(this.dataset.id)"><td><b>'+esc(o.cliente||'—')+'</b></td>'+
+        '<td>'+esc(textoDaOrigem(o)||'—')+'</td>'+
+        '<td>'+esc(o.vendedorNome||nomeDoVendedor(o.vendedor))+'</td>'+
+        '<td style="white-space:nowrap;text-align:right"><b>'+esc(textoDoValor(o,reais,'—'))+'</b></td>'+
+        '<td style="white-space:nowrap;text-align:right">'+esc(textoPeriodoNegociacao(o))+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
 function htmlRelatorio(){
   const r=linhasDoRelatorio(), p=r.p, np=r.noPeriodo;
   const soma=function(l,f){ return l.reduce(function(s,x){ return s+(f(x)||0); },0); };
@@ -4182,6 +4292,10 @@ function htmlRelatorio(){
         }).join('')+'</div>';
     }
   }
+
+  // Motivos de perda (30/12/2026): os mesmos negocios da tabela "Negocios
+  // perdidos" e o mesmo filtro de situacao. So em Vendas: Orcamentos nao tem perdido.
+  if(funilAtual==='vendas' && (!sit || sit==='perdido')) h+=htmlMotivosDePerda(perdidos.map(function(x){ return x.o; }));
 
   // Dentro de cada temperatura, maior valor primeiro. A data desempata.
   const porValor=function(a,b){ return (Number(b.valor)||0)-(Number(a.valor)||0); };
@@ -4531,6 +4645,9 @@ function imprimirRelatorio(){
     'table.tab thead{display:table-header-group}'+
     '.c-cli{width:19%}.c-tel{width:10%}.c-etapa{width:11%}.c-ctx{width:'+(RELATORIO_POR_ETAPA?37:26)+'%}.c-fu{width:7%}.c-dias{width:7%}.c-obs{width:'+(29-(MOSTRAR_FOLLOWUP?7:0)-(RELATORIO_DIAS_CRM?7:0))+'%}.c-vend{width:11%}.c-val{width:9%}.c-px{width:13%}.c-imp{width:11%}.c-mot{width:22%}.c-ori{width:22%}'+
     '.neg-linha{color:#444;font-size:8.5px;margin-top:1px}'+
+    '.mp-tab{table-layout:fixed}.mp-tab th:first-child{width:22%}.mp-un{display:none}'+
+    '.mp-medida{display:flex;align-items:center;gap:6px;white-space:nowrap}'+
+    '.mp-medida i{flex:none;height:9px;background:'+COBRE+';width:calc((100% - var(--rotulo)) * var(--p))}'+
     '.rel-ctx{max-width:none;min-width:0;line-height:1.4}'+
     '.rel-vazio{font-style:italic;color:#444}'+
     '.px-atrasado,.px-semdata,.px-hoje{color:#000;font-weight:600}'+
