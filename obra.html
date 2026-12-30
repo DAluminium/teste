@@ -129,8 +129,7 @@ html[data-tema="escuro"] .quadro-visoes button.ligado{background:#fffefd !import
 .q-faltam{margin-top:12px;font-size:13px;color:var(--gray-5)}
 .q-faltam b{color:var(--gray-6)}
 .q-faltam button{border:none;background:none;font:inherit;font-weight:700;color:var(--marca-txt);text-decoration:underline;cursor:pointer;padding:0}
-.fr-porque{font-size:12px;line-height:1.45;margin:6px 0 10px;padding:7px 10px;border-radius:6px;background:var(--gray-1,#f4f4f4);color:var(--gray-6,#333)}
-.fr-porque ul{margin:3px 0 0 16px;padding:0}.q-sit[title]{cursor:help}
+.q-sit[title]{cursor:help}
 .q-linhas{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .q-cab,.q-linha{display:grid;grid-template-columns:minmax(200px,1.6fr) minmax(240px,1.7fr) minmax(130px,.9fr) 150px;gap:14px;align-items:center}
 .q-cab{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gray-5);padding:0 14px 0 48px}
@@ -217,19 +216,73 @@ th.th-sit{width:30px;padding-left:6px;padding-right:6px;text-align:center}
 .com-msg{font-size:12.5px;margin-top:2px;white-space:pre-wrap;word-break:break-word}
 .com-feito{font-size:11.5px;color:var(--green);font-weight:700;margin-top:2px}
 .btn.minhas.ligado{background:var(--teal-dark);color:white;border-color:var(--teal-dark)}
-.ficha-resumo{border-left:5px solid var(--cor);background:var(--gray-1);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
-.fr-topo{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
-.fr-entrega{text-align:right}
-.fr-entrega strong{display:block;font-size:15px}
 .fr-trilha .trilha i{width:12px;height:12px}
 .fr-trilha .trilha i.agora{width:16px;height:16px}
 .fr-trilha-nomes{display:flex;justify-content:space-between;font-size:10px;color:var(--gray-4);margin-top:5px;gap:4px;text-transform:uppercase}
 .fr-trilha-nomes b{color:var(--gray-6)}
-.fr-fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;font-size:12px}
-.fr-fin div span{display:block;color:var(--gray-4);font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.05em}
-.fr-fin div strong{font-size:14px}
-.fr-barra{height:6px;background:var(--gray-3);border-radius:3px;overflow:hidden;margin-top:4px}
-.fr-barra i{display:block;height:100%;background:var(--green)}
+
+/* FICHA EM SEÇÕES (30/12/2026). As cores que mudam no escuro são as do html{}. */
+#ficha-ov .modal{width:min(720px,100%);height:min(92vh,800px);display:flex;flex-direction:column;overflow:hidden}
+#ficha-ov .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:18px}
+#ficha-ov .modal-foot{flex-shrink:0;position:relative}
+#ficha-ov .modal-foot #ficha-btn-excluir,#ficha-ov .modal-foot #ficha-btn-restaurar{margin-left:0}
+.fs-topo{flex-shrink:0;display:flex;align-items:center;gap:14px;padding:12px 16px;border-left:6px solid var(--cor)}
+.fs-quem{flex:1 1 auto;min-width:0}
+.fs-quem strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.fs-quem span{font-size:12.5px;font-weight:700;color:var(--marca-txt)}
+.fs-topo .q-sit{flex-shrink:0}
+.fs-entrega{flex-shrink:0;text-align:right}
+.fs-entrega strong{display:block;font-size:15px;white-space:nowrap}
+.fs-entrega span{font-size:12.5px;font-weight:700;color:var(--marca-txt)}
+.fs-topo .btn{flex-shrink:0}
+.fs-abas{flex-shrink:0;display:flex;padding:0 8px;background:var(--gray-1);border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);overflow-x:auto}
+.fs-aba{flex:1 0 auto;padding:12px 8px 10px;border:none;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--gray-5);cursor:pointer;white-space:nowrap;box-shadow:none}
+.fs-aba:hover{color:var(--marca-txt)}
+.fs-aba.ativa{color:var(--marca-txt);font-weight:700;box-shadow:inset 0 -3px 0 var(--marca-ic)}
+.fs-aba:focus-visible,.fs-abre summary:focus-visible,.aj:focus-visible{outline:2px solid var(--marca-ic);outline-offset:-2px}
+.fs-n{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;font-size:12px;text-align:center;background:var(--etq-fundo);color:var(--etq-texto)}
+.fs-secao{display:none}
+.fs-secao.ativa{display:block}
+.fs-secao .secao{border-top:none;padding-top:0;margin:18px 0 8px;font-size:12px;color:var(--gray-6)}
+.fs-secao .secao:first-child{margin-top:0}
+.fs-dupla{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.fs-dupla .fs-cx{height:100%}
+.fs-tres{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+.fs-metades{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fs-cx{border:1px solid var(--linha);border-radius:10px;padding:10px 14px;background:var(--gray-1);min-width:0}
+.fs-cx.preencher{border:1.5px solid var(--marca-ic);background:white}
+.fs-cx.preencher:focus-within{box-shadow:0 0 0 3px var(--etq-fundo)}
+.fs-cx label,.fs-rot{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--gray-5)}
+.fs-cx input{border:none;outline:none;background:transparent;padding:2px 0;font:inherit;font-size:20px;font-weight:700;color:var(--gray-6);width:100%;min-width:0}
+.fs-dias{display:flex;align-items:baseline;gap:6px;font-size:20px;font-weight:700}
+.fs-dias input{width:72px}
+@supports (field-sizing:content){.fs-dias input{field-sizing:content;width:auto!important;min-width:34px;max-width:110px}}
+.fs-dias span{white-space:nowrap}
+.fs-valor{font-size:20px;font-weight:700;padding:2px 0}
+.fs-sub{font-size:12.5px;color:var(--gray-5);line-height:1.4}
+.fs-sub.feita{color:var(--sit-risco-txt);font-weight:700}
+.fs-sub.ruim,.fs-entrega span.ruim,.fs-lista b.ruim{color:var(--atraso-txt);font-weight:700}
+.fr-trilha{margin:16px 2px 14px}
+.fs-lista>div{display:flex;justify-content:space-between;gap:14px;padding:4px 0;font-size:13.5px}
+.fs-lista b{text-align:right;overflow-wrap:anywhere;min-width:0}
+.fs-blocos{margin-top:12px}
+.fs-abre{border:1px solid var(--linha);border-radius:8px;background:var(--gray-1);font-size:12.5px;line-height:1.5;min-width:0}
+.fs-abre[open]{grid-column:1/-1}
+.fs-abre summary{padding:10px 12px;cursor:pointer;font-size:13.5px;font-weight:600}
+.fs-abre summary span{font-size:12px;font-weight:400}
+.fs-abre>div{padding:0 12px 10px}
+.fs-anexar{width:100%;padding:11px;border:1.5px solid var(--marca-ic);border-radius:8px;background:transparent;color:var(--marca-txt);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.fs-anexar:disabled{opacity:.6;cursor:default}
+#f-notificar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#f-notificar label{display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid var(--linha);border-radius:8px;font-size:13.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--gray-6);cursor:pointer}
+#f-notificar input{width:auto;flex:none;margin:0}
+/* A ajuda de cada campo abre no "?". Aviso de erro (.alerta, vermelho ou âmbar) fica sempre à vista. */
+.fs-nome{display:flex;align-items:center;gap:6px}
+.aj{width:16px;height:16px;padding:0;border-radius:50%;border:1px solid var(--marca-ic);background:transparent;color:var(--marca-txt);font:inherit;font-size:10.5px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0}
+.fg:not(:has(.dica:not(:empty):not(.alerta))) .aj{display:none}
+#ficha-ov .dica{display:none}
+#ficha-ov .dica.alerta,#ficha-ov .dica[style*="--red"],#ficha-ov .dica[style*="--amber"],#ficha-ov .ajuda-aberta .dica{display:block}
+#ficha-ov .falta{border-color:var(--atraso-txt);box-shadow:0 0 0 2px var(--atraso-txt)}
 
 /* CARTEIRA — a tabela no formato da planilha */
 .tabela-cx{background:white;border-radius:10px;box-shadow:var(--shadow);overflow-x:auto}
@@ -399,6 +452,17 @@ table.carteira tbody tr:hover{background:var(--teal-light)}
   .modal-body{flex:1 1 auto;overflow-y:auto;min-height:0}
   .modal-foot{flex-shrink:0;position:relative}
   .overlay{padding:0}
+  #ficha-ov .modal{height:100dvh;width:100%}
+  .fs-topo{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:10px 12px}
+  .fs-topo .fs-quem{order:1}.fs-topo .btn{order:2}.fs-topo .q-sit{order:3;justify-self:start}.fs-topo .fs-entrega{order:4}
+  .fs-abas{padding:0 2px}
+  .fs-aba{font-size:13px;padding:11px 6px 9px}
+  .fs-cx{padding:9px 10px}
+  .fs-cx input,.fs-dias,.fs-valor{font-size:17px}
+  .fs-dias input{width:52px}
+  .fs-blocos,#f-notificar{grid-template-columns:1fr}
+  #ficha-ov .modal-foot{padding:10px 8px;gap:6px}
+  #ficha-ov .modal-foot .btn{padding:9px 10px}
   .btn{padding:9px 14px}
   .btn-sm{padding:7px 11px}
 }
@@ -444,6 +508,7 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
   .topbar{top:30px !important;background:#B9770E !important}
   .login-screen,.bloqueio{padding-top:30px}
   html.dentro-do-portal #faixa-teste{display:none}
+  @media(max-width:640px){html:not(.dentro-do-portal) #ficha-ov .modal{margin-top:30px;height:calc(100dvh - 30px);max-height:none}}
   html.dentro-do-portal body{padding-top:0}
   html.dentro-do-portal .topbar{top:0 !important}
   html.dentro-do-portal .login-screen,html.dentro-do-portal .bloqueio{padding-top:0}
@@ -560,174 +625,227 @@ catch(e){ document.documentElement.classList.add('dentro-do-portal'); }
   </div>
 </div>
 
-<!-- FICHA DO CONTRATO -->
+<!-- FICHA DO CONTRATO em 6 seções (30/12/2026, pedido do Vitor). Topo, abas e
+     rodapé parados; só a seção rola. Trocar de seção só esconde: todos os
+     campos continuam na tela, e o Salvar lê todos de uma vez. -->
 <div class="overlay" id="ficha-ov">
   <div class="modal">
-    <div class="modal-head">
-      <div class="modal-title" id="ficha-titulo">Contrato</div>
-      <button class="btn btn-outline btn-sm" onclick="fecharFicha()">Fechar</button>
+    <div class="fs-topo" id="ficha-topo">
+      <div class="fs-quem"><strong id="ft-cliente">Contrato</strong><span id="ft-ct"></span></div>
+      <span class="q-sit" id="ft-situacao"></span>
+      <div class="fs-entrega"><strong id="ft-entrega"></strong><span id="ft-dias"></span></div>
+      <button class="btn btn-outline" onclick="pedirParaFecharFicha()">Fechar</button>
     </div>
-    <div class="modal-body">
-      <!-- Resumo da obra: situação, entrega, etapa e financeiro (17/12/2026).
-           Montado por desenharResumoDaFicha(), sempre do que está na tela. -->
-      <div class="ficha-resumo" id="ficha-resumo" style="display:none"></div>
-      <div class="ficha-comunicacao" id="ficha-comunicacao"></div>
-      <div class="secao">Identificação</div>
-      <div class="form-grid" id="f-grid-ident">
-        <div class="fg"><label>Contrato (CT) <span style="color:var(--red)">*</span></label><input id="f-ct" placeholder="Ex.: 0073"></div>
-        <div class="fg"><label>Ano <span style="color:var(--red)">*</span></label><input id="f-ano" inputmode="numeric" placeholder="Ex.: 2026"></div>
-        <div class="fg span2"><label>Cliente / Obra <span style="color:var(--red)">*</span></label><input id="f-cliente" placeholder="Ex.: CONDOMINIO RESIDENCIAL RIO DE JANEIRO II" list="lista-cli-crm" autocomplete="off" oninput="aplicarClienteCrm()" onchange="aplicarClienteCrm()"><datalist id="lista-cli-crm"></datalist><span id="f-cliente-dica" style="display:none;font-size:11.5px;margin-top:4px;line-height:1.4"></span></div>
-        <div class="fg"><label>Coordenador</label><input id="f-coord" list="lista-coord" placeholder="Ex.: Jefersson"></div>
-        <div class="fg"><label>Responsável comercial</label><input id="f-respcom" list="lista-respcom" placeholder="Ex.: Aretusa"></div>
-        <div class="fg"><label>Cidade</label><input id="f-cidade" list="lista-cidade" placeholder="Ex.: PORTO VELHO - RO"></div>
-        <div class="fg"><label>Condomínio / Local</label><input id="f-condominio" list="lista-condominio" placeholder="Ex.: COND. VERANA"></div>
-      </div>
+    <div class="fs-abas" role="tablist" aria-label="Seções da ficha">
+      <button type="button" role="tab" class="fs-aba" data-secao="resumo" onclick="abrirSecaoDaFicha('resumo')">Resumo</button>
+      <button type="button" role="tab" class="fs-aba" data-secao="obra" onclick="abrirSecaoDaFicha('obra')">Obra</button>
+      <button type="button" role="tab" class="fs-aba" data-secao="prazos" onclick="abrirSecaoDaFicha('prazos')">Prazos</button>
+      <button type="button" role="tab" class="fs-aba" data-secao="contrato" id="aba-contrato" onclick="abrirSecaoDaFicha('contrato')">Contrato</button>
+      <button type="button" role="tab" class="fs-aba" data-secao="anexos" onclick="abrirSecaoDaFicha('anexos')">Anexos <span class="fs-n" id="n-anexos">0</span></button>
+      <button type="button" role="tab" class="fs-aba" data-secao="avisos" onclick="abrirSecaoDaFicha('avisos')">Avisos</button>
+    </div>
+    <div class="modal-body" id="ficha-corpo">
 
-      <div class="secao">Situação</div>
-      <div class="form-grid" id="f-grid-situacao">
-        <div class="fg"><label>Status</label><select id="f-status" onchange="recalcular()"></select></div>
-        <div class="fg"><label>Revisão do projeto</label><select id="f-revisao"></select></div>
-      </div>
-
-      <div class="secao">Prazos</div>
-      <div class="form-grid" id="f-grid-prazos">
-        <div class="fg"><label>Fechamento</label><input type="date" id="f-fechamento" onchange="recalcular()"></div>
-        <div class="fg"><label>Prazo de material (dias úteis para chegar)</label><input type="number" min="0" id="f-prazomat" oninput="recalcular()" placeholder="Ex.: 30">
-          <span class="dica" id="d-limite"></span></div>
-        <div class="fg"><label>Medição</label>
-          <select id="f-medicaosit" onchange="mudouSituacaoMedicao()">
-            <option value="prevista">Prevista</option>
-            <option value="realizada">Realizada</option>
-          </select></div>
-        <div class="fg"><label>Data da medição</label><input type="date" id="f-medicaodata" onchange="recalcular()">
-          <span class="dica" id="d-medicaofeita"></span><span class="dica" id="d-medicaotrava"></span></div>
-        <div class="fg"><label>Dias de produção (úteis)</label><input type="number" min="0" id="f-diasprod" oninput="recalcular()" placeholder="Ex.: 30"></div>
-        <div class="fg"><label>Projeção de entrada na obra <span class="calc">calculada</span></label><input type="date" id="f-projentrada" readonly tabindex="-1">
-          <span class="dica" id="d-projentrada"></span></div>
-        <div class="fg"><label>Dias de instalação (úteis)</label><input type="number" min="0" id="f-diasinst" oninput="recalcular()" placeholder="Ex.: 15"></div>
-        <div class="fg"><label>Entrega <span class="calc">calculada</span></label><input type="date" id="f-entrega" readonly tabindex="-1">
-          <span class="dica" id="d-entrega"></span></div>
-      </div>
-      <div id="f-medicoes" class="caixa" style="display:none;margin-top:10px"></div>
-      <div id="f-historico-prazo" class="caixa" style="display:none;margin-top:10px"></div>
-
-      <!-- PENDÊNCIA (29/12/2026): aparece em Instalando, em Pendência ou quando
-           já há algo preenchido. Campos novos e opcionais. -->
-      <div id="f-pendencia" style="display:none">
-      <div class="secao">Pendência</div>
-      <div class="form-grid">
-        <div class="fg"><label>Instalada em</label><input type="date" id="f-instaladaem" onchange="recalcular()">
-          <span class="dica">Preenchida, a obra fica em Pendências até ser finalizada.</span></div>
-        <div class="fg"><label>Resolver até</label><input type="date" id="f-pendate" onchange="recalcular()"></div>
-        <div class="fg"><label>Quem resolve</label><input id="f-pendquem" maxlength="80" oninput="desenharResumoDaFicha()" placeholder="Ex.: equipe de instalação"></div>
-        <div class="fg span2"><label>O que falta resolver</label><textarea id="f-pendoque" maxlength="500" oninput="desenharResumoDaFicha()" placeholder="Ex.: trocar um vidro da fachada"></textarea></div>
-      </div>
-      </div>
-
-      <div class="secao">Esquadrias</div>
-      <div class="form-grid" id="f-grid-esquadrias">
-        <div class="fg span2"><label>Linhas</label><input id="f-linhas" placeholder="Ex.: SUPREMA | GOLD | ATLANTA"><span class="dica">Separe com barra vertical, como na planilha.</span></div>
-        <div class="fg"><label>Cores</label><input id="f-cores" placeholder="Ex.: PRETO FOSCO"></div>
-        <div class="fg"><label>Vidros</label><input id="f-vidros" placeholder="Ex.: TEMP. INCOLOR 6 MM"></div>
-        <div class="fg"><label>Peças</label><input type="number" min="0" id="f-pecas" placeholder="Ex.: 21"></div>
-        <!-- m² e peso: campos novos em 17/12/2026 (pedido do Vitor). Opcionais. -->
-        <div class="fg"><label>M²</label><input type="number" min="0" step="0.01" id="f-m2" placeholder="Ex.: 42,5"></div>
-        <div class="fg"><label>Peso (kg)</label><input type="number" min="0" step="0.01" id="f-peso" placeholder="Ex.: 310"></div>
-      </div>
-
-      <!-- CONTRATO — o que os 4 modelos de contrato pedem e a carteira nao
-           tinha. Fica na ficha da obra porque o "Nº do Pedido" impresso E o
-           CT: 0073, 0006, 0023 nos contratos do Ander. -->
-      <div class="secao" id="f-secao-contrato">Contrato</div>
-      <div class="aviso" style="margin-bottom:10px">Preencha aqui os dados <strong>deste cliente</strong> e clique em <strong>Gerar contrato</strong>, no rodapé. O texto das cláusulas é o mesmo para todos e fica no botão <strong>Contrato</strong>, no topo da tela.</div>
-      <div class="form-grid" id="f-grid-contrato">
-        <div class="fg span2"><label>Modelo do contrato</label>
-          <select id="f-ctr-modelo" onchange="trocarModeloNaFicha()"></select>
-          <span class="dica" id="d-ctr-modelo"></span></div>
-        <div class="fg span2"><label>Empresa que assina</label>
-          <select id="f-ctr-empresa"></select>
-          <span class="dica">Sai no alto, no Manual de Uso e na assinatura. A lista vem do botão Contrato, no topo.</span></div>
-        <div class="fg"><label>Nº do pedido no contrato</label><input id="f-ctr-numero" placeholder="Ex.: 0073 ou PORMADE/5">
-          <span class="dica">Em branco, sai o CT com 4 dígitos.</span></div>
-        <div class="fg"><label>Nº da proposta comercial</label><input id="f-ctr-proposta" placeholder="Ex.: ORC-26-03-0023_RV8">
-          <span class="dica">Como está no alto da proposta. O contrato cita este número.</span></div>
-        <div class="fg span2"><label>Nome do contratante (quem assina)</label><input id="f-ctr-nome" placeholder="Em branco: o Cliente / Obra da identificação">
-          <span class="dica">Só preencha se quem assina for diferente do nome da obra — ex.: obra "Condomínio Jequitibá", contratante "L.N.R HOLDING LTDA".</span></div>
-        <div class="fg"><label>CPF / CNPJ do cliente</label><input id="f-ctr-doc" placeholder="Ex.: 000.000.000-00"></div>
-        <div class="fg span2"><label>Endereço do cliente</label><input id="f-ctr-endereco" placeholder="Rua, número, bairro, CEP"></div>
-        <div class="fg"><label>Cidade/UF do cliente</label><input id="f-ctr-cidadeuf" placeholder="Ex.: Porto Velho/RO">
-          <span class="dica">Em branco, usa a Cidade da identificação.</span></div>
-        <div class="fg"><label>Contato do cliente</label><input id="f-ctr-contato" placeholder="Ex.: (69) 9 0000-0000"></div>
-        <div class="fg span2"><label>E-mail do cliente</label><input id="f-ctr-email" placeholder="Ex.: cliente@email.com"></div>
-        <div class="fg"><label>Valor total (R$)</label><input type="number" step="0.01" min="0" id="f-ctr-valor" oninput="mostrarValorPorExtenso()" placeholder="Ex.: 59000">
-          <span class="dica" id="d-ctr-valor"></span></div>
-        <div class="fg"><label>Custo de material previsto (R$)</label><input type="number" step="0.01" min="0" id="f-ctr-custo" oninput="mostrarCustoPrevisto()" placeholder="Ex.: 23000">
-          <span class="dica" id="d-ctr-custo"></span><span class="dica" id="d-ctr-gasto"></span></div>
-        <div class="fg"><label>Data do contrato</label><input type="date" id="f-ctr-data"></div>
-        <div class="fg"><label>Prazo (dias)</label><input type="number" min="0" id="f-ctr-prazodias" placeholder="Ex.: 30"></div>
-        <div class="fg"><label>Os dias são</label>
-          <select id="f-ctr-prazotipo"><option value="úteis">úteis</option><option value="corridos">corridos</option></select></div>
-        <div class="fg span2"><label>Forma de pagamento</label>
-          <textarea id="f-ctr-pagamento" placeholder="Ex.: R$ 29.000,00 de entrada via pix em 25/08/2026 e R$ 30.000,00 em 5 vezes no boleto, 30/60/90/120/150 dias."></textarea>
-          <span class="dica">Vai para o contrato exatamente como estiver escrito aqui.</span></div>
-        <div class="fg"><label>Orçamentista responsável</label><input id="f-ctr-orcamentista" placeholder="Em branco: o do cadastro"></div>
-        <div class="fg"><label>Consultor(a) de vendas</label><input id="f-ctr-consultor" placeholder="Em branco: o responsável comercial"></div>
-        <div class="fg span2" id="f-ctr-objeto-grupo" style="display:none"><label>O que está sendo contratado</label>
-          <input id="f-ctr-objeto" placeholder="Ex.: corrimão em inox">
-          <span class="dica">Entra no texto da cláusula do objeto.</span></div>
-      </div>
-      <div class="form-grid" id="f-ctr-campos"></div>
-
-      <div class="secao">Observações</div>
-      <div class="form-grid">
-        <div class="fg span2"><textarea id="f-obs" placeholder="Anotações do contrato"></textarea></div>
-      </div>
-
-      <!-- CAMPOS EXTRAS — as colunas que o Ander criar pela tela de Cadastros.
-           A seção inteira só aparece quando existe algum campo cadastrado;
-           módulo sem campo extra não mostra um título vazio. -->
-      <div class="secao" id="f-extras-titulo" style="display:none">Outros campos</div>
-      <div class="form-grid" id="f-extras"></div>
-
-      <!-- ANEXOS — contrato, proposta, projeto, medição, ART, nota, foto.
-           O arquivo sobe para o serviço de arquivos e a ficha guarda só o
-           endereço dele. O rótulo diz o que é o arquivo sem precisar abrir. -->
-      <div class="secao">Anexos</div>
-      <div class="form-grid">
-        <div class="fg"><label>Pedidos no Compras</label><select id="f-compras-agrupamento"><option value="juntas">Todas as listas em um pedido</option><option value="separadas">Pedidos separados por tipo de material</option><option value="porlista">Um pedido para cada lista</option></select><span class="dica">Escolha antes de anexar. Vale para listas ainda não enviadas; pedidos existentes são mantidos.</span></div>
-        <div class="fg"><label>Rótulo do próximo anexo</label><select id="f-doc-tipo"></select><span class="dica">Listas de material de perfil alumínio, acessórios e vidro seguem automaticamente para Compras após salvar o anexo.</span></div>
-        <div class="fg"><label>Arquivo</label>
-          <input type="file" id="f-doc-arq" multiple onchange="anexarDoc(event)" style="display:none">
-          <button type="button" class="btn btn-outline" id="f-doc-btn" onclick="document.getElementById('f-doc-arq').click()">📎 Anexar arquivo</button>
-          <span class="dica">Dá para escolher vários de uma vez: aí você diz o rótulo de cada um.</span>
-          <span class="dica" id="f-doc-status"></span>
+      <!-- 1. RESUMO: montado por desenharResumoDaFicha(), sempre do que está na tela. -->
+      <div class="fs-secao" data-secao="resumo">
+        <div class="secao">Preencher</div>
+        <div class="fs-dupla">
+          <div class="fs-cx preencher">
+            <label for="f-medicao">Previsão de medição</label>
+            <input type="date" id="f-medicao" oninput="recalcular()">
+            <div class="fs-sub" id="r-medicao"></div>
+          </div>
+          <div class="fs-cx preencher">
+            <label for="f-prazomat">Prazo de material</label>
+            <div class="fs-dias"><input type="number" min="0" id="f-prazomat" oninput="recalcular()" placeholder="0"><span>dias úteis</span></div>
+            <div class="fs-sub" id="r-material"></div>
+          </div>
+        </div>
+        <div class="secao">Acompanhar</div>
+        <div class="fs-dupla">
+          <div class="fs-cx">
+            <div class="fs-rot">Início da fabricação <span class="calc">calculada</span></div>
+            <div class="fs-valor" id="r-inicio"></div>
+            <div class="fs-sub" id="r-inicio-sub"></div>
+          </div>
+          <div class="fs-cx">
+            <div class="fs-rot">Entrega <span class="calc">calculada</span></div>
+            <div class="fs-valor" id="r-entrega"></div>
+            <div class="fs-sub" id="r-entrega-sub"></div>
+            <!-- A data calculada que o Salvar lê. -->
+            <input type="hidden" id="f-entrega">
+          </div>
+        </div>
+        <div class="fr-trilha" id="r-trilha"></div>
+        <div class="fs-cx fs-lista" id="r-lista"></div>
+        <div class="secao">Observações</div>
+        <div class="fg"><textarea id="f-obs" aria-label="Observações" placeholder="Anotações da obra"></textarea></div>
+        <div class="fs-dupla fs-blocos">
+          <details class="fs-abre"><summary>Detalhes da Fábrica</summary><div id="f-fabrica">Carregando a Fábrica...</div></details>
+          <details class="fs-abre"><summary>Compras do contrato <span id="n-compras"></span></summary><div id="f-compras">Carregando as compras...</div></details>
         </div>
       </div>
-      <div id="ficha-docs" style="display:flex;flex-direction:column;gap:6px;margin:8px 0 0"></div>
 
-      <!-- AVISAR E PEDIR — mesmo desenho do Compras. O bloco só aparece se
-           houver alguém com WhatsApp cadastrado. -->
-      <div class="secao">Avisar alguém</div>
-      <div id="notif-group" style="display:none;background:#FFF8E1;border:1px solid #FFE082;border-radius:10px;padding:10px 12px">
-        <label style="color:#8D6E00;font-weight:600;font-size:12px">📲 Notificar via WhatsApp</label>
-        <div id="f-notificar" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px"></div>
-        <div class="dica" style="color:#8D6E00;margin-top:4px">Marque quem deve ser avisado. Ao salvar, o WhatsApp abre com a mensagem pronta — você confere e aperta enviar.</div>
-        <div id="pedido-status" style="display:none;margin-top:8px"></div>
-        <label style="color:#8D6E00;font-weight:600;font-size:12px;margin-top:10px;display:block">📋 O que você está pedindo <span style="font-weight:400;font-size:11px">(opcional)</span></label>
-        <textarea id="f-pedido" rows="3" placeholder="Ex: medir os vãos da sacada" style="width:100%;margin-top:6px;box-sizing:border-box"></textarea>
-        <div class="dica" style="color:#8D6E00;margin-top:4px">Se escrever aqui, a obra fica <strong>aguardando confirmação</strong> de quem foi marcado. Na carteira aparece o botão de cobrar, e quem recebeu aperta "Já fiz".</div>
+      <!-- 2. OBRA -->
+      <div class="fs-secao" data-secao="obra">
+        <div class="secao">Identificação</div>
+        <div class="form-grid" id="f-grid-ident">
+          <div class="fg"><label>Contrato (CT) <span style="color:var(--red)">*</span></label><input id="f-ct" oninput="desenharResumoDaFicha()" placeholder="Ex.: 0073"></div>
+          <div class="fg"><label>Ano <span style="color:var(--red)">*</span></label><input id="f-ano" inputmode="numeric" placeholder="Ex.: 2026"></div>
+          <div class="fg span2"><label>Cliente / Obra <span style="color:var(--red)">*</span></label><input id="f-cliente" placeholder="Ex.: CONDOMINIO RESIDENCIAL RIO DE JANEIRO II" list="lista-cli-crm" autocomplete="off" oninput="aplicarClienteCrm();desenharResumoDaFicha()" onchange="aplicarClienteCrm()"><datalist id="lista-cli-crm"></datalist><span id="f-cliente-dica" style="display:none;font-size:11.5px;margin-top:4px;line-height:1.4"></span></div>
+          <div class="fg"><label>Coordenador</label><input id="f-coord" list="lista-coord" placeholder="Ex.: Jefersson"></div>
+          <div class="fg"><label>Responsável comercial</label><input id="f-respcom" list="lista-respcom" placeholder="Ex.: Aretusa"></div>
+          <div class="fg"><label>Cidade</label><input id="f-cidade" list="lista-cidade" placeholder="Ex.: PORTO VELHO - RO"></div>
+          <div class="fg"><label>Condomínio / Local</label><input id="f-condominio" list="lista-condominio" placeholder="Ex.: COND. VERANA"></div>
+        </div>
+        <div class="secao">Esquadrias</div>
+        <div class="form-grid" id="f-grid-esquadrias">
+          <div class="fg span2"><label>Linhas</label><input id="f-linhas" placeholder="Ex.: SUPREMA | GOLD | ATLANTA"><span class="dica">Separe com barra vertical, como na planilha.</span></div>
+          <div class="fg"><label>Cores</label><input id="f-cores" placeholder="Ex.: PRETO FOSCO"></div>
+          <div class="fg"><label>Vidros</label><input id="f-vidros" placeholder="Ex.: TEMP. INCOLOR 6 MM"></div>
+          <div class="fs-tres">
+            <div class="fg"><label>Peças</label><input type="number" min="0" id="f-pecas" placeholder="Ex.: 21"></div>
+            <!-- m² e peso: campos novos em 17/12/2026 (pedido do Vitor). Opcionais. -->
+            <div class="fg"><label>M²</label><input type="number" min="0" step="0.01" id="f-m2" placeholder="Ex.: 42,5"></div>
+            <div class="fg"><label>Peso (kg)</label><input type="number" min="0" step="0.01" id="f-peso" placeholder="Ex.: 310"></div>
+          </div>
+        </div>
+        <!-- CAMPOS EXTRAS — as colunas que o Ander criar pela tela de Cadastros.
+             A seção inteira só aparece quando existe algum campo cadastrado;
+             módulo sem campo extra não mostra um título vazio. -->
+        <div class="secao" id="f-extras-titulo" style="display:none">Outros campos</div>
+        <div class="form-grid" id="f-extras"></div>
       </div>
 
-      <div class="secao">Nos outros módulos</div>
-      <div id="f-fabrica" class="caixa" style="margin-bottom:10px">Carregando a Fábrica...</div>
-      <div id="f-compras" class="caixa">Carregando as compras...</div>
+      <!-- 3. PRAZOS -->
+      <div class="fs-secao" data-secao="prazos">
+        <div class="secao">Situação</div>
+        <div class="form-grid" id="f-grid-situacao">
+          <div class="fg"><label>Status</label><select id="f-status" onchange="recalcular()"></select></div>
+          <div class="fg"><label>Revisão do projeto</label><select id="f-revisao"></select></div>
+        </div>
+        <div class="secao">Datas e dias</div>
+        <div class="form-grid" id="f-grid-prazos">
+          <div class="fg"><label>Fechamento</label><input type="date" id="f-fechamento" oninput="recalcular()"></div>
+          <div class="fg"><label>Medição realizada</label><input type="date" id="f-medicaofeita" oninput="recalcular()">
+            <span class="dica" id="d-medicaofeita"></span><span class="dica" id="d-medicaotrava"></span></div>
+          <div class="fg"><label>Dias de produção</label><input type="number" min="0" id="f-diasprod" oninput="recalcular()" placeholder="Ex.: 30"><span class="dica">Em dias úteis.</span></div>
+          <div class="fg"><label>Dias de instalação</label><input type="number" min="0" id="f-diasinst" oninput="recalcular()" placeholder="Ex.: 15"><span class="dica">Em dias úteis.</span></div>
+          <div class="fg"><label>Projeção de entrada <span class="calc">calculada</span></label><input type="date" id="f-projentrada" readonly tabindex="-1">
+            <span class="dica" id="d-projentrada"></span></div>
+          <div class="fg"><label>Iniciar compra até <span class="calc">calculada</span></label><input type="date" id="f-limite" readonly tabindex="-1">
+            <span class="dica" id="d-limite"></span></div>
+        </div>
+        <!-- PENDÊNCIA (29/12/2026): aparece em Instalando, em Pendência ou quando
+             já há algo preenchido. Campos novos e opcionais. -->
+        <div class="secao">Pendência</div>
+        <div class="fs-sub" id="f-pendencia-vazia">Os campos aparecem quando a obra está em Instalando ou em Pendência.</div>
+        <div class="form-grid" id="f-pendencia" style="display:none">
+          <div class="fg"><label>Instalada em</label><input type="date" id="f-instaladaem" oninput="recalcular()">
+            <span class="dica">Preenchida, a obra fica em Pendências até ser finalizada.</span></div>
+          <div class="fg"><label>Resolver até</label><input type="date" id="f-pendate" oninput="recalcular()"></div>
+          <div class="fg span2"><label>Quem resolve</label><input id="f-pendquem" maxlength="80" oninput="desenharResumoDaFicha()" placeholder="Ex.: equipe de instalação"></div>
+          <div class="fg span2"><label>O que falta resolver</label><textarea id="f-pendoque" maxlength="500" oninput="desenharResumoDaFicha()" placeholder="Ex.: trocar um vidro da fachada"></textarea></div>
+        </div>
+        <div class="secao">Históricos</div>
+        <div class="fs-dupla fs-blocos">
+          <details class="fs-abre"><summary>Medições <span id="n-medicoes"></span></summary><div id="f-medicoes"></div></details>
+          <details class="fs-abre"><summary>Prazo e etapa <span id="n-historico"></span></summary><div id="f-historico-prazo"></div></details>
+        </div>
+        <div id="f-quem" style="font-size:11.5px;color:var(--gray-4);margin-top:12px;line-height:1.5"></div>
+      </div>
 
-      <div id="f-quem" style="font-size:11.5px;color:var(--gray-4);margin-top:12px;line-height:1.5"></div>
+      <!-- 4. CONTRATO — o que os 4 modelos de contrato pedem e a carteira nao
+           tinha. Fica na ficha da obra porque o "Nº do Pedido" impresso E o
+           CT: 0073, 0006, 0023 nos contratos do Ander. -->
+      <div class="fs-secao" data-secao="contrato" id="f-secao-contrato">
+        <div class="secao">Modelo</div>
+        <div class="form-grid">
+          <div class="fg"><label>Modelo do contrato</label>
+            <select id="f-ctr-modelo" onchange="trocarModeloNaFicha()"></select>
+            <span class="dica" id="d-ctr-modelo"></span>
+            <span class="dica">Preencha nesta seção os dados <strong>deste cliente</strong> e clique em <strong>Gerar contrato</strong>, no rodapé. O texto das cláusulas é o mesmo para todos e fica no botão <strong>Contrato</strong>, no topo da tela.</span></div>
+          <div class="fg"><label>Empresa que assina</label>
+            <select id="f-ctr-empresa"></select>
+            <span class="dica">Sai no alto, no Manual de Uso e na assinatura. A lista vem do botão Contrato, no topo.</span></div>
+          <div class="fg"><label>Nº do pedido</label><input id="f-ctr-numero" placeholder="Ex.: 0073 ou PORMADE/5">
+            <span class="dica">Em branco, sai o CT com 4 dígitos.</span></div>
+          <div class="fg"><label>Nº da proposta</label><input id="f-ctr-proposta" placeholder="Ex.: ORC-26-03-0023_RV8">
+            <span class="dica">Como está no alto da proposta. O contrato cita este número.</span></div>
+          <div class="fg span2" id="f-ctr-objeto-grupo" style="display:none"><label>O que está sendo contratado</label>
+            <input id="f-ctr-objeto" placeholder="Ex.: corrimão em inox">
+            <span class="dica">Entra no texto da cláusula do objeto.</span></div>
+        </div>
+        <div class="form-grid" id="f-ctr-campos"></div>
+        <div class="secao">Cliente</div>
+        <div class="form-grid">
+          <div class="fg"><label>Nome do contratante</label><input id="f-ctr-nome" placeholder="Em branco: o Cliente / Obra">
+            <span class="dica">É quem assina. Só preencha se for diferente do nome da obra — ex.: obra "Condomínio Jequitibá", contratante "L.N.R HOLDING LTDA".</span></div>
+          <div class="fg"><label>CPF / CNPJ</label><input id="f-ctr-doc" placeholder="Ex.: 000.000.000-00"></div>
+          <div class="fg"><label>Endereço</label><input id="f-ctr-endereco" placeholder="Rua, número, bairro, CEP"></div>
+          <div class="fg"><label>Cidade/UF</label><input id="f-ctr-cidadeuf" placeholder="Ex.: Porto Velho/RO">
+            <span class="dica">Em branco, usa a Cidade da identificação.</span></div>
+          <div class="fg"><label>Contato</label><input id="f-ctr-contato" placeholder="Ex.: (69) 9 0000-0000"></div>
+          <div class="fg"><label>E-mail</label><input id="f-ctr-email" placeholder="Ex.: cliente@email.com"></div>
+        </div>
+        <div class="secao">Valores e pagamento</div>
+        <div class="form-grid" id="f-grid-contrato">
+          <div class="fg"><label>Valor total (R$)</label><input type="number" step="0.01" min="0" id="f-ctr-valor" oninput="mostrarValorPorExtenso()" placeholder="Ex.: 59000">
+            <span class="dica" id="d-ctr-valor"></span></div>
+          <div class="fg"><label>Custo de material previsto (R$)</label><input type="number" step="0.01" min="0" id="f-ctr-custo" oninput="mostrarCustoPrevisto()" placeholder="Ex.: 23000">
+            <span class="dica" id="d-ctr-custo"></span><span class="dica" id="d-ctr-gasto"></span></div>
+          <div class="fg"><label>Data do contrato</label><input type="date" id="f-ctr-data"></div>
+          <div class="fs-metades">
+            <div class="fg"><label>Prazo (dias)</label><input type="number" min="0" id="f-ctr-prazodias" placeholder="Ex.: 30"></div>
+            <div class="fg"><label>Os dias são</label>
+              <select id="f-ctr-prazotipo"><option value="úteis">úteis</option><option value="corridos">corridos</option></select></div>
+          </div>
+          <div class="fg span2"><label>Forma de pagamento</label>
+            <textarea id="f-ctr-pagamento" placeholder="Ex.: R$ 29.000,00 de entrada via pix em 25/08/2026 e R$ 30.000,00 em 5 vezes no boleto, 30/60/90/120/150 dias."></textarea>
+            <span class="dica">Vai para o contrato exatamente como estiver escrito aqui.</span></div>
+          <div class="fg"><label>Orçamentista responsável</label><input id="f-ctr-orcamentista" placeholder="Em branco: o do cadastro"></div>
+          <div class="fg"><label>Consultor(a) de vendas</label><input id="f-ctr-consultor" placeholder="Em branco: o responsável comercial"></div>
+        </div>
+      </div>
+
+      <!-- 5. ANEXOS — contrato, proposta, projeto, medição, ART, nota, foto.
+           O arquivo sobe para o serviço de arquivos e a ficha guarda só o
+           endereço dele. O rótulo diz o que é o arquivo sem precisar abrir. -->
+      <div class="fs-secao" data-secao="anexos">
+        <div class="secao">Anexar</div>
+        <div class="form-grid">
+          <div class="fg"><label>Pedidos no Compras</label><select id="f-compras-agrupamento"><option value="juntas">Todas as listas em um pedido</option><option value="separadas">Pedidos separados por tipo de material</option><option value="porlista">Um pedido para cada lista</option></select><span class="dica">Escolha antes de anexar. Vale para listas ainda não enviadas; pedidos existentes são mantidos.</span></div>
+          <div class="fg"><label>Rótulo do próximo anexo</label><select id="f-doc-tipo"></select><span class="dica">Listas de material de perfil alumínio, acessórios e vidro seguem automaticamente para Compras após salvar o anexo.</span></div>
+          <div class="fg span2">
+            <input type="file" id="f-doc-arq" multiple onchange="anexarDoc(event)" style="display:none">
+            <button type="button" class="fs-anexar" id="f-doc-btn" title="Dá para escolher vários de uma vez: aí você diz o rótulo de cada um." onclick="document.getElementById('f-doc-arq').click()">+ Anexar arquivo</button>
+            <span class="fs-sub" id="f-doc-status"></span>
+          </div>
+        </div>
+        <div class="secao">Arquivos da obra</div>
+        <div id="ficha-docs" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+
+      <!-- 6. AVISOS — avisar e pedir, mesmo desenho do Compras. O bloco só
+           aparece se houver alguém com WhatsApp cadastrado. -->
+      <div class="fs-secao" data-secao="avisos">
+        <div id="notif-vazio" class="fs-sub">Ninguém da equipe tem WhatsApp cadastrado.</div>
+        <div id="notif-group" style="display:none">
+          <div class="fg"><label>Quem avisar pelo WhatsApp</label>
+            <div id="f-notificar"></div>
+            <span class="dica">Marque quem deve ser avisado. Ao salvar, o WhatsApp abre com a mensagem pronta — você confere e aperta enviar.</span></div>
+          <div id="pedido-status" style="display:none;margin-top:10px"></div>
+          <div class="fg" style="margin-top:14px"><label>O que você está pedindo (opcional)</label>
+            <textarea id="f-pedido" rows="3" placeholder="Ex.: medir os vãos da sacada"></textarea>
+            <span class="dica">Se escrever aqui, a obra fica <strong>aguardando confirmação</strong> de quem foi marcado. Na carteira aparece o botão de cobrar, e quem recebeu aperta "Já fiz".</span></div>
+        </div>
+        <div class="ficha-comunicacao" id="ficha-comunicacao" style="margin-top:14px"></div>
+      </div>
     </div>
     <div class="modal-foot">
-      <button class="btn btn-red btn-sm" id="ficha-btn-excluir" onclick="excluirContrato()" style="display:none">Excluir</button>
-      <button class="btn btn-outline btn-sm" id="ficha-btn-restaurar" onclick="restaurarContrato()" style="display:none">Restaurar</button>
-      <button class="btn btn-outline" onclick="fecharFicha()">Cancelar</button>
+      <button class="btn btn-red" id="ficha-btn-excluir" onclick="excluirContrato()" style="display:none">Excluir</button>
+      <button class="btn btn-outline" id="ficha-btn-restaurar" onclick="restaurarContrato()" style="display:none">Restaurar</button>
+      <button class="btn btn-outline" onclick="pedirParaFecharFicha()">Cancelar</button>
       <button class="btn btn-outline" id="ficha-btn-contrato" onclick="abrirContrato()" style="display:none">Gerar contrato</button>
       <button class="btn btn-teal" id="ficha-btn-salvar" onclick="salvarFicha()">Salvar</button>
     </div>
@@ -1960,7 +2078,7 @@ function aplicarFuncaoNaTela(){
   if(!document.getElementById('estilo-funcao')){
     const s=document.createElement('style'); s.id='estilo-funcao';
     s.textContent='body.sem-excluir .act-del,body.sem-excluir #ficha-btn-excluir,'+
-      'body.sem-excluir #f-grid-contrato,body.sem-excluir #f-secao-contrato{display:none!important}'+
+      'body.sem-excluir #f-grid-contrato,body.sem-excluir #f-secao-contrato,body.sem-excluir #aba-contrato{display:none!important}'+
       'body.modo-consulta{padding-bottom:40px}';
     (document.head||b).appendChild(s);
   }
@@ -2805,7 +2923,7 @@ let _medicaoLida=false;
 // Só busca para quem vê valores: para os outros o Worker responde 403, e não
 // há motivo de bater na porta.
 // Falha calada de propósito: sem a porta, a ficha mostra só o previsto.
-let _gastoCompras=[];
+let _gastoCompras=[], _gastoLido=false;   // sem ler, a ficha não pode dizer "nada comprado"
 async function buscarGastoDeCompras(){
   if(!vejoValoresDeContrato()) return;
   try{
@@ -2815,7 +2933,8 @@ async function buscarGastoDeCompras(){
     const j=await r.json();
     const novas=(j&&Array.isArray(j.obras))?j.obras:[];
     const mudou=JSON.stringify(novas)!==JSON.stringify(_gastoCompras);
-    _gastoCompras=novas;
+    _gastoCompras=novas; _gastoLido=true;
+    atualizarLeiturasNaFicha();
     if(mudou && !telaAbertaParaEdicao()) render();
   }catch(e){}
 }
@@ -3219,61 +3338,27 @@ async function levarContasAosModulos(){
   }
 }
 
-// ---- A MEDIÇÃO NA FICHA: uma data e uma situação (17/11/2026) ----
-// A previsão de antes fica guardada mesmo depois de a medição virar realizada:
-// é dela que sai o aviso de "medida 3 dias depois do previsto", e é ela que
-// volta a aparecer se alguém desmarcar.
-let _medicaoPrevistaGuardada='';
+// ---- A MEDIÇÃO NA FICHA: dois campos (30/12/2026) ----
+// A previsão fica no Resumo (f-medicao) e a data real em Prazos
+// (f-medicaofeita). Data real preenchida = realizada; apagada = prevista.
+// Já contada como completa, mas sem dia informado: continua realizada.
+let _medicaoSemDia=false;
 function situacaoDaMedicao(){
-  const el=document.getElementById('f-medicaosit');
-  return (el && el.value==='realizada') ? 'realizada' : 'prevista';
-}
-function dataDaMedicaoNaFicha(){
-  const el=document.getElementById('f-medicaodata');
-  return el ? el.value.trim() : '';
-}
-function medicaoPrevistaDaFicha(){
-  return situacaoDaMedicao()==='realizada' ? _medicaoPrevistaGuardada : dataDaMedicaoNaFicha();
-}
-function medicaoRealizadaDaFicha(){
-  return situacaoDaMedicao()==='realizada' ? dataDaMedicaoNaFicha() : '';
+  return (document.getElementById('f-medicaofeita').value || _medicaoSemDia) ? 'realizada' : 'prevista';
 }
 // Esta ficha está mostrando uma data que veio do Acompanhamento e ainda não
 // foi salva? Serve só para avisar na tela de onde ela saiu.
 let _medicaoVeioDoAcompanhamento=false;
 
-// Põe na tela o que está guardado no contrato. Realizada ganha: tendo data de
-// medição real, é ela que a ficha mostra.
-//
-// Nada gravado na ficha, mas o coordenador já mediu tudo no Acompanhamento? A
-// ficha abre em "Realizada" com a data da visita de Medição (17/11/2026). Sem
-// isto a carteira mostrava verde e a ficha dizia "Prevista" — e as contas
-// abaixo continuavam saindo da previsão. NÃO grava nada: só entra no banco se
-// alguém salvar a ficha.
+// Põe na tela o que está guardado no contrato. Nada gravado, mas o coordenador
+// já mediu tudo no Acompanhamento? A ficha abre com a data da visita de Medição
+// (17/11/2026). NÃO grava nada: só entra no banco se alguém salvar a ficha.
 function porMedicaoNaFicha(c){
   const m=estadoDaMedicao(c), feita=textoLimpo(c&&c.medicaoFeita);
-  _medicaoPrevistaGuardada=m.prevista;
-  // Completa pelos vãos do Acompanhamento e ainda não gravada na ficha.
   _medicaoVeioDoAcompanhamento=!!(m.completa && m.data && m.data!==feita);
-  const sit=document.getElementById('f-medicaosit');
-  const data=document.getElementById('f-medicaodata');
-  if(sit) sit.value=m.completa?'realizada':'prevista';
-  // Completa sem dia informado: o campo fica vazio, e não com a previsão.
-  if(data) data.value=m.completa?m.data:m.prevista;
-}
-// Trocou a lista suspensa. Indo para "realizada", a data que estava na tela
-// era a previsão — guarda antes de ela ser substituída.
-function mudouSituacaoMedicao(){
-  if(situacaoDaMedicao()==='realizada'){
-    const naTela=dataDaMedicaoNaFicha();
-    if(naTela) _medicaoPrevistaGuardada=naTela;
-  }else if(_medicaoPrevistaGuardada){
-    // Desmarcou: a data real sai da tela e a previsão original volta. Sem
-    // isto a data da medição virava a nova "previsão" (pego no teste).
-    const data=document.getElementById('f-medicaodata');
-    if(data) data.value=_medicaoPrevistaGuardada;
-  }
-  recalcular();
+  _medicaoSemDia=m.completa && !m.data;
+  document.getElementById('f-medicao').value=m.prevista;
+  document.getElementById('f-medicaofeita').value=m.data;
 }
 
 function lerFicha(){
@@ -3286,7 +3371,7 @@ function lerFicha(){
     cidade:v('f-cidade'), condominio:v('f-condominio'),
     status:v('f-status'), revisao:v('f-revisao'),
     fechamento:v('f-fechamento'), prazoMaterial:v('f-prazomat'),
-    medicao:medicaoPrevistaDaFicha(), medicaoFeita:medicaoRealizadaDaFicha(), diasProd:v('f-diasprod'),
+    medicao:v('f-medicao'), medicaoFeita:v('f-medicaofeita'), diasProd:v('f-diasprod'),
     projEntrada:v('f-projentrada'), diasInst:v('f-diasinst'),
     entrega:v('f-entrega'),
     instaladaEm:v('f-instaladaem'), pendenciaAte:v('f-pendate'),
@@ -3306,46 +3391,154 @@ function fichaNaTela(){
   if(situacaoDaMedicao()==='prevista') c.medicaoCompletaEm='';
   return c;
 }
-// ---- O RESUMO NO ALTO DA FICHA (17/12/2026) ----
+// ---- O TOPO E O RESUMO DA FICHA (17/12/2026; em seções desde 30/12/2026) ----
 // Sai do que está digitado AGORA, junto com o que só existe no contrato
-// gravado (id, compras): mudar status ou data já muda a cor, antes de salvar.
+// gravado (id, compras): mudar status ou data já muda tudo, antes de salvar.
+function porNaFicha(id, texto, classe){
+  const el=document.getElementById(id);
+  el.textContent=texto;
+  if(classe!==undefined) el.className=classe;
+}
+// O texto embaixo da Previsão de medição.
+function textoDaMedicao(m){
+  if(m.completa) return m.data?'✓ Medida em '+fmtData(m.data):'✓ Medida, sem o dia informado';
+  return 'Ainda não medida'+(m.medidos>0?' · '+m.medidos+' de '+m.vaos+' vãos':'');
+}
+// O texto embaixo do Início da fabricação: o que veio por último.
+function motivoDoInicio(c, r){
+  const med=medicaoQueVale(c);
+  if(!r.inicio) return 'Falta: '+[['fechamento',c.fechamento],['prazo de material',c.prazoMaterial],['medição',med]]
+    .filter(function(x){ return textoLimpo(x[1])===''; }).map(function(x){ return x[0]; }).join(', ');
+  return med>r.fimMaterial?'A medição vem por último':'Fim do prazo do material';
+}
+// "60% · R$ 1.837,60 de R$ 3.044,25".
+function textoDoMaterialComprado(comprado, previsto){
+  if(!(comprado>0)) return (previsto>0?'0% · ':'')+'nada comprado';
+  if(!(previsto>0)) return emReais(comprado)+' · sem custo previsto';
+  return Math.round(comprado/previsto*100)+'% · '+emReais(comprado)+' de '+emReais(previsto);
+}
+function textoDaPendencia(c){
+  const oQue=textoLimpo(c.pendenciaOQue), ate=textoLimpo(c.pendenciaAte);
+  if(ehFinalizada(c) || (!ehPendencia(c) && !oQue)) return 'Nenhuma';
+  return (oQue||'Falta dizer o que resolver')+(ate?' · Resolver até '+fmtData(ate):'');
+}
 function desenharResumoDaFicha(){
-  const caixa=document.getElementById('ficha-resumo');
-  if(!caixa) return;
-  let c;
-  try{ c=fichaNaTela(); }catch(e){ caixa.style.display='none'; return; }
-  const sit=corDaObra(c), nome=infoDaSituacao(situacaoDaObra(c)).rotulo, entrega=entregaParaSemaforo(c);
-  const etapas=ETAPAS_DA_OBRA, i=etapaDaTrilha(c);
-  let h='<div class="fr-topo">'+
-    '<span class="q-sit" style="'+estiloDaSituacao(sit)+';font-size:12px;padding:5px 14px" title="'+esc(textoDosMotivos(c))+'">'+esc(nome)+'</span>'+
-    '<div class="fr-entrega"><strong>'+(entrega?'Entrega '+fmtData(entrega):'Sem data de entrega')+'</strong>'+
-    '<span class="td-prazo'+(situacaoDaObra(c)==='atrasada'?' ruim':'')+'">'+esc(textoDoPrazo(c))+'</span></div></div>';
-  if(!ehFinalizada(c)){
-    h+='<div class="fr-porque"><b>Por que '+esc(nome)+':</b><ul>'+
-      motivosDaSituacao(c).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div>';
-  }
-  if(i>=0){
-    h+='<div class="fr-trilha">'+htmlTrilha(c)+'<div class="fr-trilha-nomes">'+
-      etapas.map(function(e,k){ return k===i?'<b>'+esc(e)+'</b>':'<span>'+esc(e)+'</span>'; }).join('')+'</div></div>'+htmlEtiquetas(c);
-  } else {
-    h+='<div>'+pill(rotuloDoStatus(c.status)||'Sem status',corDoStatus(c.status))+
-      ' <span class="td-fraco" style="font-size:12px">fora das etapas de produção</span></div>';
-  }
+  const c=fichaNaTela(), sit=corDaObra(c), situacao=situacaoDaObra(c), r=contasDe(c);
+  const entrega=entregaParaSemaforo(c), dias=textoDoPrazo(c), ruim=situacao==='atrasada'?'ruim':'';
+  // Topo
+  document.getElementById('ficha-topo').setAttribute('style',estiloDaSituacao(sit));
+  porNaFicha('ft-cliente', c.cliente||(fichaId?'Sem cliente':'Novo contrato'));
+  porNaFicha('ft-ct', c.ct?'CT '+c.ct:'CT a preencher');
+  porNaFicha('ft-situacao', infoDaSituacao(situacao).rotulo);
+  document.getElementById('ft-situacao').title=textoDosMotivos(c);
+  porNaFicha('ft-entrega', entrega?'Entrega '+fmtData(entrega):'Sem data de entrega');
+  porNaFicha('ft-dias', dias, ruim);
+  // Preencher
+  const m=estadoDaMedicao(c);
+  porNaFicha('r-medicao', textoDaMedicao(m), 'fs-sub'+(m.completa?' feita':''));
+  porNaFicha('r-material', r.fimMaterial?'Chega em '+fmtData(r.fimMaterial)
+    :(textoLimpo(c.prazoMaterial)===''?'Preencha os dias úteis':'Falta a data de fechamento, em Prazos'));
+  // Acompanhar
+  porNaFicha('r-inicio', fmtData(r.inicio)||'—');
+  porNaFicha('r-inicio-sub', motivoDoInicio(c,r));
+  porNaFicha('r-entrega', fmtData(entrega)||'—');
+  porNaFicha('r-entrega-sub', situacao==='incompleta'
+    ?(entrega?'Data gravada. ':'')+'Falta: '+faltaParaAConta(c).join(', '):dias, 'fs-sub '+ruim);
+  const i=etapaDaTrilha(c);
+  document.getElementById('r-trilha').innerHTML=i>=0
+    ? htmlTrilha(c)+'<div class="fr-trilha-nomes">'+ETAPAS_DA_OBRA.map(function(e,k){
+        return k===i?'<b>'+esc(e)+'</b>':'<span>'+esc(e)+'</span>'; }).join('')+'</div>'
+    : pill(rotuloDoStatus(c.status)||'Sem status',corDoStatus(c.status))+
+      ' <span class="td-fraco" style="font-size:12px">fora das etapas de produção</span>';
+  const linhas=[];
   if(vejoValoresDeContrato()){
-    const valor=Number((c.contrato||{}).valor||0), custo=Number((c.contrato||{}).custoMaterial||0);
-    const comprado=fichaId?compradoNaObra(c):0;
-    const parte=custo>0?Math.round(comprado/custo*100):null;
-    h+='<div class="fr-fin">'+
-      '<div><span>Valor do contrato</span><strong>'+(valor>0?esc(emReais(valor)):'—')+'</strong></div>'+
-      '<div><span>Custo previsto</span><strong>'+(custo>0?esc(emReais(custo)):'—')+'</strong></div>'+
-      '<div><span>Já comprado</span><strong style="color:'+(parte!==null&&parte>100?'var(--red)':'var(--green)')+'">'+
-        (comprado>0?esc(emReais(comprado))+(parte!==null?' · '+parte+'%':''):'—')+'</strong>'+
-        (parte!==null?'<div class="fr-barra"><i style="width:'+Math.min(100,parte)+'%'+(parte>100?';background:var(--red)':'')+'"></i></div>':'')+
-      '</div></div>';
+    const previsto=Number((c.contrato||{}).custoMaterial||0), comprado=fichaId?compradoNaObra(c):0;
+    linhas.push(['Material comprado', fichaId&&!_gastoLido?'Não consegui ler o Compras agora':textoDoMaterialComprado(comprado,previsto), previsto>0&&comprado>previsto]);
   }
-  caixa.style.setProperty('--cor', sit.cor);
-  caixa.innerHTML=h;
-  caixa.style.display='';
+  linhas.push(['Pendência', textoDaPendencia(c), pendenciaVencida(c)]);
+  linhas.push(['Etapa na Fábrica', etapaNaFabrica(c), false]);
+  document.getElementById('r-lista').innerHTML=linhas.map(function(l){
+    return '<div><span>'+esc(l[0])+'</span><b'+(l[2]?' class="ruim"':'')+'>'+esc(l[1])+'</b></div>'; }).join('');
+}
+
+// A Fábrica e o Compras são lidos à parte e podem chegar com a ficha já aberta.
+// Só redesenha o que é consulta: nenhum campo digitado muda.
+function atualizarLeiturasNaFicha(){
+  if(!fichaId || !document.getElementById('ficha-ov').classList.contains('open')) return;
+  const c=(dados.contratos||[]).find(function(x){ return x.id===fichaId; });
+  if(!c) return;
+  mostrarFabrica(c); mostrarCompras(c); desenharResumoDaFicha();
+}
+
+// ---- AS SEÇÕES DA FICHA (30/12/2026) ----
+// Trocar de seção só mostra e esconde: nada do que foi digitado se perde.
+function abrirSecaoDaFicha(nome){
+  document.querySelectorAll('#ficha-ov .fs-aba').forEach(function(b){
+    const ativa=b.dataset.secao===nome;
+    b.classList.toggle('ativa',ativa); b.setAttribute('aria-selected',ativa?'true':'false');
+  });
+  document.querySelectorAll('#ficha-ov .fs-secao').forEach(function(s){ s.classList.toggle('ativa',s.dataset.secao===nome); });
+  document.getElementById('ficha-corpo').scrollTop=0;
+  desenharResumoDaFicha();
+}
+// Falta um campo: avisa, abre a seção onde ele está e destaca.
+function faltaNaFicha(titulo, texto, id){
+  const el=document.getElementById(id);
+  abrirSecaoDaFicha(el.closest('.fs-secao').dataset.secao);
+  el.classList.add('falta');
+  el.addEventListener('input',function(){ el.classList.remove('falta'); },{once:true});
+  aviso(titulo, texto, function(){ el.focus(); });
+}
+// Ficha recém-aberta: no Resumo, com ajudas e blocos fechados.
+function comecarFicha(){
+  const ov=document.getElementById('ficha-ov');
+  ov.querySelectorAll('.ajuda-aberta').forEach(function(e){ e.classList.remove('ajuda-aberta'); });
+  ov.querySelectorAll('.falta').forEach(function(e){ e.classList.remove('falta'); });
+  ov.querySelectorAll('details[open]').forEach(function(e){ e.open=false; });
+  ov.classList.add('open');
+  abrirSecaoDaFicha('resumo');
+  _fichaGravada=retratoDaFicha();
+}
+// O "?" ao lado do nome de cada campo que tem texto de ajuda.
+function porAjudasNaFicha(){
+  document.querySelectorAll('#ficha-ov .fg').forEach(function(fg){
+    const nome=fg.querySelector('label');
+    if(!nome || !fg.querySelector('.dica')) return;
+    const linha=document.createElement('div'), b=document.createElement('button');
+    linha.className='fs-nome'; b.type='button'; b.className='aj'; b.textContent='?';
+    b.setAttribute('aria-label','Ajuda: '+nome.textContent.replace('*','').trim());
+    b.setAttribute('aria-expanded','false');
+    b.onclick=function(){ b.setAttribute('aria-expanded', fg.classList.toggle('ajuda-aberta')?'true':'false'); };
+    b.onmouseenter=function(){
+      b.title=[].map.call(fg.querySelectorAll('.dica:not(.alerta)'),function(d){ return d.textContent.trim(); }).filter(Boolean).join('\n');
+    };
+    fg.insertBefore(linha,nome); linha.appendChild(nome); linha.appendChild(b);
+  });
+}
+// ---- MUDANÇA NÃO SALVA ----
+// O retrato é tirado ao abrir e a cada gravação. Projeção e entrega ficam de
+// fora: são da conta e mudam sozinhas.
+let _fichaGravada=null;
+function camposDaFichaAgora(){
+  const c=lerFicha();
+  delete c.projEntrada; delete c.entrega;
+  c.comprasAgrupamento=document.getElementById('f-compras-agrupamento').value;
+  return JSON.stringify(c);
+}
+function retratoDaFicha(){
+  return {campos:camposDaFichaAgora(),
+    docs:JSON.stringify(fichaDocs.map(function(d){ return d.id||d.url; })),
+    aviso:JSON.stringify([document.getElementById('f-pedido').value.trim(), marcadosParaNotificar()])};
+}
+function fichaMudou(){
+  if(!_fichaGravada || document.getElementById('ficha-btn-salvar').style.display==='none') return false;
+  const agora=retratoDaFicha();
+  return Object.keys(agora).some(function(k){ return agora[k]!==_fichaGravada[k]; });
+}
+async function pedirParaFecharFicha(){
+  if(fichaMudou() && !await confirmarSistema('Mudanças não salvas\n\nO que você mudou nesta ficha ainda não foi salvo. Fechar assim mesmo?',
+    'Descartar mudanças','Continuar na ficha')) return;
+  fecharFicha();
 }
 
 // O histórico de visitas de Medição, vindo do Acompanhamento.
@@ -3353,7 +3546,6 @@ function desenharMedicoes(c){
   const el=document.getElementById('f-medicoes');
   if(!el) return;
   const m=estadoDaMedicao(c);
-  if(!m.visitas.length && !m.vaos){ el.style.display='none'; el.innerHTML=''; return; }
   let jaValeu=false;
   const linhas=m.visitas.map(function(v){
     const vale=m.completa && !jaValeu && v.data===m.data;
@@ -3361,25 +3553,24 @@ function desenharMedicoes(c){
     return '<div class="caixa-linha"><span><b>'+esc(fmtData(v.data))+'</b>'+(v.hora?' às '+esc(v.hora):'')+
       (v.quem?' · '+esc(v.quem):'')+'</span>'+pill(vale?'Vale para o prazo':'Guardada',vale?'pill-teal':'pill-cinza')+'</div>';
   }).join('');
-  el.innerHTML='<div class="caixa-linha"><span><strong>Histórico de medições</strong></span><span class="td-fraco">'+
-    (m.vaos?m.medidos+' de '+m.vaos+' vãos medidos no Acompanhamento':'sem vãos no Acompanhamento')+'</span></div>'+
+  const informada=m.completa&&m.data&&!jaValeu;
+  porNaFicha('n-medicoes','('+(m.visitas.length+(informada?1:0))+')');
+  el.innerHTML='<div class="caixa-linha"><span class="td-fraco">'+
+    (m.vaos?m.medidos+' de '+m.vaos+' vãos medidos no Acompanhamento':'Sem vãos no Acompanhamento')+'</span></div>'+
     (linhas||'<div class="caixa-linha"><span class="td-fraco">Nenhuma visita de Medição registrada.</span></div>')+
-    (m.completa&&m.vaos&&!m.todosOsVaos?'<div class="caixa-linha"><span>⚠️ A ficha está como Realizada, mas faltam vãos no Acompanhamento.</span></div>':'')+
-    (m.completa&&m.data&&!jaValeu?'<div class="caixa-linha"><span><b>'+esc(fmtData(m.data))+'</b> · informada na ficha</span>'+pill('Vale para o prazo','pill-teal')+'</div>':'');
-  el.style.display='';
+    (m.completa&&m.vaos&&!m.todosOsVaos?'<div class="caixa-linha"><span>⚠️ A ficha está como medida, mas faltam vãos no Acompanhamento.</span></div>':'')+
+    (informada?'<div class="caixa-linha"><span><b>'+esc(fmtData(m.data))+'</b> · informada na ficha</span>'+pill('Vale para o prazo','pill-teal')+'</div>':'');
 }
 // O que a conta automática mudou nesta obra, e a etapa de antes.
 function desenharHistoricoDoPrazo(c){
   const el=document.getElementById('f-historico-prazo');
   if(!el) return;
   const lista=Array.isArray(c.historicoPrazo)?c.historicoPrazo:[];
-  if(!lista.length){ el.style.display='none'; el.innerHTML=''; return; }
-  el.innerHTML='<details><summary style="cursor:pointer"><strong>Histórico de prazo e etapa</strong> <span class="td-fraco">('+lista.length+')</span></summary>'+
-    lista.map(function(h){
+  porNaFicha('n-historico','('+lista.length+')');
+  el.innerHTML=!lista.length?'<span class="td-fraco">Nenhuma mudança registrada.</span>':lista.map(function(h){
       return '<div class="caixa-linha"><span><b>'+esc(fmtData(diaLocalDoISO(h.em)))+'</b> · '+esc(h.motivo||'')+'<br>'+
         (h.itens||[]).map(function(i){ return esc(i.campo)+': '+esc(i.de)+' → '+esc(i.para); }).join('<br>')+'</span></div>';
-    }).join('')+'</details>';
-  el.style.display='';
+    }).join('');
 }
 function diaLocalDoISO(ts){ const d=new Date(ts); return isNaN(d)?'':isoDe(d); }
 
@@ -3388,12 +3579,15 @@ function diaLocalDoISO(ts){ const d=new Date(ts); return isNaN(d)?'':isoDe(d); }
 function recalcular(){
   const c=fichaNaTela();
   const estado=estadoDaMedicao(c);
-  const caixaPend=document.getElementById('f-pendencia');
-  if(caixaPend) caixaPend.style.display=(['PENDENCIA','INSTALANDO'].indexOf(nomeDeStatus(c.status))>=0||
-    c.instaladaEm||c.pendenciaAte||c.pendenciaQuem||c.pendenciaOQue)?'':'none';
+  const temPendencia=['PENDENCIA','INSTALANDO'].indexOf(nomeDeStatus(c.status))>=0||
+    c.instaladaEm||c.pendenciaAte||c.pendenciaQuem||c.pendenciaOQue;
+  document.getElementById('f-pendencia').style.display=temPendencia?'':'none';
+  document.getElementById('f-pendencia-vazia').style.display=temPendencia?'none':'';
   desenharMedicoes(c); desenharHistoricoDoPrazo(c);
   const r=contasDe(c);
-  const d=(id,txt,cor)=>{ const e=document.getElementById(id); if(e){ e.innerHTML=txt; e.style.color=cor||''; } };
+  // Com cor é aviso: fica sempre à vista. Sem cor é ajuda: abre no "?".
+  const d=(id,txt,cor)=>{ const e=document.getElementById(id); if(e){ e.innerHTML=txt; e.style.color=cor||''; e.classList.toggle('alerta',!!cor); } };
+  document.getElementById('f-limite').value=r.limiteMaterial;
 
   const med=medicaoQueVale(c);
 
@@ -3404,18 +3598,18 @@ function recalcular(){
     d('d-medicaofeita', dif===0
       ? 'Medida na data prevista.'
       : (dif>0
-          ? 'Medida <b>'+dif+' dia'+(dif===1?'':'s')+' depois</b> do previsto ('+fmtData(c.medicao)+') — a entrega abaixo já considera isso.'
+          ? 'Medida <b>'+dif+' dia'+(dif===1?'':'s')+' depois</b> do previsto ('+fmtData(c.medicao)+') — a entrega já considera isso.'
           : 'Medida <b>'+(-dif)+' dia'+(dif===-1?'':'s')+' antes</b> do previsto ('+fmtData(c.medicao)+').'),
       '');
   } else if(estado.completa && !estado.data){
-    d('d-medicaofeita','Medição completa, mas sem o dia informado: a conta usa a previsão'+(estado.prevista?' ('+fmtData(estado.prevista)+')':'')+'. <b>Preencha a data.</b>');
+    d('d-medicaofeita','Medição completa, mas sem o dia informado: a conta usa a previsão'+(estado.prevista?' ('+fmtData(estado.prevista)+')':'')+'. <b>Preencha a data.</b>','var(--red)');
   } else if(estado.completa){
-    d('d-medicaofeita', c.medicaoFeita ? 'As datas abaixo saem desta medição.'
-      : 'Todos os vãos estão medidos no Acompanhamento: ao salvar, passa para <b>Realizada</b> em '+fmtData(estado.data)+'.');
+    d('d-medicaofeita', c.medicaoFeita ? 'A entrega sai desta medição.'
+      : 'Todos os vãos estão medidos no Acompanhamento: ao salvar, a obra passa a contar como medida em '+fmtData(estado.data)+'.');
   } else if(estado.medidos>0){
-    d('d-medicaofeita','<b>'+estado.medidos+' de '+estado.vaos+'</b> vãos medidos. Ao medir o último, passa sozinha para <b>Realizada</b>; até lá vale a previsão.');
+    d('d-medicaofeita','<b>'+estado.medidos+' de '+estado.vaos+'</b> vãos medidos. Ao medir o último, a data entra sozinha; até lá vale a previsão.');
   } else {
-    d('d-medicaofeita','Ainda é previsão. Passa sozinha para <b>Realizada</b> quando todos os vãos estiverem medidos no Acompanhamento.');
+    d('d-medicaofeita','Ainda não medida: vale a previsão do Resumo. A data entra sozinha quando todos os vãos estiverem medidos no Acompanhamento.');
   }
   if(c.medicaoFeita && estado.data>c.medicaoFeita){
     d('d-medicaofeita','Vale <b>'+fmtData(estado.data)+'</b>, a última visita de Medição do Acompanhamento.');
@@ -3474,16 +3668,13 @@ function recalcular(){
   const falta=faltaParaAConta(c), fechada=ehFinalizada(c);
   const poe=function(id,conta){ if(conta && !fechada) document.getElementById(id).value=conta; };
   poe('f-projentrada',r.projEntrada); poe('f-entrega',r.entrega);
-  const eAtual=document.getElementById('f-entrega').value;
   const semConta=fechada?'Obra finalizada: a data não é recalculada.'
     :'Para calcular falta: <b>'+esc(falta.join(', '))+'</b>.';
   d('d-projentrada', fechada?'':(r.projEntrada
     ? 'Fabricação a partir de <b>'+fmtData(r.inicio)+'</b> ('+(r.inicio===med?'medição':'fim do prazo do material')+') + dias de produção.'
     : semConta));
-  d('d-entrega', (!fechada&&r.entrega)?'Projeção de entrada + dias de instalação.'
-    :semConta+(!fechada&&eAtual?' Por enquanto fica a data que estava gravada.':''));
   // A situação e a entrega do resumo acompanham o que acabou de mudar.
-  try{ desenharResumoDaFicha(); }catch(e){}
+  desenharResumoDaFicha();
 }
 
 // ================= LISTAS E FILTROS =================
@@ -4414,16 +4605,14 @@ function novoContrato(){
   preencherFichaContrato(null);
   const p=(id,v)=>{ document.getElementById(id).value=v; };
   ['f-ct','f-cliente','f-coord','f-respcom','f-cidade','f-condominio','f-fechamento',
-   'f-prazomat','f-medicaodata','f-diasprod','f-projentrada','f-diasinst','f-entrega',
+   'f-prazomat','f-diasprod','f-projentrada','f-diasinst','f-entrega',
    'f-instaladaem','f-pendate','f-pendquem','f-pendoque',
    'f-linhas','f-cores','f-vidros','f-pecas','f-m2','f-peso','f-obs'].forEach(function(id){ p(id,''); });
-  // Contrato novo nasce com a medição em "Prevista" e sem previsão guardada da
-  // ficha anterior.
   porMedicaoNaFicha(null);
+  travarMedicaoFeita(null);   // a trava da ficha anterior não passa para esta
   p('f-ano',String(new Date().getFullYear()));
   p('f-status','PREPARAÇÃO');
   p('f-revisao','PENDENTE');
-  document.getElementById('ficha-titulo').textContent='Novo contrato';
   document.getElementById('ficha-btn-excluir').style.display='none';
   document.getElementById('ficha-btn-restaurar').style.display='none';
   document.getElementById('ficha-btn-salvar').style.display='';
@@ -4431,12 +4620,12 @@ function novoContrato(){
   document.getElementById('f-quem').textContent='';
   document.getElementById('f-fabrica').innerHTML='Ao salvar, esta obra entra no quadro da Fábrica.';
   document.getElementById('f-compras').innerHTML='As listas de material serão enviadas para Compras após anexar e salvar, conforme a opção de pedidos escolhida.';
+  porNaFicha('n-compras','(0)');
   popularNotificarSelect(); limparMarcados();
   document.getElementById('f-pedido').value='';
   mostrarStatusPedido(null);
   recalcular();
-  document.getElementById('ficha-ov').classList.add('open');
-  setTimeout(function(){ document.getElementById('f-ct').focus(); },80);
+  comecarFicha();
   _cliCidadeSistema='';
   aplicarClienteCrm();
   carregarClientesCrm().then(aplicarClienteCrm);
@@ -4471,7 +4660,6 @@ function abrirFicha(id){
   p('f-pendquem',c.pendenciaQuem); p('f-pendoque',c.pendenciaOQue);
   p('f-linhas',c.linhas); p('f-cores',c.cores); p('f-vidros',c.vidros);
   p('f-pecas',c.pecas); p('f-m2',c.m2); p('f-peso',c.peso); p('f-obs',c.obs);
-  document.getElementById('ficha-titulo').textContent='CT '+(ctFormatado(c.ct)||'—')+' · '+(c.cliente||'');
   const gestor=podeGerenciar();
   document.getElementById('ficha-btn-excluir').style.display=(gestor&&!c.excluido)?'':'none';
   document.getElementById('ficha-btn-restaurar').style.display=(gestor&&c.excluido)?'':'none';
@@ -4494,7 +4682,7 @@ function abrirFicha(id){
   popularNotificarSelect(); limparMarcados();
   document.getElementById('f-pedido').value='';
   mostrarStatusPedido(c.pedido);
-  document.getElementById('ficha-ov').classList.add('open');
+  comecarFicha();
   travarFichaSeConsulta();
 }
 
@@ -4509,7 +4697,7 @@ function travarFichaSeConsulta(){
   if(!ehConsulta()){ ov.classList.remove('so-leitura'); return; }
   if(!document.getElementById('estilo-ficha-leitura')){
     const st=document.createElement('style'); st.id='estilo-ficha-leitura';
-    st.textContent='#ficha-ov.so-leitura .modal-body button{display:none !important}';
+    st.textContent='#ficha-ov.so-leitura .modal-body button:not(.aj){display:none !important}';
     (document.head||document.body).appendChild(st);
   }
   ov.classList.add('so-leitura');
@@ -4524,21 +4712,17 @@ function travarFichaSeConsulta(){
 // historico. A mesma regra e reaplicada no salvarFicha — o campo desabilitado
 // so evita o susto, nao e a protecao.
 function travarMedicaoFeita(c){
-  const el=document.getElementById('f-medicaodata');
-  const sit=document.getElementById('f-medicaosit');
+  const el=document.getElementById('f-medicaofeita');
   const nota=document.getElementById('d-medicaotrava');
   if(!el) return;
   const gravada=!!(fichaId && String((c&&c.medicaoFeita)||'').trim());
   el.disabled=gravada && !podeMexerNaMedicao();
-  // A lista suspensa trava junto: sem isto bastava voltar para "Prevista"
-  // para apagar a data real que a trava protege.
-  if(sit) sit.disabled=gravada && !podeMexerNaMedicao();
   if(!nota) return;
   // Data que veio do Acompanhamento e ainda não foi salva: dizer isso evita a
   // impressão de que alguém da Obra digitou.
   if(!gravada && _medicaoVeioDoAcompanhamento){
     nota.innerHTML='📍 Data vinda do Acompanhamento, da visita de Medição. '+
-      '<b>Salve a ficha</b> para as contas abaixo saírem dela.';
+      '<b>Salve a ficha</b> para registrar.';
     return;
   }
   nota.textContent=!gravada ? ''
@@ -4549,7 +4733,7 @@ function travarMedicaoFeita(c){
 
 function fecharFicha(){
   document.getElementById('ficha-ov').classList.remove('open');
-  fichaId=null;
+  fichaId=null; _fichaGravada=null;
 }
 
 // `manterAberta` é usado pelo anexo: ele grava sozinho, sem fechar a ficha e
@@ -4557,14 +4741,14 @@ function fecharFicha(){
 // cadastro. Devolve se gravou, para o anexo saber se precisa avisar.
 async function salvarFicha(manterAberta){
   if(!podeLancar()){ aviso('Modo consulta','Você está no modo consulta: pode olhar, mas não alterar.'); return false; }
-  const c=lerFicha();
+  const c=lerFicha(), camposAoSalvar=camposDaFichaAgora();
   c.comprasAgrupamento=(function(){
     const v=document.getElementById('f-compras-agrupamento').value;
     return modoCompras({comprasAgrupamento:v});
   })();
-  if(!c.ct){ aviso('Falta o contrato','Preencha o número do contrato (CT).'); document.getElementById('f-ct').focus(); return false; }
-  if(!c.ano){ aviso('Falta o ano','Preencha o ano do contrato.'); document.getElementById('f-ano').focus(); return false; }
-  if(!c.cliente){ aviso('Falta o cliente','Preencha o cliente ou o nome da obra.'); document.getElementById('f-cliente').focus(); return false; }
+  if(!c.ct){ faltaNaFicha('Falta o contrato','Preencha o número do contrato (CT).','f-ct'); return false; }
+  if(!c.ano){ faltaNaFicha('Falta o ano','Preencha o ano do contrato.','f-ano'); return false; }
+  if(!c.cliente){ faltaNaFicha('Falta o cliente','Preencha o cliente ou o nome da obra.','f-cliente'); return false; }
 
   // Trava da medicao realizada (ver travarMedicaoFeita). Quem nao pode mexer
   // fica sempre com a data gravada; quem pode so corrige com motivo.
@@ -4581,7 +4765,7 @@ async function salvarFicha(manterAberta){
           (c.medicaoFeita?' e vai passar para '+fmtData(c.medicaoFeita):' e vai ser APAGADA')+
           '.\n\nInforme o motivo da correção (fica no histórico):','');
         if(m===null) return false;
-        if(!m.trim()){ aviso('Falta o motivo','Sem o motivo a correção da medição não é gravada.'); return false; }
+        if(!m.trim()){ faltaNaFicha('Falta o motivo','Sem o motivo a correção da medição não é gravada.','f-medicaofeita'); return false; }
         motivoMedicao=m.trim();
       }
     }
@@ -4591,9 +4775,9 @@ async function salvarFicha(manterAberta){
   const txtPedido=(document.getElementById('f-pedido').value||'').trim();
   const marcados=manterAberta?[]:marcadosParaNotificar();
   if(txtPedido && !manterAberta && !marcados.length){
-    aviso('Falta marcar quem vai receber',
-      'Você escreveu um pedido, mas não marcou ninguém em "Notificar via WhatsApp".\n\n'+
-      'Marque quem deve fazer — é dessa pessoa que o sistema vai cobrar.');
+    faltaNaFicha('Falta marcar quem vai receber',
+      'Você escreveu um pedido, mas não marcou ninguém em "Quem avisar pelo WhatsApp".\n\n'+
+      'Marque quem deve fazer — é dessa pessoa que o sistema vai cobrar.','f-notificar');
     return false;
   }
 
@@ -4708,6 +4892,8 @@ async function salvarFicha(manterAberta){
     // A ficha continua aberta e o id passa a existir: um anexo em contrato
     // novo grava o contrato, e o próximo anexo já cai no mesmo registro.
     fichaId=id;
+    // Pedido de aviso não vai nesta gravação: continua contando como não salvo.
+    if(_fichaGravada){ _fichaGravada.campos=camposAoSalvar; _fichaGravada.docs=retratoDaFicha().docs; }
     renderDocs();
     const salvo=(dados.contratos||[]).find(function(x){ return x.id===id; });
     if(salvo){ zerarEnvio(); await enviarParaCompras(salvo); mostrarEnvio(); }
@@ -7060,6 +7246,7 @@ function tituloDoAnexo(a){
 function renderDocs(){
   const el=document.getElementById('ficha-docs');
   if(!el) return;
+  porNaFicha('n-anexos',fichaDocs.length);
   if(!fichaDocs.length){
     el.innerHTML='<div style="font-size:11.5px;color:var(--gray-4)">Nenhum arquivo anexado.</div>';
     return;
@@ -8388,14 +8575,35 @@ async function enviarParaFabrica(c, ehNovo){
 }
 
 async function carregarFabrica(){
-  try{ const f=await lerFabrica(); _fabricaObras=f.obras||[]; }
+  try{ const f=await lerFabrica(); _fabricaObras=f.obras||[]; _fabricaEtapas=Array.isArray(f.etapas)?f.etapas:[]; }
   catch(e){ _fabricaObras=null; }
+  atualizarLeiturasNaFicha();
 }
 
+// O nome da etapa: do cadastro da Fábrica ou, enquanto ninguém mexeu nele (ver
+// primeiraEtapa), da lista de partida dela (ETAPAS_PADRAO da Fábrica).
+let _fabricaEtapas=[];
+const NOMES_ETAPAS_FABRICA={conferencia:'Conferência Técnica', op:'Ordem de Produção', materiais:'Compra de Materiais',
+  corte:'Corte dos Perfis', usinagem:'Usinagem', montagem:'Montagem', vidros:'Vidros e Acessórios',
+  qualidade:'Controle de Qualidade', embalagem:'Embalagem', programacao:'Programação da Entrega',
+  instalacao:'Instalação', vistoria:'Vistoria Final', entrega:'Termo de Entrega'};
+function nomeDaEtapaDaFabrica(id){
+  const e=_fabricaEtapas.find(function(x){ return x&&x.id===id; });
+  return (e&&e.nome)||NOMES_ETAPAS_FABRICA[id]||id||'—';
+}
+function obraNaFabrica(c){
+  return _fabricaObras.find(function(x){ return x.ctoId===c.id; }) || obraManualNaFabrica(_fabricaObras, c);
+}
+function etapaNaFabrica(c){
+  if(!fichaId) return 'Entra ao salvar';
+  if(_fabricaObras===null) return 'Não consegui ler agora';
+  const o=obraNaFabrica(c);
+  return o?nomeDaEtapaDaFabrica(o.etapa):'Fora do quadro';
+}
 function mostrarFabrica(c){
   const el=document.getElementById('f-fabrica');
   if(_fabricaObras===null){ el.innerHTML='<span class="td-fraco">Não consegui ler a Fábrica agora.</span>'; return; }
-  const o=_fabricaObras.find(function(x){ return x.ctoId===c.id; }) || obraManualNaFabrica(_fabricaObras, c);
+  const o=obraNaFabrica(c);
   if(!o){
     el.innerHTML='<strong>Fábrica:</strong> esta obra ainda não está no quadro. '+
       (vaiParaProducao(c.status)
@@ -8404,7 +8612,7 @@ function mostrarFabrica(c){
     return;
   }
   el.innerHTML='<div class="caixa-linha"><span><strong>Fábrica</strong> · obra no quadro</span>'+
-    '<span>'+pill('etapa: '+esc(o.etapa||'—'),'pill-teal')+'</span></div>'+
+    '<span>'+pill('etapa: '+esc(nomeDaEtapaDaFabrica(o.etapa)),'pill-teal')+'</span></div>'+
     '<div class="caixa-linha"><span>Responsável na fábrica</span><span>'+esc(o.resp||'—')+'</span></div>'+
     '<div class="caixa-linha"><span>Prazo lá</span><span>'+(o.prazo?fmtData(o.prazo):'—')+'</span></div>'+
     (o.just?'<div class="caixa-linha"><span>Justificativa da etapa</span><span>'+esc(o.just)+'</span></div>':'');
@@ -8452,13 +8660,12 @@ function popularNotificarSelect(){
   if(!cx) return;
   const lista=_avisaveis.filter(function(r){ return normNome(r.name)!==normNome(usuario); });
   cx.innerHTML=lista.map(function(r,i){
-    return '<label style="display:inline-flex;align-items:center;gap:5px;background:#fff;'+
-      'border:1px solid var(--gray-3);border-radius:20px;padding:4px 11px;font-size:12.5px;cursor:pointer">'+
-      '<input type="checkbox" value="'+i+'" style="width:auto;margin:0;flex:none">'+esc(r.name)+'</label>';
+    return '<label><input type="checkbox" value="'+i+'">'+esc(r.name)+'</label>';
   }).join('');
   cx.dataset.pessoas=JSON.stringify(lista);
   const g=document.getElementById('notif-group');
   if(g) g.style.display=lista.length?'block':'none';
+  document.getElementById('notif-vazio').style.display=lista.length?'none':'';
 }
 function marcadosParaNotificar(){
   const cx=document.getElementById('f-notificar');
@@ -8942,6 +9149,7 @@ async function lerCompras(){
 async function carregarCompras(){
   try{ _comprasDados=await lerCompras(); }
   catch(e){ _comprasDados=null; }
+  atualizarLeiturasNaFicha();
 }
 
 // O lançamento que nasceu deste contrato, em qualquer das três abas. O vínculo
@@ -9347,6 +9555,7 @@ function comprasDoContrato(c){
 function mostrarCompras(c){
   const el=document.getElementById('f-compras');
   const lista=comprasDoContrato(c);
+  porNaFicha('n-compras',lista?'('+lista.length+')':'');
   if(lista===null){ el.innerHTML='<span class="td-fraco">Não consegui ler o módulo Compras agora.</span>'; return; }
   if(!lista.length){
     // Por que pode estar vazio: ou a obra ainda nao foi levada (status que nao
@@ -9567,7 +9776,8 @@ function abrirApp(nome,papelDoUsuario){
   // Clicar fora ou apertar Esc fecha as janelas. Os dois caminhos passam por
   // fecharAviso(), então o que ficou pendente em `aoFechar` acontece igual.
   document.getElementById('aviso-ov').addEventListener('click',function(e){ if(e.target===this) fecharAviso(); });
-  document.getElementById('ficha-ov').addEventListener('click',function(e){ if(e.target===this) fecharFicha(); });
+  porAjudasNaFicha();
+  document.getElementById('ficha-ov').addEventListener('click',function(e){ if(e.target===this) pedirParaFecharFicha(); });
   document.getElementById('cad-ov').addEventListener('click',function(e){ if(e.target===this) fecharCadastros(); });
   document.getElementById('ctr-ov').addEventListener('click',function(e){ if(e.target===this) fecharContrato(); });
   document.getElementById('ctrcad-ov').addEventListener('click',function(e){ if(e.target===this) fecharContratosCadastro(); });
@@ -9577,7 +9787,7 @@ function abrirApp(nome,papelDoUsuario){
     else if(document.getElementById('ctr-ov').classList.contains('open')) fecharContrato();
     else if(document.getElementById('ctrcad-ov').classList.contains('open')) fecharContratosCadastro();
     else if(document.getElementById('cad-ov').classList.contains('open')) fecharCadastros();
-    else if(document.getElementById('ficha-ov').classList.contains('open')) fecharFicha();
+    else if(document.getElementById('ficha-ov').classList.contains('open')) pedirParaFecharFicha();
   });
 
   // Busca alterações de outras pessoas a cada 60 segundos.
