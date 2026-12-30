@@ -141,6 +141,8 @@ html[data-tema="escuro"] .quadro-visoes button.ligado{background:#fffefd !import
 .q-sub{font-size:12px;font-weight:700;color:var(--marca-txt);margin-top:2px}
 .q-data{font-weight:700;font-size:14px}
 .q-prazo{font-size:12px;color:var(--gray-5)}
+.q-falta{font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.q-falta.vazia{font-weight:400;font-style:italic;color:var(--gray-5)}
 .q-prazo.ruim{color:var(--atraso-txt);font-weight:700}
 .q-celsit{text-align:center}
 .q-sit{display:inline-block;background:var(--fundo);border:1.5px solid var(--borda);color:var(--txt);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
@@ -4197,6 +4199,13 @@ function htmlQuadro(){
     '<div class="quadro-corpo">'+(visaoDoQuadro==='etapa'?htmlQuadroPorEtapa(lista):htmlQuadroPorSituacao(base,lista))+'</div></div>'+
     blocoEstouroDeMaterial(lista);
 }
+// Na coluna Etapa, a obra em Pendência mostra o que falta resolver e quem
+// resolve (pedido da Nikoly, 30/12/2026). O resto dos motivos segue na dica.
+function htmlPendenciaNaLinha(c){
+  const oQue=textoLimpo(c.pendenciaOQue), quem=textoLimpo(c.pendenciaQuem);
+  return '<div class="q-falta'+(oQue?'':' vazia')+'">'+esc(oQue||'Falta dizer o que resolver')+'</div>'+
+    '<div class="q-prazo">'+(quem?'Quem resolve: '+esc(quem):'Falta dizer quem resolve')+'</div>';
+}
 function htmlQuadroPorSituacao(base, lista){
   if(!base.length) return '<div class="vazio"><div class="vazio-t">Nada para mostrar</div>'+
     (verExcluidos?'A lixeira está vazia.':'Nenhuma obra em andamento bate com a busca ou com os filtros.')+'</div>';
@@ -4211,7 +4220,8 @@ function htmlQuadroPorSituacao(base, lista){
   if(conta.incompleta) h+='<div class="q-faltam"><b>Ficha incompleta: '+conta.incompleta+(conta.incompleta===1?' obra.':' obras.')+'</b> Faltam dados para calcular a entrega. '+
     '<button type="button" onclick="ligarSituacao(\'incompleta\')">'+(filtroSituacao.incompleta?'Ver todas':'Ver quais')+'</button></div>';
   if(!lista.length) return h+'<div class="vazio">Nenhuma obra nesta situação.</div>';
-  return h+'<div class="q-linhas"><div class="q-cab"><span>Obra</span><span>Etapa</span><span>Entrega</span><span>Situação</span></div>'+
+  const soPendencias=lista.every(function(c){ return situacaoDaObra(c,hoje)==='pendencia'; });
+  return h+'<div class="q-linhas"><div class="q-cab"><span>Obra</span><span>'+(soPendencias?'O que falta resolver':'Etapa')+'</span><span>Entrega</span><span>Situação</span></div>'+
     ordenarPorGravidade(lista).map(function(c){
       const id=situacaoDaObra(c,hoje), sit=infoDaSituacao(id), cor=corDaObra(c,hoje), trilha=htmlTrilha(c);
       const entrega=entregaParaSemaforo(c);
@@ -4221,9 +4231,8 @@ function htmlQuadroPorSituacao(base, lista){
       return '<div class="q-linha" style="'+estiloDaSituacao(cor)+'" onclick="abrirFicha(\''+c.id+'\')" title="'+esc(textoDosMotivos(c,hoje))+'">'+
         '<span class="bolinha"></span>'+
         '<div><div class="q-nome">'+esc(c.cliente||'—')+'</div><div class="q-sub">CT '+esc(ctFormatado(c.ct)||'—')+'</div></div>'+
-        '<div class="q-etapa">'+(trilha?trilha+'<div class="trilha-nome">'+esc(c.status||'')+'</div>'+htmlEtiquetas(c)
-          :pill(id==='pendencia'?'PENDÊNCIA':(rotuloDoStatus(c.status)||'Sem status'),corDoStatus(c.status)))+
-          (id==='pendencia'&&!c.instaladaEm?'<div class="q-prazo">Falta informar quando foi instalada</div>':'')+'</div>'+
+        '<div class="q-etapa">'+(id==='pendencia'?htmlPendenciaNaLinha(c):trilha?trilha+'<div class="trilha-nome">'+esc(c.status||'')+'</div>'+htmlEtiquetas(c)
+          :pill(rotuloDoStatus(c.status)||'Sem status',corDoStatus(c.status)))+'</div>'+
         '<div><div class="q-data">'+data+'</div><div class="q-prazo'+(ruim?' ruim':'')+'">'+esc(abaixo)+'</div></div>'+
         '<div class="q-celsit"><span class="q-sit">'+esc(sit.rotulo)+'</span></div></div>';
     }).join('')+'</div>';
